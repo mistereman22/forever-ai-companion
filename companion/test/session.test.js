@@ -1,5 +1,6 @@
-// The app's chat session (session.js): the addon's inline history stays the
-// source of truth for session boundaries.
+// The app's chat session (session.js): the addon signs how far the player
+// has seen (req.seen), and the replay follows that signifier; legacy addons
+// without it are aligned by their inline turns.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildMessages } from '../src/prompt.js';
@@ -13,6 +14,8 @@ const req = (over = {}) => ({
   history: [],
   ...over,
 });
+const reqId = (id, over = {}) => req({ id, ...over });
+const remember = (s, id, q, a, over = {}) => rememberTurn(s, reqId(id, over), q, a);
 
 test('sessionKey separates characters and chats', () => {
   assert.equal(sessionKey(req()), 'Sharp-Forever|7');
@@ -23,9 +26,77 @@ test('sessionKey separates characters and chats', () => {
 
 test('bootstrap: an empty log adopts the addon\'s inline history', () => {
   const s = state();
-  const history = [{ q: 'q1', a: 'a1' }, { q: 'q2', a: 'a2' }];
-  assert.deepEqual(loadSession(s, req({ history })), history.map(({ q, a }) => ({ q, a })));
-  assert.deepEqual(loadSession(s, req({ history: [] })), []);
+  const history = [{ id: 'r1', q: 'q1', a: 'a1' }, { id: 'r2', q: 'q2', a: 'a2' }];
+  assert.deepEqual(loadSession(s, req({ history })), history);
+  assert.deepEqual(loadSession(state(), req({ history: [] })), []);
+});
+
+test('the signifier replays the log up to the answer the player saw', () => {
+  const s = state();
+  remember(s, 'r1', 'q1', 'a1');
+  remember(s, 'r2', 'q2', 'a2');
+  // The second answer is still traveling to the game: the player has seen one.
+  assert.deepEqual(loadSession(s, req({ seen: { count: 1, last: 'r1' } })), [
+    { id: 'r1', q: 'q1', a: 'a1' },
+  ]);
+  // It landed: the whole conversation replays.
+  assert.deepEqual(loadSession(s, req({ seen: { count: 2, last: 'r2' } })), [
+    { id: 'r1', q: 'q1', a: 'a1' },
+    { id: 'r2', q: 'q2', a: 'a2' },
+  ]);
+});
+
+test('a retried question replaces the attempt it retries', () => {
+  const s = state();
+  remember(s, 'r1', 'slow question', 'an answer nobody saw');
+  // The game gave up and the player asked again; the retry carries retryOf.
+  remember(s, 'r2', 'slow question', 'the answer they kept', { retryOf: 'r1' });
+  assert.equal(s.chats['Sharp-Forever|7'].turns.length, 1);
+  assert.deepEqual(loadSession(s, req({ seen: { count: 1, last: 'r2' } })), [
+    { id: 'r2', q: 'slow question', a: 'the answer they kept' },
+  ]);
+});
+
+test('the timed-out attempt: the app replays what the player has, not what it has', () => {
+  const s = state();
+  remember(s, 'r1', 'q1', 'a1');
+  remember(s, 'r2', 'q2', 'a2');
+  remember(s, 'r3', 'q3', 'a3'); // answered by the app, still traveling
+  // The player asks again before it lands: the X-message state is served.
+  const replay = loadSession(s, req({ seen: { count: 2, last: 'r2' }, history: [] }));
+  assert.deepEqual(replay.map((t) => t.q), ['q1', 'q2']);
+  // The player retried instead: the unseen attempt leaves the log.
+  remember(s, 'r4', 'q3', 'a3 again', { retryOf: 'r3' });
+  assert.equal(s.chats['Sharp-Forever|7'].turns.length, 3);
+  assert.deepEqual(loadSession(s, req({ seen: { count: 3, last: 'r4' } })).map((t) => t.q),
+    ['q1', 'q2', 'q3']);
+});
+
+test('an unknown signifier adopts the inline turns (with their ids)', () => {
+  const s = state();
+  const history = [{ id: 'r9', q: 'q9', a: 'a9' }];
+  const replay = loadSession(s, req({ seen: { count: 1, last: 'r9' }, history }));
+  assert.deepEqual(replay, [{ id: 'r9', q: 'q9', a: 'a9' }]);
+  assert.equal(s.chats['Sharp-Forever|7'].turns[0].id, 'r9', 'the adopted turn keeps its id');
+  // So the next signifier validates instead of drifting again.
+  assert.deepEqual(loadSession(s, req({ seen: { count: 1, last: 'r9' }, history })), replay);
+});
+
+test('a log from before the signifier existed is kept until a new turn re-aligns', () => {
+  const s = state();
+  s.chats['Sharp-Forever|7'] = { at: 1, turns: [{ q: 'old', a: 'turn' }] };
+  const replay = loadSession(s, req({ seen: { count: 2, last: 'r-new' }, history: [] }));
+  assert.deepEqual(replay, [{ q: 'old', a: 'turn' }], 'no ids to match: the log stays');
+  remember(s, 'r-new', 'q-new', 'a-new');
+  assert.deepEqual(loadSession(s, req({ seen: { count: 2, last: 'r-new' } })).map((t) => t.q),
+    ['old', 'q-new'], 'the new id re-aligned the log');
+});
+
+test('a signifier with no turns: the addon\'s chat has nothing seen', () => {
+  const s = state();
+  remember(s, 'r1', 'q1', 'a1');
+  assert.deepEqual(loadSession(s, req({ seen: { count: 0 } })), []);
+  assert.equal(s.chats['Sharp-Forever|7'].turns.length, 0, 'the unseen turns leave the log');
 });
 
 test('the log grows with answered turns and replays beyond the inline window', () => {
@@ -50,19 +121,34 @@ test('failed turns stay out of the log, like the addon\'s own history', () => {
   assert.equal(loadSession(s, req({ history: [{ q: 'q1', a: 'a1' }] })).length, 1);
 });
 
-test('drift resets the session: cleared chat, edited tail, another PC', () => {
+test('follow-up asked before the answer reached the game keeps the log', () => {
+  const s = state();
+  rememberTurn(s, req(), 'q1', 'a1');
+  // The player asks again while the first answer is still traveling to the
+  // game (signals unheard while WoW is unfocused): no inline turns, but it is
+  // the same chat id — the log stays and the replay keeps the context.
+  assert.deepEqual(loadSession(s, req({ history: [] })), [{ q: 'q1', a: 'a1' }]);
+  rememberTurn(s, req(), 'q2', 'a2');
+  assert.equal(loadSession(s, req({ history: [] })).length, 2);
+  // Once the answers land, the inline turns match the log again.
+  assert.equal(loadSession(s, req({ history: [{ q: 'q1', a: 'a1' }] })).length, 2);
+});
+
+test('drift resets the session: edited tail, another PC, restored variables', () => {
   const s = state();
   rememberTurn(s, req(), 'q1', 'a1');
   rememberTurn(s, req(), 'q2', 'a2');
-  // The player cleared the chat in game: empty inline history, log not empty.
-  assert.deepEqual(loadSession(s, req({ history: [] })), []);
-  assert.equal(s.chats['Sharp-Forever|7'].turns.length, 0);
   // A tail that does not match (another PC, restored variables): the addon wins.
-  rememberTurn(s, req(), 'q3', 'a3');
   const history = [{ q: 'other', a: 'turns' }];
   const replay = loadSession(s, req({ history }));
   assert.deepEqual(replay, history);
   assert.deepEqual(s.chats['Sharp-Forever|7'].turns, history);
+});
+
+test('without a character key there is no session: the inline history passes through', () => {
+  assert.equal(loadSession(state(), { chat: { id: 1 }, history: [{ q: 'h', a: 'H' }] }), undefined);
+  const messages = buildMessages({ chat: { id: 1 }, question: 'q', history: [{ q: 'h', a: 'H' }], context: {} });
+  assert.equal(messages.length, 3, 'buildMessages falls back to the inline history');
 });
 
 test('the addon truncates inline answers: alignment forgives the cut', () => {

@@ -418,7 +418,12 @@ export function t(key, vars = {}, lang = currentLang()) {
   return text.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
 }
 
-// Error with a translated message.
-export const err = (key, vars) => new Error(t(key, vars));
+// Error with a translated message, carrying its key so callers can tell
+// error kinds apart without parsing the text.
+export const err = (key, vars) => {
+  const e = new Error(t(key, vars));
+  e.code = key;
+  return e;
+};
 
 export const messagesFor = (lang) => ({ ...MESSAGES.en, ...(MESSAGES[lang] || {}) });
