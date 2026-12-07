@@ -2253,13 +2253,24 @@ const chatOpen = new Set(); // chat keys the player expanded or collapsed
 const chatSeen = new Set(); // chats already rendered (so only new ones auto-open)
 const feedOpen = new Set(); // ids of answers shown in full
 const chatKey = (e) => `${e.chat || ''}\u0001${String(e.who || '').split(' (')[0]}`;
-const toolName = (x) => String(x).replace(/^get_/, '');
+const toolName = (x) => String(x).replace(/^get_/, '').replace(/_/g, ' ');
+// The tool call's arguments, in short: strings quoted, long ones cut, so one
+// glance says what the AI asked the tool for ("search wiki (query: \"...\")").
+const toolValue = (v) => {
+  const text = typeof v === 'string' ? `"${v}"` : JSON.stringify(v) ?? String(v);
+  return text.length > 48 ? `${text.slice(0, 47)}…` : text;
+};
+const toolParams = (args) => {
+  if (!args || typeof args !== 'object') return '';
+  const parts = Object.entries(args).map(([k, v]) => `${k}: ${toolValue(v)}`);
+  return parts.length ? ` (${parts.join(', ')})` : '';
+};
 
 function turnHtml(e) {
   const long = !e.pending && String(e.answer || '').length > 220;
   const open = feedOpen.has(e.id);
   const steps = (e.timeline || []).map((item) => item.kind === 'tool'
-    ? `<div class="step">${t('dash.toolCall', { tool: esc(toolName(item.tool)) })}</div>`
+    ? `<div class="step">${t('dash.toolCall', { tool: esc(toolName(item.tool) + toolParams(item.args)) })}</div>`
     : `<div class="step">${t('dash.thought', { n: fmtSeconds(item.seconds) })}</div>`).join('');
   return `<li>
     <div class="meta">${ago(e.time)}${e.tokens ? ` · <span title="${esc(t('dash.tokensTip', { i: fmtNum(e.tokens.i), c: fmtNum(e.tokens.c), o: fmtNum(e.tokens.o) }))}">${t('dash.tokens', { n: fmtTokens(e.tokens.i + e.tokens.o) })}</span>` : ''}</div>

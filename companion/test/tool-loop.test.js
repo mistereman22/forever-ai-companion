@@ -133,6 +133,21 @@ test('anthropic: a model that ignores even the forced round still owes its last 
   assert.equal(out.text, 'Let me check the map again.', 'the text from the earlier rounds is not lost');
 });
 
+test('anthropic: a thinking-only final response fails as noText, so the question retries', async () => {
+  // The output budget ran out mid-thought: no text block at all. The loop
+  // keeps asking (tools on) until the cap, then one forced no-tools round —
+  // still nothing, so the question fails as noText (retryable).
+  const client = scriptedAnthropic([
+    { stop_reason: 'max_tokens', content: [{ type: 'thinking', thinking: 'long chain of thought' }], usage: usage(10, 0, 90), model: 'm' },
+  ]);
+  await assert.rejects(
+    ask(anthropicCfg(), 'S', [{ role: 'user', content: 'Q' }], toolReq(), contextServer(toolReq()), { client }),
+    { code: 'noText' },
+  );
+  assert.equal(client.calls.length, TOOL_ROUNDS_MAX + 1, 'every silent round retried, plus the forced one');
+  assert.equal(client.calls.at(-1).tools, undefined, 'only the forced round drops the tools');
+});
+
 test('anthropic: pause_turn interleaved with tool calls', async () => {
   const pauseContent = [{ type: 'text', text: 'searching the web...' }];
   const client = scriptedAnthropic([
@@ -233,6 +248,43 @@ test('tool loop driver: the cap drops the tools on the final round and tracks us
     { role: 'assistant', content: 'm' },
     { role: 'tool', tool_call_id: 'tool_0', content: 'data' },
   ]);
+});
+
+test('tool loop driver: a silent model is asked again until the cap, then forced', async () => {
+  const sends = [];
+  const send = async (convo, { noTools } = {}) => {
+    sends.push({ noTools });
+    return { stop: 'done', text: '', usage: { input: 1, cached: 0, output: 1 }, toolCalls: [], resume: null, raw: null };
+  };
+  const out = await runToolLoop({
+    send,
+    toolMessages: (results) => results,
+    execute: async () => 'data',
+    messages: [{ role: 'user', content: 'Q' }],
+  });
+  assert.equal(sends.length, TOOL_ROUNDS_MAX + 1, 'every silent round is one send; the cap forces the last one');
+  assert.equal(sends.at(-1).noTools, true, 'only the forced final round drops the tools');
+  assert.ok(sends.slice(0, -1).every((s) => !s.noTools), 'the retries keep the tools: the model may pull again');
+  assert.equal(out.text, '');
+});
+
+test('tool loop driver: the silent nudge rides the first silent round only', async () => {
+  const sends = [];
+  const send = async (convo) => {
+    sends.push(convo.map((m) => m.content));
+    return { stop: 'done', text: '', usage: { input: 1, cached: 0, output: 1 }, toolCalls: [], resume: null, raw: null };
+  };
+  const nudge = { role: 'user', content: 'answer or call properly' };
+  await runToolLoop({
+    send,
+    toolMessages: (results) => results,
+    execute: async () => 'data',
+    messages: [{ role: 'user', content: 'Q' }],
+    silentNudge: nudge,
+  });
+  assert.deepEqual(sends[0], ['Q'], 'the first send goes out without the nudge');
+  assert.deepEqual(sends[1], ['Q', 'answer or call properly'], 'the nudge lands after the first silent round');
+  assert.equal(sends[2].length, 2, 'the nudge is not stacked on later silent rounds');
 });
 
 // --- OpenAI-compatible ------------------------------------------------------
@@ -354,6 +406,78 @@ test('openai-compatible: a runaway tool loop is stopped — the forced round ans
   }
 });
 
+test('openai-compatible: an empty answer right after a tool result does not end the question', async () => {
+  // Reasoning servers sometimes answer null content after tool results
+  // (finish_reason stop, nothing to show): the loop asks again over the same
+  // conversation, tools still on — and the model then writes the answer.
+  const bodies = [];
+  const replies = [
+    { choices: [{ message: { tool_calls: [{ id: 'c1', type: 'function', function: { name: 'get_economy', arguments: '{}' } }] } }], usage: { prompt_tokens: 100, completion_tokens: 5, total_tokens: 105 } },
+    { choices: [{ message: { content: null, reasoning_content: 'the answer is in the results' } }], usage: { prompt_tokens: 150, completion_tokens: 4, total_tokens: 154 } },
+    { choices: [{ message: { content: 'Wool sells at 1s50c.' } }], usage: { prompt_tokens: 150, completion_tokens: 8, total_tokens: 158 } },
+  ];
+  let n = 0;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    bodies.push(init ? JSON.parse(init.body) : null);
+    return openaiResponse(replies[Math.min(n++, replies.length - 1)]);
+  };
+  try {
+    const out = await ask(openaiCfg('https://g.test/v1'), 'S', [{ role: 'user', content: 'Q' }], toolReq(), contextServer(toolReq()));
+    assert.equal(out.text, 'Wool sells at 1s50c.', 'the question did not die on the empty round');
+    assert.equal(bodies.length, 3, 'tool round, empty round, retry');
+    assert.ok(Array.isArray(bodies[2].tools), 'the retry keeps the tools: the model may search again');
+    assert.equal(bodies[2].messages.at(-2).role, 'tool', 'the tool results are still in the conversation');
+    assert.equal(bodies[2].messages.at(-1).role, 'user', 'the silent nudge follows them');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('openai-compatible: a silent round sends the corrective nudge, and the model then answers', async () => {
+  const bodies = [];
+  const replies = [
+    { choices: [{ finish_reason: 'tool_calls', message: { tool_calls: [{ id: 'c1', type: 'function', function: { name: 'search_wiki', arguments: '{"query": "Krog"}' } }] } }], usage: { prompt_tokens: 100, completion_tokens: 5, total_tokens: 105 } },
+    { choices: [{ finish_reason: 'tool_calls', message: { content: null } }], usage: { prompt_tokens: 150, completion_tokens: 4, total_tokens: 154 } },
+    { choices: [{ message: { content: 'Krog is not at the base camp; I could not find him.' } }], usage: { prompt_tokens: 170, completion_tokens: 8, total_tokens: 178 } },
+  ];
+  let n = 0;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    bodies.push(init ? JSON.parse(init.body) : null);
+    return openaiResponse(replies[Math.min(n++, replies.length - 1)]);
+  };
+  try {
+    const out = await ask(openaiCfg('https://l.test/v1'), 'S', [{ role: 'user', content: 'Q' }], toolReq(), contextServer(toolReq()));
+    assert.equal(out.text, 'Krog is not at the base camp; I could not find him.');
+    assert.equal(bodies.length, 3);
+    const last = bodies[2].messages.at(-1);
+    assert.equal(last.role, 'user', 'the nudge rides as a plain user message');
+    assert.match(last.content, /came back empty/);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('openai-compatible: still nothing after the bare retry fails the question as noText, with the finish reason', async () => {
+  const replies = [
+    { choices: [{ finish_reason: 'tool_calls', message: { tool_calls: [{ id: 'c1', type: 'function', function: { name: 'get_economy', arguments: '{}' } }] } }], usage: { prompt_tokens: 100, completion_tokens: 5, total_tokens: 105 } },
+    { choices: [{ finish_reason: 'stop', message: { content: null } }], usage: { prompt_tokens: 150, completion_tokens: 4, total_tokens: 154 } },
+    { choices: [{ finish_reason: 'stop', message: { content: null } }], usage: { prompt_tokens: 150, completion_tokens: 4, total_tokens: 154 } },
+  ];
+  let n = 0;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => openaiResponse(replies[Math.min(n++, replies.length - 1)]);
+  try {
+    await assert.rejects(
+      ask(openaiCfg('https://h.test/v1'), 'S', [{ role: 'user', content: 'Q' }], toolReq(), contextServer(toolReq())),
+      { code: 'noText', message: /finish reason: stop/, },
+    );
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
 test('openai-compatible: calls without ids pair up, only wire fields replay (plus the reasoning trace)', async () => {
   const bodies = [];
   const replies = [
@@ -376,6 +500,86 @@ test('openai-compatible: calls without ids pair up, only wire fields replay (plu
     assert.equal(assistant.reasoning_content, 'thinking...', 'the reasoning trace comes back so the model does not re-think');
     assert.deepEqual(assistant.tool_calls, [{ id: 'call_0', type: 'function', function: { name: 'get_economy', arguments: '{}' } }], 'a missing id gets a stable one');
     assert.equal(bodies[1].messages[3].tool_call_id, 'call_0', 'the tool result answers the generated id');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('openai-compatible: tool calls in odd shapes still serve (single object, legacy function_call, flat name)', async () => {
+  // Routers and smaller servers deliver the call in whichever shape their
+  // upstream produced. finish_reason says "tool_calls" for all of these; a
+  // parser that only reads the standard array sees a silent turn instead.
+  const bodies = [];
+  const usage = { prompt_tokens: 10, completion_tokens: 2, total_tokens: 12 };
+  const replies = [
+    // A single tool call object, not wrapped in an array.
+    { choices: [{ finish_reason: 'tool_calls', message: { tool_calls: { id: 'c1', type: 'function', function: { name: 'get_economy', arguments: '{}' } } } }], usage },
+    // The legacy single function_call (no id, no array).
+    { choices: [{ finish_reason: 'tool_calls', message: { function_call: { name: 'get_travel', arguments: '{}' } } }], usage },
+    // A standard array entry with the name flat (no "function" wrapper).
+    { choices: [{ finish_reason: 'tool_calls', message: { tool_calls: [{ type: 'function', name: 'get_travel', arguments: '{}' }] } }], usage },
+    // A nameless call is not a call: the turn is silent, the loop asks again.
+    { choices: [{ finish_reason: 'tool_calls', message: { tool_calls: [{ function: {} }] } }], usage },
+    { choices: [{ message: { content: 'Dropped, all five are quest items you already turned in.' } }], usage: { prompt_tokens: 60, completion_tokens: 6, total_tokens: 66 } },
+  ];
+  let n = 0;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    bodies.push(init ? JSON.parse(init.body) : null);
+    return openaiResponse(replies[Math.min(n++, replies.length - 1)]);
+  };
+  try {
+    const out = await ask(openaiCfg('https://i.test/v1'), 'S', [{ role: 'user', content: 'Q' }], toolReq(), contextServer(toolReq()));
+    assert.equal(out.text, 'Dropped, all five are quest items you already turned in.');
+    assert.equal(bodies.length, 5, 'three odd-shape calls served, one silent turn retried, then the answer');
+    // The legacy call had no id: the replayed pair still lines up.
+    const assistant = bodies[2].messages.at(-2);
+    assert.deepEqual(assistant.tool_calls, [{ id: 'call_0', type: 'function', function: { name: 'get_travel', arguments: '{}' } }]);
+    assert.equal(bodies[2].messages.at(-1).tool_call_id, 'call_0');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('openai-compatible: a Harmony-mangled tool name is repaired and served', async () => {
+  // gpt-oss behind a simple router leaks its channel tokens into the name and
+  // loses the get_ head ("quests<|channel|>json"): strip them, match the bare
+  // tail to the real tool, and the call serves instead of dying as unknown.
+  const bodies = [];
+  const usage = { prompt_tokens: 10, completion_tokens: 2, total_tokens: 12 };
+  const replies = [
+    { choices: [{ finish_reason: 'tool_calls', message: { tool_calls: [{ function: { name: 'quests<|channel|>json', arguments: '(ids: [79624,5763,1106])' } }] } }], usage },
+    { choices: [{ message: { content: 'The whistle and the horn can go.' } }], usage },
+  ];
+  let n = 0;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    bodies.push(init ? JSON.parse(init.body) : null);
+    return openaiResponse(replies[Math.min(n++, replies.length - 1)]);
+  };
+  try {
+    const dp = contextServer(toolReq());
+    const out = await ask(openaiCfg('https://j.test/v1'), 'S', [{ role: 'user', content: 'Q' }], toolReq(), dp);
+    assert.equal(out.text, 'The whistle and the horn can go.');
+    assert.equal(dp.stats().calls, 1, 'the mangled name was repaired into get_quests and served');
+    const replayed = bodies[1].messages.find((m) => m.role === 'assistant');
+    assert.equal(replayed.tool_calls[0].function.name, 'get_quests', 'the repaired name is what gets replayed');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('openai-compatible: a router that drops the Harmony final channel gets the answer rescued from the trace', async () => {
+  const replies = [
+    { choices: [{ finish_reason: 'tool_calls', message: { tool_calls: [{ id: 'c1', type: 'function', function: { name: 'get_travel', arguments: '{}' } }] } }], usage: { prompt_tokens: 10, completion_tokens: 2, total_tokens: 12 } },
+    { choices: [{ finish_reason: 'stop', message: { content: null, reasoning_content: '<|channel|>analysis<|message|>Check the flight paths first.<|end|><|channel|>final<|message|>Take the boat from the northern docks.<|return|>' } }], usage: { prompt_tokens: 15, completion_tokens: 3, total_tokens: 18 } },
+  ];
+  let n = 0;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => openaiResponse(replies[Math.min(n++, replies.length - 1)]);
+  try {
+    const out = await ask(openaiCfg('https://k.test/v1'), 'S', [{ role: 'user', content: 'Q' }], toolReq(), contextServer(toolReq()));
+    assert.equal(out.text, 'Take the boat from the northern docks.', 'the final channel is the answer, not the analysis');
   } finally {
     globalThis.fetch = realFetch;
   }
@@ -433,7 +637,7 @@ test('end to end: a request with the data tools on forks the context and the mod
     assert.equal(events[1].type, 'think', 'each model round reports its duration');
     assert.equal(events[1].id, 'e2e-1');
     assert.ok(events[1].seconds >= 0);
-    assert.deepEqual(events[2], { type: 'tool', id: 'e2e-1', tool: 'get_economy' }, 'each pull is reported as it happens');
+    assert.deepEqual(events[2], { type: 'tool', id: 'e2e-1', tool: 'get_economy', args: {} }, 'each pull is reported as it happens, arguments included');
     assert.equal(events[3].type, 'think');
     assert.equal(events[4].type, 'answer');
 

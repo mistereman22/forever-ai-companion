@@ -264,6 +264,7 @@ That's why you need to **restart WoW** after installing: the game only sees file
 - **The WoW Forever guide** (see below): the base guide, plus the detailed sections that match the question (a dungeon, a zone, a class...).
 - **Your data and the question**, plus the earlier questions of the same chat.
 - If the AI can, it **searches the internet** for whatever the guide doesn't cover (a few seconds more), with its own search tools: it's told to prefer WoW Forever guides (Wowhead, Warcraft Tavern, Method, Maxroll, the Fextralife wiki) and to search before saying it doesn't know something. It can be turned off in the dashboard.
+- With the **context tools** switch on, it can also **read the Warcraft wiki** (`warcraft.wiki.gg`) itself: a search tool to find pages and a page reader that fetches one section at a time. This works on every provider that serves tools, even ones without internet search (an API key to an OpenAI-compatible server).
 
 With the subscriptions, Claude Code and Codex run as a plain chat: our instructions replace their coding ones, with no access to your files or commands, without your settings and without saving sessions. Antigravity CLI runs in headless mode inside an empty temporary folder with per-call settings that deny local file, command and MCP tools (and only allow web reading when internet search is enabled).
 
@@ -306,7 +307,7 @@ Each player can also add their own knowledge from the app's dashboard (**Server 
 ## Privacy and safety
 
 - **Your data only goes to the AI you chose.** This project has no servers: it never receives your questions, your data or your keys.
-- The app's only connection of its own is downloading the WoW Forever guide from this repository (a read, nothing is sent). Internet searches are made by the AI you chose, with its own tools.
+- The app's own connections are reads only: downloading the WoW Forever guide from this repository, and, when the context tools switch is on, looking up pages of the Warcraft wiki (`warcraft.wiki.gg`, read-only, nothing sent). Internet searches are made by the AI you chose, with its own tools.
 - API keys are stored only on your PC, in `%APPDATA%\ForeverAICompanion\config.json`, **encrypted with Windows DPAPI** for your Windows account: a copy of that file on another PC or account doesn't reveal them. Keys saved in plain text by earlier versions are encrypted the next time the app starts. On a Mac they are in `~/Library/Application Support/ForeverAICompanion/config.json`, encrypted (AES-256-GCM) with a key kept in your **login Keychain** (*Forever AI Companion (API keys)*), with the same protection.
 - **Invisible sending:** the silent voice's file used by elevated programs lives in `%ProgramFiles%\ForeverAICompanion`, which only administrators can change (installs from before this change are offered **Update invisible sending** to move it). The voice keeps only this app's own messages: anything else any program speaks with it is dropped without being written or logged.
 - **Codex:** when the app searches the PC for Codex, or installs it, it only runs a `codex.exe` that Windows confirms is signed by OpenAI. If a future Codex stops accepting one of the safety switches the app relies on (no commands, no file or browser access), the app refuses to use it rather than dropping the switch.
