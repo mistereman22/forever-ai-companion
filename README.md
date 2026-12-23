@@ -69,7 +69,7 @@ With every question the AI receives, without you having to explain anything:
 
 So you can ask things like *"What should I do now?"*, *"Is this ring better?"* or *"Which dungeon should I run?"* and get an answer for **your** character.
 
-You get an assistant with personality: **Fizzi**, a gnome inventor, for the Alliance, or **Rizzik**, a goblin dealer, for the Horde.
+You get an assistant with personality: **Fizzi**, a gnome inventor, for the Alliance, or **Rizzik**, a goblin dealer, for the Horde. Prefer no theatrics? Pick **Byte**, a plain assistant that just answers.
 
 ---
 
@@ -259,7 +259,7 @@ That's why you need to **restart WoW** after installing: the game only sees file
 
 ### What the AI receives
 
-- **The assistant's instructions**: Fizzi's or Rizzik's personality, how to read the data and how to answer (short, with coordinates, no web links because the game can't open them). Items it saw in your data come back marked with their id (`{{item:ID|Name}}`) and the addon turns them into item links, only if that id really is the item with that name in your game.
+- **The assistant's instructions**: Fizzi's, Rizzik's or Byte's personality (Byte has none: it's a plain assistant), how to read the data and how to answer (short, with coordinates, no web links because the game can't open them). Items it saw in your data come back marked with their id (`{{item:ID|Name}}`) and the addon turns them into item links, only if that id really is the item with that name in your game.
 - **Today's date and the game version**, to reason about the calendar and patches.
 - **The WoW Forever guide** (see below): the base guide, plus the detailed sections that match the question (a dungeon, a zone, a class...).
 - **Your data and the question**, plus the earlier questions of the same chat.
@@ -415,7 +415,7 @@ addon/ForeverAICompanion/   Addon (Lua 5.1, modern client, interface 16001)
   Chats.lua Notify.lua      Conversations and notifications
   Proactive.lua ZoneLevels.lua
                             Proactive tips: moments, queue and safety rules; zone levels
-  Personas.lua              Fizzi and Rizzik
+  Personas.lua              Fizzi, Rizzik and Byte
   Core.lua                  Events and /ai (/ia) commands
 companion/
   src/app/                  App: main (self-install, tray), controller,

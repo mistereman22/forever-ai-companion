@@ -244,6 +244,12 @@ test('each assistant has its own personality over the same rules', () => {
   assert.match(es, /client is in Spanish/);
   assert.match(buildSystem('', 'rizzik', { client: { locale: 'esMX' } }), /Rizzik Bujíaveloz/, 'old addons: from the client locale');
   assert.match(fizzi, /client is in English/);
+  // Byte: no character, no device fiction; it is simply told what it is.
+  const byte = buildSystem('', 'byte');
+  assert.match(byte, /You are Byte, an AI assistant/);
+  assert.ok(!byte.includes('Fizzi') && !byte.includes('Rizzik'), 'no character fiction for Byte');
+  assert.match(byte, /Answer format/, 'the same shared rules as the other assistants');
+  assert.match(buildSystem('', 'byte', { lang: 'de' }), /You are Byte/, 'the same name in every language');
 });
 test('the data doc follows the character data tools: inline by default, pulled when on', () => {
   const inline = buildSystem('', 'fizzi');

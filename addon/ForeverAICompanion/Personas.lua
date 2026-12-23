@@ -2,6 +2,7 @@
 -- first time the window opens (suggested by faction) and can change it later:
 --   Alliance: Fizzi Chispatuerca, gnome inventor from Gnomeregan.
 --   Horde:    Rizzik Bujíaveloz, goblin engineer and dealer of the Bilgewater Cartel.
+--   Any:      Byte, a plain assistant with no character: it just answers.
 -- A persona sets the window colors, the texts, the minimap button and the
 -- personality the AI plays (the companion app has the matching prompt).
 -- Texts come from Locale.lua (English names: Fizzi Sparkwrench, Rizzik Fastfuse).
@@ -11,7 +12,7 @@ local L = ns.L
 local Personas = {}
 ns.Personas = Personas
 
-Personas.ORDER = { "fizzi", "rizzik" }
+Personas.ORDER = { "fizzi", "rizzik", "byte" }
 
 Personas.list = {
   fizzi = {
@@ -105,6 +106,54 @@ Personas.list = {
       selected = { 0.85, 0.2, 0.15, 0.16 },
       ring     = { 1, 0.3, 0.22 },
       badge    = { 0.85, 0.18, 0.13, 1 },
+    },
+  },
+
+  -- No character and no gadget fiction (hence no `device`): a neutral
+  -- assistant for players who just want the answer. "Neutral" faction:
+  -- Suggested() never picks it, the player chooses it.
+  byte = {
+    id = "byte",
+    name = "Byte",
+    fullName = L.BYTE_FULLNAME,
+    role = L.BYTE_ROLE,
+    faction = "Neutral",
+    factionLabel = L.FACTION_NEUTRAL,
+    portraits = {
+      { atlas = "raceicon128-mechagnome-male" },
+      { atlas = "raceicon-mechagnome-male" },
+      { file = "Interface\\Icons\\INV_Misc_MechanicalDragonling" },
+    },
+    gadget = "Interface\\Icons\\INV_Misc_Gear_02",
+    nameColor = "|cff8fe08a",
+    pitch = L.BYTE_PITCH,
+    sample = L.BYTE_SAMPLE,
+    online = L.BYTE_ONLINE,
+    hello = L.BYTE_HELLO,
+    helloNoName = L.BYTE_HELLO_NONAME,
+    sub = L.BYTE_SUB,
+    placeholder = L.BYTE_PLACEHOLDER,
+    thinking = L.BYTE_THINKING,
+    notifyOk = L.BYTE_NOTIFY_OK,
+    notifyFail = L.BYTE_NOTIFY_FAIL,
+    errorIntro = L.BYTE_ERROR_INTRO,
+    tooltipThinking = L.BYTE_TOOLTIP_THINKING,
+    statusOnline = L.BYTE_STATUS_ONLINE,
+    colors = {
+      window   = { 0.055, 0.068, 0.06, 0.97 },
+      sidebar  = { 0.04, 0.05, 0.045, 1 },
+      header   = { 0.075, 0.09, 0.082, 1 },
+      line     = { 0.55, 0.85, 0.6, 0.22 },
+      user     = { 0.14, 0.24, 0.17, 0.95 },
+      ai       = { 0.125, 0.15, 0.135, 0.95 },
+      accent   = { 0.45, 0.85, 0.55, 1 },
+      onAccent = { 0.03, 0.09, 0.05, 1 },
+      button   = { 0.15, 0.19, 0.16, 1 },
+      chip     = { 0.12, 0.15, 0.128, 1 },
+      input    = { 0.09, 0.11, 0.095, 1 },
+      selected = { 0.55, 0.85, 0.6, 0.13 },
+      ring     = { 0.6, 0.9, 0.65 },
+      badge    = { 0.4, 0.78, 0.5, 1 },
     },
   },
 }

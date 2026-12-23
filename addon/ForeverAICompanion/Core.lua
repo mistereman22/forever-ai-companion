@@ -661,7 +661,7 @@ SlashCmdList.FOREVERAICOMPANION = function(msg)
     ns.UI:Refresh()
   elseif cmd == "assistant" and rest == "" then
     ns.UI:ShowChooser()
-  elseif cmd == "assistant" and (rest == "fizzi" or rest == "rizzik") then
+  elseif cmd == "assistant" and (rest == "fizzi" or rest == "rizzik" or rest == "byte") then
     ns.Personas:Set(rest)
     chat(string.format(L.NOW_YOUR_ASSISTANT, ns.Personas:Current().name))
   elseif cmd == "proactive" and (rest == "" or rest == "on" or rest == "off") then
