@@ -203,7 +203,7 @@ local EN = {
   KIND_DUNGEON = "dungeon",
   KIND_PROFESSION = "profession",
   KIND_TALENTS = "talents",
-  HELP = "/ai (or /ia, its Spanish twin) opens the window · /ai <question> asks in the open chat · /ai new creates a chat · /ai assistant picks Fizzi or Rizzik · /ai button shows or hides the minimap button (/ai button reset moves it back) · /ai sound toggles the alert · /ai proactive shows the proactive tips (/ai proactive on or off turns them on or off) · /ai data shows what is sent · /ai status · /ai inbox checks for answers · Every command also works with /ia",
+  HELP = "/ai (or /ia, its Spanish twin) opens the window · /ai <question> asks in the open chat · /ai new creates a chat · /ai assistant picks Fizzi, Rizzik or Byte · /ai button shows or hides the minimap button (/ai button reset moves it back) · /ai sound toggles the alert · /ai proactive shows the proactive tips (/ai proactive on or off turns them on or off) · /ai data shows what is sent · /ai status · /ai inbox checks for answers · Every command also works with /ia",
 
   -- Mailboxes and /ai status
   MAILBOX_MISSING = "The addon's mailboxes are missing. Run 'npm run install-addon' and restart WoW.",
@@ -251,6 +251,7 @@ local EN = {
   -- Assistants
   FACTION_ALLIANCE = "Alliance",
   FACTION_HORDE = "Horde",
+  FACTION_NEUTRAL = "Neutral",
 
   FIZZI_FULLNAME = "Fizzi Sparkwrench",
   FIZZI_ROLE = "Gnomeregan inventor",
@@ -297,6 +298,28 @@ local EN = {
   RIZZIK_ERROR_INTRO = "BOOM! The transmitter blew up. Occupational hazard, pal.",
   RIZZIK_TOOLTIP_THINKING = "Rizzik is negotiating your answer...",
   RIZZIK_STATUS_ONLINE = "Goblin transmitter online",
+
+  BYTE_FULLNAME = "Byte",
+  BYTE_ROLE = "Standard assistant",
+  BYTE_PITCH = "No character, no theatrics: an assistant that reads your data and answers straight. The most direct way to ask about the game.",
+  BYTE_SAMPLE = "\"The Deadmines fit your level. But that helm is at 60% durability: repair it first.\"",
+  BYTE_ONLINE = "Assistant connected",
+  BYTE_HELLO = "Hello, %s. What can I help with?",
+  BYTE_HELLO_NONAME = "Hello. What can I help with?",
+  BYTE_SUB = "I already have your character's data: class, level, gear, quests and where you are.\nAsk me anything or pick an idea:",
+  BYTE_PLACEHOLDER = "Ask Byte something...",
+  BYTE_THINKING = {
+    "Reading your data",
+    "Checking your quests",
+    "Comparing your gear",
+    "Looking it up",
+    "Almost done",
+  },
+  BYTE_NOTIFY_OK = "Byte has an answer!",
+  BYTE_NOTIFY_FAIL = "The answer did not arrive",
+  BYTE_ERROR_INTRO = "The request failed. Check that the companion app is open.",
+  BYTE_TOOLTIP_THINKING = "Byte is working on your question...",
+  BYTE_STATUS_ONLINE = "Assistant online",
 }
 
 local ES = {
@@ -494,7 +517,7 @@ local ES = {
   KIND_DUNGEON = "mazmorra",
   KIND_PROFESSION = "profesión",
   KIND_TALENTS = "talentos",
-  HELP = "/ia (o /ai, su gemelo en inglés) abre la ventana · /ia <pregunta> pregunta en el chat abierto · /ia nuevo crea un chat · /ia asistente elige entre Fizzi y Rizzik · /ia boton muestra u oculta el botón del minimapa (/ia boton reset lo recoloca) · /ia sonido activa o silencia el aviso · /ia proactivo muestra los consejos proactivos (/ia proactivo on u off los activa o apaga) · /ia datos muestra lo que se envía · /ia estado · /ia buzon revisa respuestas · Todos los comandos funcionan también con /ai",
+  HELP = "/ia (o /ai, su gemelo en inglés) abre la ventana · /ia <pregunta> pregunta en el chat abierto · /ia nuevo crea un chat · /ia asistente elige entre Fizzi, Rizzik y Byte · /ia boton muestra u oculta el botón del minimapa (/ia boton reset lo recoloca) · /ia sonido activa o silencia el aviso · /ia proactivo muestra los consejos proactivos (/ia proactivo on u off los activa o apaga) · /ia datos muestra lo que se envía · /ia estado · /ia buzon revisa respuestas · Todos los comandos funcionan también con /ai",
 
   -- Buzones y /ia estado
   MAILBOX_MISSING = "Faltan los buzones del addon. Ejecuta 'npm run install-addon' y reinicia WoW.",
@@ -542,6 +565,7 @@ local ES = {
   -- Asistentes
   FACTION_ALLIANCE = "Alianza",
   FACTION_HORDE = "Horda",
+  FACTION_NEUTRAL = "Neutral",
 
   FIZZI_FULLNAME = "Fizzi Chispatuerca",
   FIZZI_ROLE = "Inventora de Gnomeregan",
@@ -588,6 +612,28 @@ local ES = {
   RIZZIK_ERROR_INTRO = "¡BOOM! El transmisor explotó. Gajes del oficio, socio.",
   RIZZIK_TOOLTIP_THINKING = "Rizzik está negociando tu respuesta...",
   RIZZIK_STATUS_ONLINE = "Transmisor goblin en línea",
+
+  BYTE_FULLNAME = "Byte",
+  BYTE_ROLE = "Asistente estándar",
+  BYTE_PITCH = "Sin personajes ni teatros: un asistente que lee tus datos y responde directo. La forma más directa de consultar sobre el juego.",
+  BYTE_SAMPLE = "\"Las Minas de la Muerte encajan con tu nivel. Pero ese yelmo está al 60% de durabilidad: repáralo primero.\"",
+  BYTE_ONLINE = "Asistente conectado",
+  BYTE_HELLO = "Hola, %s. ¿En qué te ayudo?",
+  BYTE_HELLO_NONAME = "Hola. ¿En qué te ayudo?",
+  BYTE_SUB = "Ya tengo los datos de tu personaje: clase, nivel, equipo, misiones y dónde estás.\nPregunta lo que quieras o elige una idea:",
+  BYTE_PLACEHOLDER = "Pregúntale algo a Byte...",
+  BYTE_THINKING = {
+    "Leyendo tus datos",
+    "Revisando tus misiones",
+    "Comparando tu equipo",
+    "Consultando",
+    "Casi listo",
+  },
+  BYTE_NOTIFY_OK = "¡Byte tiene una respuesta!",
+  BYTE_NOTIFY_FAIL = "La respuesta no llegó",
+  BYTE_ERROR_INTRO = "La consulta falló. Comprueba que la app compañera está abierta.",
+  BYTE_TOOLTIP_THINKING = "Byte está trabajando en tu pregunta...",
+  BYTE_STATUS_ONLINE = "Asistente en línea",
 }
 
 local DE = {
@@ -745,7 +791,7 @@ local DE = {
   BUTTON_RESET = "Knopf zurück an seine Startposition gesetzt.",
   SOUND_ON = "Benachrichtigungston an.",
   SOUND_OFF = "Benachrichtigungston aus.",
-  HELP = "/ai (oder /ia, der spanische Zwilling) öffnet das Fenster · /ai <Frage> fragt im offenen Chat · /ai new erstellt einen Chat · /ai assistant wählt Fizzi oder Rizzik · /ai button zeigt oder versteckt den Minimap-Knopf (/ai button reset setzt ihn zurück) · /ai sound schaltet den Hinweiston an oder aus · /ai proactive zeigt die proaktiven Tipps (/ai proactive on oder off schaltet sie an oder aus) · /ai data zeigt, was gesendet wird · /ai status · /ai inbox sucht nach Antworten · Jeder Befehl geht auch mit /ia",
+  HELP = "/ai (oder /ia, der spanische Zwilling) öffnet das Fenster · /ai <Frage> fragt im offenen Chat · /ai new erstellt einen Chat · /ai assistant wählt Fizzi, Rizzik oder Byte · /ai button zeigt oder versteckt den Minimap-Knopf (/ai button reset setzt ihn zurück) · /ai sound schaltet den Hinweiston an oder aus · /ai proactive zeigt die proaktiven Tipps (/ai proactive on oder off schaltet sie an oder aus) · /ai data zeigt, was gesendet wird · /ai status · /ai inbox sucht nach Antworten · Jeder Befehl geht auch mit /ia",
 
   -- Postfächer und /ai status
   MAILBOX_MISSING = "Die Postfächer des Addons fehlen. Führe 'npm run install-addon' aus und starte WoW neu.",
@@ -793,6 +839,7 @@ local DE = {
   -- Assistenten
   FACTION_ALLIANCE = "Allianz",
   FACTION_HORDE = "Horde",
+  FACTION_NEUTRAL = "Neutral",
 
   FIZZI_FULLNAME = "Fizzi Funkenschlüssel",
   FIZZI_ROLE = "Erfinderin aus Gnomeregan",
@@ -839,6 +886,28 @@ local DE = {
   RIZZIK_ERROR_INTRO = "BUMM! Der Sender ist explodiert. Berufsrisiko, Partner.",
   RIZZIK_TOOLTIP_THINKING = "Rizzik verhandelt deine Antwort...",
   RIZZIK_STATUS_ONLINE = "Goblin-Sender online",
+
+  BYTE_FULLNAME = "Byte",
+  BYTE_ROLE = "Standard-Assistent",
+  BYTE_PITCH = "Ohne Rolle, ohne Theater: ein Assistent, der deine Daten liest und direkt antwortet. Der kürzeste Weg zur Antwort über das Spiel.",
+  BYTE_SAMPLE = "\"Die Todesminen passen zu deiner Stufe. Aber der Helm liegt bei 60% Haltbarkeit: erst reparieren.\"",
+  BYTE_ONLINE = "Assistent verbunden",
+  BYTE_HELLO = "Hallo, %s. Womit kann ich helfen?",
+  BYTE_HELLO_NONAME = "Hallo. Womit kann ich helfen?",
+  BYTE_SUB = "Ich hab schon die Daten deines Charakters: Klasse, Stufe, Ausrüstung, Quests und wo du bist.\nFrag mich, was du willst, oder nimm eine Idee:",
+  BYTE_PLACEHOLDER = "Frag Byte etwas...",
+  BYTE_THINKING = {
+    "Deine Daten lesen",
+    "Quests prüfen",
+    "Ausrüstung vergleichen",
+    "Nachschlagen",
+    "Fast fertig",
+  },
+  BYTE_NOTIFY_OK = "Byte hat eine Antwort!",
+  BYTE_NOTIFY_FAIL = "Die Antwort ist nicht angekommen",
+  BYTE_ERROR_INTRO = "Die Anfrage ist fehlgeschlagen. Prüfe, ob die Begleit-App offen ist.",
+  BYTE_TOOLTIP_THINKING = "Byte arbeitet an deiner Frage...",
+  BYTE_STATUS_ONLINE = "Assistent online",
 
   -- Proaktive Tipps (siehe Proactive.lua)
   PROACTIVE_CHAT = "Proaktive Tipps",

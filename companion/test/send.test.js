@@ -513,7 +513,7 @@ test('assistant: first open asks Fizzi or Rizzik, suggests by faction, themes ev
   const [chooser, welcomeHidden, cards, back, suggested, chosen, afterPick, accent, hello, pending, reopened, accent2, final] = out.split('#');
   assert.equal(chooser, 'true', 'the first time, the window asks for an assistant');
   assert.equal(welcomeHidden, 'true');
-  assert.equal(cards, '2');
+  assert.equal(cards, '3', 'Fizzi, Rizzik and Byte');
   assert.equal(back, 'false');
   assert.equal(suggested, 'rizzik', 'Horde characters get the goblin suggested');
   assert.equal(chosen, 'rizzik,true');
@@ -541,6 +541,39 @@ test('the request tells the app which assistant answers', () => {
     RESULT = ASK("¿Qué hago?")
   `, {}, FILES, 'LOCALE = "esES"\n' + FAKE_UI + PRELUDE_DRIVE);
   assert.equal(decodeDump(dumpEs).req.lang, 'es');
+});
+
+test('Byte: the no-character assistant, picked in the chooser or by slash, never suggested', () => {
+  const out = runLua(`
+    UnitFactionGroup = function() return "Horde" end
+    START()
+    ns.UI:Show()
+    local ui = ns.UI
+    ui:Refresh()
+    local third = ui.chooser.cards[3]
+    local name = third.persona.name
+    local suggested = ns.Personas:Suggested().id   -- never Byte, whatever the faction
+    -- Pick it in the chooser: the request carries it to the app.
+    third.pick.scripts.OnClick(third.pick)
+    local chosen = ns.Personas:Current().id
+    local hello = ui.welcome.hello.textValue or ""
+    -- And with the slash command, both directions.
+    local slash = SlashCmdList.FOREVERAICOMPANION
+    slash("assistant rizzik")
+    local afterRizzik = ns.Personas:Current().id
+    slash("assistant byte")
+    local afterByte = ns.Personas:Current().id
+    RESULT = table.concat({ name, suggested, chosen, hello, afterRizzik, afterByte }, "#")
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  FAKE_UI.replace('GetStringHeight" then return function() return 10 end end',
+    'GetStringHeight" then return function() return 10 end end\n      if k == "SetText" then return function(self, v) self.textValue = v end end') + PRELUDE_DRIVE);
+  const [name, suggested, chosen, hello, afterRizzik, afterByte] = out.split('#');
+  assert.equal(name, 'Byte');
+  assert.equal(suggested, 'rizzik', 'a Horde character is still suggested the goblin');
+  assert.equal(chosen, 'byte');
+  assert.match(hello, /^Hello, Sharp/, 'Byte greets plainly, no catchphrases');
+  assert.equal(afterRizzik, 'rizzik');
+  assert.equal(afterByte, 'byte', '/ai assistant byte switches to it');
 });
 
 test('every texture of the window is anchored (no invisible backgrounds)', () => {
