@@ -6,7 +6,7 @@
 //  - from screenshots in WoW's Screenshots folder (older addon versions).
 import fs from 'node:fs';
 import path from 'node:path';
-import { PROACTIVE_KINDS, wowPaths } from './config.js';
+import { PROACTIVE_KINDS, env, wowPaths } from './config.js';
 import { decodeImage } from './image.js';
 import { GridUnreadableError, decodeGrid } from './grid.js';
 import { publishInbox, resetSignals, ringSignal } from './inbox.js';
@@ -14,6 +14,7 @@ import { buildMessages, buildSystem, cleanAnswer, loadKnowledge, plainAnswer, pl
 import { guideFreshness } from './guide.js';
 import { ask, askWithRetries, canSearch, supportsContextTools } from './providers.js';
 import { contextServer } from './context-tools.js';
+import { loadPrices, rememberNames } from './ah-store.js';
 import { loadSession, rememberTurn } from './session.js';
 import { loadState, saveState } from './state.js';
 import { loadContextCache, resolveContext, saveContextCache } from './context-cache.js';
@@ -85,7 +86,12 @@ export async function handleRequest(req, {
   // tools; proactive tips keep the full context inline. Built after
   // resolveContext, so the snapshot holds the complete rehydrated context.
   const gated = !req.proactive && !req.probeStart && !req.probe && supportsContextTools(cfg);
-  const dataPlane = gated ? contextServer(req, { topics }) : null;
+  // The price database the player's other addon keeps knows items by number only.
+  // Every question carries names, so each one teaches the app a few more, whatever
+  // provider it is answered by.
+  if (req.context) rememberNames(req.context, { dataDir: env.dataDir });
+  const prices = gated ? loadPrices({ wowDir: paths.wowDir, dataDir: env.dataDir, log }) : null;
+  const dataPlane = gated ? contextServer(req, { topics, prices, priceDataDir: env.dataDir }) : null;
   if (dataPlane) {
     const serve = dataPlane.call.bind(dataPlane);
     dataPlane.call = (name, args) => {

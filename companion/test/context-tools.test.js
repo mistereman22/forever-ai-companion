@@ -60,11 +60,14 @@ keywords: wailing caverns, wc, cuevos de los lamentos
 keywords: gnomeregan, gnomer
 - Level 29-38.`);
 
-test('tool defs: one per serving tool plus discovery and guide, all valid', () => {
+test('tool defs: one per serving tool plus discovery, guide and prices, all valid', () => {
   assert.deepEqual([...TOOL_NAMES].sort(), [
     'get_bank', 'get_context_index', 'get_economy', 'get_gear', 'get_guide_topic', 'get_inventory',
-    'get_pet', 'get_professions', 'get_quests', 'get_reputation', 'get_spells', 'get_travel',
+    'get_pet', 'get_prices', 'get_professions', 'get_quests', 'get_reputation', 'get_spells', 'get_travel',
   ]);
+  // get_prices is the one tool that does not serve a section the game sent: it
+  // answers from the price store the app read from disk (see ah-store.js).
+  assert.equal(TOOL_SECTIONS.get_prices, undefined);
   for (const d of TOOL_DEFS) {
     assert.ok(d.name && d.description && d.summary, `${d.name}: name, description and summary`);
     assert.equal(d.parameters.type, 'object');

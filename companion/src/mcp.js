@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import readline from 'node:readline';
 import { TOOL_DEFS, contextServer } from './context-tools.js';
+import { openStore } from './ah-store.js';
 
 // Server name in the MCP configs; tools surface as mcp__forever__<tool> for
 // Claude Code's permission rules.
@@ -16,9 +17,16 @@ export const MCP_SERVER_NAME = 'forever';
 const MCP_FLAG = '--context-mcp-server';
 
 // What the server child needs to serve one question: the full section
-// snapshot and the parsed topics guide. JSON-safe by construction.
+// snapshot, the parsed topics guide, and where to read the auction house store
+// from. Not the store itself: it is a few megabytes, which is far too much to
+// write out per question when the child can read the same file. JSON-safe by
+// construction.
 export function contextMcpPayload(dataPlane) {
-  return { sections: dataPlane.snapshot.sections, topics: dataPlane.topics() };
+  return {
+    sections: dataPlane.snapshot.sections,
+    topics: dataPlane.topics(),
+    priceDataDir: dataPlane.priceDataDir ? dataPlane.priceDataDir() : null,
+  };
 }
 
 // How a CLI spawns the server: this same program (the packaged exe carries
@@ -45,15 +53,26 @@ export async function maybeRunContextMcpServer(argv = process.argv.slice(2)) {
 export async function runContextMcpServer(snapshotFile) {
   let sections = {};
   let topics = null;
+  let priceDataDir = null;
   try {
     const snap = JSON.parse(fs.readFileSync(snapshotFile, 'utf8'));
     if (snap && typeof snap.sections === 'object' && snap.sections !== null) sections = snap.sections;
     if (snap && typeof snap.topics === 'object' && snap.topics !== null) topics = snap.topics;
+    if (snap && typeof snap.priceDataDir === 'string') priceDataDir = snap.priceDataDir;
   } catch (e) {
     process.stderr.write(`[context mcp] unreadable snapshot: ${e.message}\n`);
     return;
   }
-  const dp = contextServer({ context: sections }, { topics });
+  // The auction house store from the same files the app reads, so the CLI's tool
+  // answers with the same prices. A store that cannot be read only costs the one
+  // tool: the rest of the question is served the same.
+  let prices = null;
+  try {
+    prices = priceDataDir ? openStore(priceDataDir) : null;
+  } catch (e) {
+    process.stderr.write(`[context mcp] no auction house data: ${e.message}\n`);
+  }
+  const dp = contextServer({ context: sections }, { topics, prices });
   const write = (msg) => process.stdout.write(`${JSON.stringify(msg)}\n`);
   const result = (id, r) => write({ jsonrpc: '2.0', id, result: r });
   const fail = (id, code, message) => write({ jsonrpc: '2.0', id, error: { code, message } });
