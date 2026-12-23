@@ -1,17 +1,17 @@
 ---
-date: 2026-11-15
+date: 2026-12-15
 gameVersion: 1.60.1
-build: 70938
+build: 71427
 ---
 # World of Warcraft: Forever detailed topics
 
-Detailed facts about World of Warcraft: Forever, gathered on 2026-11-15 from Blizzard posts, Wowhead's WoW Forever database and guides, and other Forever guides. The app sends the AI only the sections that match each question (by the "keywords" line under each "###" title), so keep every section about one thing and list in "keywords" the English and Spanish names a player might type.
+Detailed facts about World of Warcraft: Forever, gathered on 2026-11-15 and reviewed on 2026-12-15 (raids, hotfixes, roadmap, Hardcore) from Blizzard posts, Wowhead's WoW Forever database and guides, and other Forever guides. The app sends the AI only the sections that match each question (by the "keywords" line under each "###" title), so keep every section about one thing and list in "keywords" the English and Spanish names a player might type.
 Conventions: "Blizz" = official Blizzard post; "WH" = Wowhead's Forever database or guides; "per guides" = one source or sources that disagree. Coordinates are x, y on the named zone's map. "(es: ...)" names are from the Spain client (esES); the Latin American client (esMX) sometimes uses other names (e.g. The Drowned City is "La Ciudad Sumergida" in esES and "La Ciudad Anegada" in esMX).
 
 ## Dungeons and raids
 
 ### Dungeon overview (all instances, level ranges)
-keywords: dungeons, mazmorras, instancias, level range, rango de nivel, new dungeons, nuevas mazmorras, lista, list, HoT, RoL, CoD, ESW, DC, KDS, BMH
+keywords: dungeons, mazmorras, instancias, calabozos, level range, rango de nivel, new dungeons, nuevas mazmorras, lista, list, HoT, RoL, CoD, ESW, DC, KDS, BMH, which dungeon, qué mazmorra, qué calabozo, Ragefire Chasm, Sima Ígnea, Wailing Caverns, Cuevas de los Lamentos, Deadmines, Minas de la Muerte, Shadowfang Keep, SFK, Castillo de Colmillo Oscuro, Colmillo Oscuro, Blackfathom Deeps, Cavernas de Brazanegra, Stockade, Gnomeregan, Razorfen Kraul, Horado Rajacieno, Scarlet Monastery, Monasterio Escarlata, Razorfen Downs, Zahúrda Rajacieno, Uldaman, Zul'Farrak, Maraudon, Sunken Temple, Templo Sumergido, Templo de Atal'Hakkar, Blackrock Depths, Profundidades de Roca Negra, Dire Maul, La Masacre, Blackrock Spire, Cumbre de Roca Negra, Scholomance, Stratholme
 - Forever adds 9 NEW 5-player dungeons (6 Eastern Kingdoms, 3 Kalimdor) plus the 26 original dungeon entries/wings (Blizz).
 - Official level ranges of new dungeons (Blizz, reposted after Krol'dok correction): Hall of Thanes 13-18; Ruins of Lordaeron 15-20; Excavation Site: Wetlands 24-29; City of Dalaran 28-33; The Drowned City 35-40; Krol'dok Stronghold 40-45; Alcaz Prison 48-53; Blackmaw Hold 55-60; Shaper's Terrace 58-60.
 - Guides give slightly wider "recommended" ranges (WarcraftTavern/Wowhead): HoT 13-20, RoL 15-22/16-22, ESW 26-32/26-33 (last boss lvl 31), CoD 28-34/28-35, DC 35-42, KDS 40-45/40-47, Alcaz 48-55/49-54.
@@ -94,11 +94,12 @@ keywords: Alcaz Prison, Alcaz Island Prison, Prisión de Alcaz, Isla de Alcaz, D
 - Quests: Alliance prereq "Our Man in Theramore" (Mathias Shaw, Stormwind) -> Sully McCleary, Theramore graveyard 63.4,42.4 (WH confirmed): A Bit of Wet Work, The Secret Prison; The Dragon's Journal (Archmage Lan'dalock, Dalaran ~15.5,73.4). Horde prereq "The Missing Kor'kron" (Eitrigg, Orgrimmar) -> Sergeant Ulka, Alcaz Island 70.3,19.1 (WH confirmed): A Little Payback, Blood Red Bandanas, No Orc Left Behind; inside: The Honor of the Kor'kron (Commander Folkar), Bad News for Folkar (Perfumed Note). Shared inside: The Man in the Iron Chains, More Valuable Than Gold (Mason Connery; leads to Westfall treasure).
 
 ### Blackmaw Hold (es: Bastión Faucenegra)
-keywords: Blackmaw Hold, BMH, Bastión Faucenegra, Blackmaw furbolgs, Faucenegra, Azshara, Winterspring, Cuna del Invierno, Varrox Bleakhoof, Ursolan, Gatekeeper Rageroar, furbolg
+keywords: Blackmaw Hold, BMH, Bastión Faucenegra, Blackmaw furbolgs, Faucenegra, Azshara, Winterspring, Cuna del Invierno, Varrox Bleakhoof, Ursolan, Gatekeeper Rageroar, furbolg, Impaan the Imprisoner, Withermaw, Bonesnout, Unbound Spirit, Elder Shaman Bloodmane, Blackmaw Behemoth, Clawbert
 - Level 55-60 (Blizz). Furbolg city of the Blackmaw clan fighting a spreading corruption; multiple routes and bosses; deepest paths lead farther below Azeroth (Blizz). Guides call it larger than Blackrock Depths. One of three entrances to the Barrow Deeps raid (Blizz).
-- Location: beyond a long-sealed gate in Azshara; enter the furbolg tunnel at ~38.7,33.4 Azshara; the actual portal is deep in the tunnel and shows on the Winterspring map ~66.6,84.4 (WT, pre-launch, per guides).
+- Location: beyond a long-sealed gate in Azshara; enter the furbolg tunnel at ~38.7,33.4 Azshara; the actual portal is deep in the tunnel and shows on the Winterspring map ~66.6,84.4 (WT, pre-launch, per guides). A Barrow Deeps raid portal is right behind the final boss, Varrox Bleakhoof (WT).
 - Live at launch (Nov 6 hotfix mentions Blackmaw Hold creatures).
-- Bosses: NOT fully published; one guide says 7 main encounters (per guides). Varrox Bleakhoof is a Blackmaw boss (WH NPC 247234; quest "Blackmaw Reclamation" lvl 60: bring Head of Varrox Bleakhoof to Gatekeeper Rageroar at Ursolan).
+- Bosses (WT and Method agree on 7; order differs): Impaan the Imprisoner, Withermaw, Bonesnout the Unbroken, Unbound Spirit, Elder Shaman Bloodmane, Blackmaw Behemoth and Clawbert (fought together), Varrox Bleakhoof (final; WH NPC 247234; quest "Blackmaw Reclamation" lvl 60: bring Head of Varrox Bleakhoof to Gatekeeper Rageroar at Ursolan). Method order: Impaan, Bonesnout, Withermaw, Bloodmane, Clawbert + Behemoth, Unbound Spirit, Varrox. Rares: Moontouched Wanderer, Gortek the Apprentice, Tunnelweb Matriarch, Mopes (WT), plus Sabella No-Eyes (Method).
+- Hotfixes (Blizz): Nov 16, a loot exploit was fixed (exploiters lost the gold, some were suspended); Dec 1, Blackmaw and Legashi creatures outside the dungeon leash properly; Dec 4, Elder Bloodmane's Purge no longer removes player buffs.
 - Quests (WH quest API): Blackmaw Magic (lvl 59, two faction versions: recover a Blackmaw Ritual Totem from Blackmaw Hold); Blackmaw Pouches (lvl 60: recover 5 Blackmaw Pouches for Ekkal at the Ruins of Eldarath, Azshara). Givers of Blackmaw Magic not verified.
 
 ### Shaper's Terrace (es: El Bancal del Creador)
@@ -107,9 +108,9 @@ keywords: Shaper's Terrace, The Shaper's Terrace, Terrace, El Bancal del Creador
 - Entrance: hill overlooking Marshal's Refuge, ~48.1,6.1 Un'Goro (WT).
 - Mechanic: 4 Archival Panels each need 15 Power Crystals of one color (Red, Blue, Green, Yellow), all 15 in bags; crystals gathered in Un'Goro or inside. Each panel summons a boss: Red -> Cinder (fire elemental path, west); Blue -> Snowtalon (cave behind left waterfall; Frost Nova, Cone of Cold); Green -> Vitrix (north cave; very hard, inserting crystals may be enough to progress); Yellow -> Bolt (behind Venomridge; Chain Lightning - spread). After all 4 panels, the Titan Panel on the Pillar of Assimilation activates final boss Nanaya (changes damage type via crystals; AoE stun).
 - Other bosses (WT): Titanosaur (giant devilsaur on central road; Fear - Tremor Totem); Tor'Rel and Izha'Rel (fire + ice raptor pair, kill Tor'Rel first); Direhorn Matriarch (east rim; tail AoE, charges); Thunderhoof (south rim; interrupt lightning); Venomridge (tar pits; party poison - Poison Cleansing Totem).
-- WH achievements confirm Nanaya, Cinder, Snowtalon, Bolt as bosses. Hotfix Nov 9 (Blizz): Vitrix, Snowtalon, Cinder now drop loot and higher-level skinning materials; Cinder spawns correctly after using Archival Panel.
+- WH achievements confirm Nanaya, Cinder, Snowtalon, Bolt as bosses. Hotfix Nov 9 (Blizz): Vitrix, Snowtalon, Cinder now drop loot and higher-level skinning materials; Cinder spawns correctly after using Archival Panel. Nov 19: Vitrix's Poison Shock deals less damage.
 - Loot: Nanaya's Control Spire (blue staff ilvl 63, req 58, from Nanaya - WH). Other loot not verified.
-- A gated raid portal is hidden behind a closed gate near the northern waterfall area (WT; future content, per guides).
+- An unknown raid portal is hidden behind a closed gate in the northern area near the waterfall (WT guide, still listed Dec 2026). Where it leads is unknown; Blizzard has said nothing about it.
 - Quests: Horde - Crystalline Elements (Mayena Earthseeker, Thunder Bluff ~34.8,22.1), Essence of Seeping Slimes (Chemist Fuely, Undercity Apothecarium), The Dark Crystal (Master Apothecary Faranell, Undercity; Achromatic Crystal in tar pits). Alliance - Mapping the Way Forward + Panic at the Digsite (Curator Thorius, Hall of Explorers, Ironforge ~72.6,14.8; kill Venomridge), Digestible Research (Partially Digested Journal inside near entrance).
 
 ### Original dungeons: what Forever changed
@@ -117,56 +118,100 @@ keywords: classic dungeons, mazmorras clásicas, Deadmines, Minas de la Muerte, 
 - All 26 original dungeon entries return; layouts and boss order largely kept; rewards updated in several (e.g., Deadmines "changed rewards", quests have "some updated rewards" - WT, specifics not published).
 - Deadmines: boss order unchanged (Rhahk'zor, Miner Johnson rare, Sneed's Shredder, Gilnid, Mr. Smite, Captain Greenskin, Edwin VanCleef, Cookie optional). New Forever quest chain in Westfall: "Destruction in Deadmines" (Alba Fairmoon, Sentinel Hill; place Extra-Destructive Explosives at the goblin forge) (WT). Hotfix: Sneed now ejects if Shredder is stunned at 0%.
 - Upper Blackrock Spire is 10-player and can drop multiple items per boss kill (fextralife).
-- Weekly dungeon quests: Pix Xizzix, Undermine Trader (lvl 60 NPC, Booty Bay ~28.4,75.8 STV - WH) gives weekly dungeon quests, removed from quest log at weekly reset (Blizz hotfix Nov 13). Contents not verified.
-- XP rules (Blizz hotfixes): dungeon enemy-kill XP +50% (Nov 9); enemies give ZERO XP to the whole party if trivial (grey) to any member (Nov 13; anti-boost).
+- Weekly dungeon quests: Pix Xizzix, Undermine Trader (lvl 60 NPC, Booty Bay ~28.4,75.8 STV - WH) gives level-60 weekly "In Demand" quests, each rewarding an Undermine Satchel (reagents such as Black Lotus, Thorium and Dream Dust plus vendor items worth 10-100g): Ancient Elven Curiosities (Dire Maul: Alzzin, Tortheldrin, King Gordok), Blackrock Legal Records (Drakkisath in UBRS, raid group allowed; Wyrmthalak in LBRS; Thaurissan in BRD), Plague Records (Gandling, Rivendare, Dathrohan), Titan Relics (Shade of Eranikus in Sunken Temple, Varrox Bleakhoof in Blackmaw Hold, Nanaya in Shaper's Terrace) (warcraft.wiki.gg, Nov 23). Per guides one of them is offered each week (Wowhead headline, Dec 8). Removed from the quest log at weekly reset (Blizz hotfix Nov 13). Pix also sells items for Tarnished Undermine Reals (belts 100, cloaks and rings 75, trinkets 125, relics 50) (Method, Dec 1).
+- XP rules (Blizz): dungeon enemy-kill XP +50% (Nov 9). Anti-boost rule: since Nov 14 a dungeon enemy gives ZERO XP to the whole party when a party member is more than 12 levels above it (blue post "Player-Level Dungeon XP Adjustment"; the Nov 13 version used "trivial to any member" and was too strict).
 - Other hotfixes: no mounting inside Stratholme (Nov 9); Zaetar's Spirit spawns in Maraudon after Princess Theradras (Nov 6); BRD throne doors open after Thaurissan wipe; Heart of the Mountain lootable more than once (Nov 9); Gnomeregan Techbot respawn reduced (Nov 13); Waylaid Crates and Craftsman's Writs can drop in dungeons (Nov 9).
+- Later hotfixes (Blizz): Nov 17, Upper Blackrock Spire enemies were raised back to their intended (much higher) health and damage; Nov 20, each dungeon can be reset and entered at most 5 times per hour (was 10); Dec 1, enemies in level 50+ dungeons deal 10% more damage, and Stratholme bosses respawn correctly; Dec 3, Baron Rivendare opens the Stratholme outer portcullis on death or reset, and Dire Maul Tribute buffs no longer persist through death; Dec 7, Bind-on-Pickup boss loot (including the Dire Maul Tribute chest) goes only to players present at the kill; Dec 10, Rend Blackhand, Pyroguard Emberseer and Lord Valthalak are Elite and Chromatic Elite Guards respawn with General Drakkisath.
 - Legacy Challenges (account-wide achievements granting Legacy Points), e.g. "Master Spelunker" (es: Espeleólogo maestro): complete RFD, Uldaman, ZF, Maraudon, Alcaz Prison, Sunken Temple, BRD, Blackmaw Hold, LBRS, UBRS, Scholomance, Strat Live, Strat Dead, DM East/North/West, Shaper's Terrace (WH).
 - Group Finder suggested levels from beta datamine (kami-labs, Oct 2026, per guides): RFC 13, HoT 13, RoL 15, Deadmines 16, WC 17, SFK 18, BFD 22, Stockade 23, RFK 24, Gnomeregan 25, ESW 26, CoD 28, SM 30, RFD 34, Uldaman 35, Maraudon 42, ZF 42, ST 45, BRD 48, Blackrock Spire 53, Dire Maul 54, Stratholme 55, Scholomance 57.
 - Spanish names (WH locale 6): Zahúrda Rajacieno (RFD), El Templo de Atal'Hakkar, Profundidades de Roca Negra, Cumbre de Roca Negra Inferior/Superior, La Masacre: este/norte/oeste (Dire Maul), Stratholme: vivo / Stratholme: muerto.
 
 ### Group finder, summons and lockouts
-keywords: LFG, Looking For Group, dungeon finder, buscador de mazmorras, buscador de grupos, meeting stone, piedra de encuentro, summon, invocar, Ritual of Summoning, lockout, reset, reinicio, instance limit, límite de instancias
+keywords: LFG, Looking For Group, dungeon finder, buscador de mazmorras, buscador de grupos, meeting stone, piedra de encuentro, summon, invocar, Ritual of Summoning, lockout, reset, reinicio, instance limit, límite de instancias, raid reset, reinicio semanal, weekly reset, too many instances, demasiadas instancias
 - No retail-style Dungeon Finder: no automatic matchmaking, no teleport to the dungeon (WT, BlizzCon demo + launch guide).
 - Has the Classic-style Looking For Group window: list yourself with playstyle (Learning, Relaxed, Competitive, Carry Offered), roles, "new players welcome", note; Group Browser shows groups and individual players, filter by dungeon; message then invite (WT).
 - Meeting Stones do NOT summon. Only Warlock Ritual of Summoning (needs 2 other party members present at the stone/entrance) (WT).
-- Dungeon reset: everyone leaves, leader right-clicks own portrait -> Reset; limit 5 instances per hour (WT).
+- Dungeon reset: everyone leaves, leader right-clicks own portrait -> Reset. Since Nov 20 you can reset and enter each dungeon at most 5 times per hour (was 10) (Blizz hotfix).
 - Innkeepers answer "Tell me about the dungeons I can explore" with level-appropriate suggestions (Blizz hotfix Nov 10).
-- Raid lockouts: "All raids currently planned to reset each week" (Blizz, Oct 20 2026). Exact reset day/time not published in sources found.
+- Raid lockouts: weekly; all raids of a region reset together: NA and Latin America Tuesday 7:00 a.m. PST, EU Wednesday 5:00 a.m. CET, Korea Thursday 8:00 a.m. KST, Taiwan Thursday 7:00 a.m. CST (Blizz, Dec 9, 2026).
 
 ### Raids overview and dates
-keywords: raids, bandas, raid release, apertura de bandas, December 9, 9 de diciembre, Barrow Deeps, Hyjal Summit, Onyxia, Molten Core, Núcleo de Magma, Blackwing Lair, Zul'Gurub, roadmap, hoja de ruta, Scarlet Enclave
-- Launch raids open December 9, 2026 (5 weeks after Nov 4 launch), all level 60 (Blizz): The Barrow Deeps 10-player; Hyjal Summit 20-player; Onyxia's Lair 40-player.
-- Onyxia's Lair is the ONLY returning Classic raid at launch. Molten Core, Blackwing Lair, Zul'Gurub, AQ, Naxxramas are NOT announced for the Forever launch (Blizz raid overview mentions only 3 raids). Devs say other vanilla raids will return later (WT, no names/dates).
-- Before Dec 9 there is no raid content; Blizz hotfix notes (Nov 10) say some items (e.g., Swiftstrike Shot) "are not available until raids unlock".
-- Roadmap (Method, Oct 28 2026, per guides): Spring 2027 update = 2 new raids (one 10-player, one 20-player), 2 new dungeons, a new playable area, legendary questline; Summer 2027 = another new raid + revamp of one Classic raid (unnamed). WT: Scarlet Enclave (from Season of Discovery) confirmed as planned future raid (single source).
+keywords: raids, bandas, raid release, apertura de bandas, December 9, 9 de diciembre, Barrow Deeps, Hyjal Summit, Onyxia, Molten Core, Núcleo de Magma, Blackwing Lair, Zul'Gurub, roadmap, hoja de ruta, Scarlet Enclave, raid reset, reinicio de bandas, reinicio semanal, weekly reset, lockout, bloqueo de banda, tier set, tier 1, tier, conjunto de tier, set de tier, tier token, token, tokens, tokens de tier, ficha de tier, fichas de tier, canjear token, Harbinger, Sentinel, Warden, Loren Ravenlock, which raid, qué banda, attunement, armonización, world first
+- Live since December 9, 2026, all level 60 (Blizz "World of Warcraft: Forever Raids Now Live!", Dec 9): The Barrow Deeps (10 players, 8 bosses), Hyjal Summit (20 players, 13 bosses) and Onyxia's Lair (40 players, 1 boss).
+- Attunement: only Onyxia's Lair needs one (the Drakefire Amulet in your bags). Hyjal Summit needs no attunement or reputation. The Barrow Deeps has no attunement, but its last 3 bosses are behind a door opened by the Brooch of the Wardens (see The Barrow Deeps) (Blizz; WT Dec 9).
+- Weekly lockout; all raids of a region reset together (Blizz Dec 9): NA and Latin America on Tuesday at 7:00 a.m. PST; EU on Wednesday at 5:00 a.m. CET; Korea and Taiwan on Thursday (8:00 a.m. KST / 7:00 a.m. CST).
+- Tier 1 set tokens (per guides, Method Dec 10 and Dec 14): "Corrupted [slot] of the Harbinger" (warrior, shaman, warlock), "of the Sentinel" (paladin, rogue, priest) and "of the Warden" (hunter, mage, druid). Helm from Onyxia; Shoulders from Kathris the Haunted, Chest from The Wild King and Boots from Tracker Stillwind (all Hyjal Summit). Gloves and Legs sources were still unknown on Dec 14. Turn tokens in to Loren Ravenlock in Mount Hyjal; per Method, each slot's quest also asks for one full dungeon run.
+- Raid hotfixes (Blizz): Dec 10, Hyjal Summit and Barrow Deeps enemies deal 25% less melee damage and many bosses lost 10-20% health; Dec 11, Anara Chillwind (Hyjal Summit) nerfs and two enemies removed outside the Winterspring Barrow Deeps portal; Dec 14, gear rewards from all three raids "modestly improved".
+- Onyxia's Lair is the ONLY returning Classic raid. Molten Core, Blackwing Lair, Zul'Gurub, AQ and Naxxramas are NOT in Forever as of Dec 15, 2026 (Blizz raid overview lists only these 3 raids). Devs say other vanilla raids will return later (WT, no names or dates); see Upcoming content and roadmap.
+- World first Hyjal Summit: guild Vexillum (Horde, EU PvP ruleset), Dec 10, 2026 (WT).
 - Datamined (not live): "Excavation Site - Bael Modan" dungeon zone exists in WH data (WH zone 16619) - possible future dungeon, unconfirmed.
 
 ### The Barrow Deeps (es: Cavernas del Túmulo)
-keywords: Barrow Deeps, The Barrow Deeps, Cavernas del Túmulo, Túmulo, Barrow Dens, Mount Hyjal, Monte Hyjal, Winterspring, Cuna del Invierno, Blackmaw Hold, Illidan prison, Watchers, Celadores, Sonya Darkhallow, Sonya Sombrasanto, Druids of the Claw
-- 10-player raid, level 60, 8 bosses, opens Dec 9 2026 (Blizz). Hidden beneath Kalimdor within Mount Hyjal; the prison that held Illidan Stormrage for 10,000 years, now opened (Blizz). Druids of the Claw and dangerous prisoners (WT).
-- Multiple entrances: through Mount Hyjal, Winterspring, and Blackmaw Hold (Blizz). Not stated whether each leads to a different wing.
-- Attunement: none announced (Blizz overview mentions none; WT "not required").
-- Bosses (WH achievement "Conqueror of the Deeps", es names in brackets): Chillhowl (Aullido Gélido) [guides call this boss "Deepscar Matriarch"], Khalith the Dreadspinner (Khalith la Tejepavor), Amethrax, Ravus and Darlissa (Ravus y Darlissa), Elder Tangleclaw (Anciano Garranudo), Well of Sorrow (Pozo de las Penas), Del'lynar Songwood (Del'lynar Melomadera), Sonya Darkhallow (Sonya Sombrasanto; likely final per Method).
-- Related quest: "Secret of the Barrow Deeps" (lvl 60, Winterspring): take the Corrupted Gemstone (from corrupted shards) to Thera Duskwhisper in Winterspring for the Watchers (WH).
+keywords: Barrow Deeps, The Barrow Deeps, Cavernas del Túmulo, Las Cavernas del Túmulo, Túmulo, Barrow Dens, Mount Hyjal, Monte Hyjal, Winterspring, Cuna del Invierno, Kel'Theril, Blackmaw Hold, Bastión Faucenegra, Illidan prison, Watchers, The Watchers, Celadores, Brooch of the Wardens, broche, Vord'anaar, Corrupted Shard, Corrupted Gemstone, Secret of the Barrow Deeps, Thera Duskwhisper, Intricate Filigree, Nelanna Keeneye, Chillhowl, Aullido Gélido, Khalith, Amethrax, Elder Tangleclaw, Garranudo, Well of Sorrow, Pozo de las Penas, Del'lynar Songwood, Ravus, Darlissa, Sonya Darkhallow, Sonya Sombrasanto, Druids of the Claw
+- 10-player raid, level 60, 8 bosses (Blizz); live since Dec 9, 2026. Hidden beneath Kalimdor within Mount Hyjal: the prison that held Illidan Stormrage for 10,000 years (Blizz). Spanish client name "Las Cavernas del Túmulo" (Blizz es article).
+- Three entrances (Blizz: Mount Hyjal, Winterspring and Blackmaw Hold). Coordinates per WT: Mount Hyjal, east-central hills ~70,62; Winterspring, Ruins of Kel'Theril south of Lake Kel'Theril ~51,47 (a Blizzard Dec 11 hotfix confirms the Winterspring portal); Blackmaw Hold, a portal right behind its final boss Varrox Bleakhoof. Per guides (games.gg), the entrance you use decides which open boss you meet first.
+- No attunement (WT Dec 9: "Only Onyxia's Lair requires attunement").
+- Open from the start (all named in Blizzard's Dec 10 hotfix), in any order per guides: Chillhowl (es: Aullido Gélido), Elder Tangleclaw (es: Anciano Garranudo), Khalith the Dreadspinner (es: Khalith la Tejepavor), Well of Sorrow (es: Pozo de las Penas), Amethrax.
+- Behind the sealed door of Vord'anaar Prison: Del'lynar Songwood (es: Del'lynar Melomadera), Ravus and Darlissa (es: Ravus y Darlissa), Sonya Darkhallow (es: Sonya Sombrasanto). Sonya is listed last everywhere and is likely the final boss (not confirmed by Blizzard). As of Dec 11 no guild had reported opening the door; Blizzard designers expected it to take more than a week (per guides).
+- "Deepscar Matriarch", named as a boss by early guides, is not one of the 8 (Blizzard's hotfix lists Deepfrost Matriarch and Deepscar enemies as trash).
+- Opening the door, the Brooch of the Wardens (per guides: WT Dec 1 from Blizzard's video; Method Dec 12; Method warns there may be more steps; whether every raider needs one is unknown):
+  1. Each of the 5 open bosses drops one Corrupted Shard (Corrupted Chillhowl, Tangleclaw, Dreadspinner, Amethrax and Sorrowful Shard).
+  2. Combine the 5 into a Corrupted Gemstone (level 60).
+  3. Take it to Thera Duskwhisper, next to The Watchers Quartermaster at Lake Kel'Theril, Winterspring 52.9,40.4. She starts "Secret of the Barrow Deeps": bring 2 Arcanite Bar, 1 Greater Eternal Essence and the Intricate Filigree.
+  4. The Intricate Filigree is sold only by Nelanna Keeneye at Honored with The Watchers.
+- The Watchers reputation (Method Dec 11, per guides): 770 per open boss kill; trash gives reputation only up to Friendly; the Unsullied Owl Statuette (trash drop) gives 1,500; Honored is 9,000 reputation from Neutral.
+- Key mechanics (WT boss guides, per guides; ability names match Blizzard's hotfixes):
+  - Chillhowl: two tanks swap on stacking Bitter Cold; spread for Stalagmite Upheaval; run out of Frigid Squall and Blizzard; be 20+ yards away from the final smash.
+  - Khalith: can't be tanked; she fixates and cocoons a player, so kite her while a tank holds Broodweaver Arrax in the middle; heal, then dispel, Ruinous Blight.
+  - Amethrax: raid-wide Geode Pulse; move away from Unstable Amethyst; tanks swap on Jagged Wounds from Crystal Breaker.
+  - Elder Tangleclaw: kill totems Fire > Wind > Water > Earth; spread for Chain Lightning; all four totems return at 30%.
+  - Well of Sorrow: spread for Power Overwhelming (8 yards) and clear it in Corrupted Tears puddles; Frost resistance helps.
+- Loot: which tier tokens drop here is unknown (gloves and legs sources were "Unknown" on Dec 14, possibly behind the door). The "Conqueror of the Deeps" achievement (all 8 bosses) gives 1 Legacy point (WT).
+- Hotfixes (Blizz): Dec 10, enemies deal 25% less melee damage; Chillhowl -20% health and Blizzard -10% damage; Khalith and Arrax -10% health; Amethrax Geode Pulse -10%; Elder Tangleclaw and its totems -20% health; Well of Sorrow -20% health and Power Overwhelming -20% per stack. Dec 11, removed two enemies outside the Winterspring portal. Dec 14, Well of Sorrow spells no longer fail with Power Overwhelming and Clearcasting both active; better gear rewards.
 
 ### Hyjal Summit (es: Cima Hyjal)
-keywords: Hyjal Summit, Cima Hyjal, Mount Hyjal, Monte Hyjal, Nordrassil, World Tree, Árbol del Mundo, The Wild King, El Rey Salvaje, Bandalar, Ancient Guardian, Council of Thorns
-- 20-player raid, level 60, 13 bosses, opens Dec 9 2026 (Blizz). Summit of Mount Hyjal near Nordrassil; starts with "an ancient guardian", then multiple paths above and below ground converging on final encounters (Blizz). Set after Archimonde's death, Fel corruption remains - NOT the TBC Battle for Mount Hyjal raid (no Archimonde/Rage Winterchill waves).
-- Attunement: none announced (WT "not required").
-- Bosses (WH achievement "Conqueror of the Wilds"; es in brackets): Bandalar; Ancient of Decay (Anciano de la Descomposición); Time-Lost Battalion (Batallón Tiempo Perdido); Sylvestris Dusksong (Sylvestris Cantocaso); Old Gloomlurker (Viejo Acechapenumbras); Gharalis the Abyssal (Gharalis el Abisal); Kathris the Haunted (Kathris el Embrujado); Anara Chillwind (Anara Viento Gélido); Elder Minderel (Anciano Minderel); Tracker Stillwind (Rastreador Ventoleve); Council of Thorns (Consejo de las Espinas); Nythus the Dreambound (Nythus el Vinculasueño); The Wild King (El Rey Salvaje) = final boss (Method).
+keywords: Hyjal Summit, Cima Hyjal, Cima de Hyjal, Cumbre Hyjal, Cumbre de Hyjal, Mount Hyjal, Monte Hyjal, Nordrassil, World Tree, Árbol del Mundo, Summit of Eternity, The Wild King, El Rey Salvaje, Bandalar, Ancient Guardian, Ancient of Decay, Time-Lost Battalion, Sylvestris Dusksong, Old Gloomlurker, Gharalis, Pearls of Elune, Kathris, Anara Chillwind, Elder Minderel, Tracker Stillwind, Council of Thorns, Consejo de las Espinas, Nythus, Rootspire, Verdant Labyrinth, Undergrove, Southern Peaks, The Wild King Must Die
+- 20-player raid, level 60, 13 bosses (Blizz); live since Dec 9, 2026. Summit of Mount Hyjal near Nordrassil; starts with "an ancient guardian", then groups choose among multiple paths (Blizz). Set after Archimonde's death - NOT the TBC Battle for Mount Hyjal raid (no Archimonde, no Rage Winterchill waves).
+- No attunement or reputation required (Blizz; WT).
+- Entrance (two guides agree): Mount Hyjal, northeast part of the Summit of Eternity, ~89.8,32.7 (WT ~89,32; Icy Veins 89.81,32.68). Nearest flight point: Summit of Eternity.
+- Layout (WT; Method agrees with other wing names): Bandalar first, which opens 3 wings of 3 bosses that can be done in any order; clearing all 3 wings opens The Rootspire with the last 3 bosses.
+  - Bandalar (first).
+  - Verdant Labyrinth: Ancient of Decay, Time-Lost Battalion, Sylvestris Dusksong.
+  - Undergrove: Old Gloomlurker, Gharalis the Abyssal, Kathris the Haunted.
+  - Southern Peaks: Anara Chillwind, Elder Minderel, Tracker Stillwind.
+  - The Rootspire: Council of Thorns, Nythus the Dreambound (WT spells it "the Dreadbound"), The Wild King (final boss).
+- Spanish boss names (WH achievement "Conqueror of the Wilds"): Ancient of Decay = Anciano de la Descomposición; Time-Lost Battalion = Batallón Tiempo Perdido; Sylvestris Dusksong = Sylvestris Cantocaso; Old Gloomlurker = Viejo Acechapenumbras; Gharalis the Abyssal = Gharalis el Abisal; Kathris the Haunted = Kathris el Embrujado; Anara Chillwind = Anara Viento Gélido; Elder Minderel = Anciano Minderel; Tracker Stillwind = Rastreador Ventoleve; Council of Thorns = Consejo de las Espinas; Nythus the Dreambound = Nythus el Vinculasueño; The Wild King = El Rey Salvaje.
+- Key mechanics (Method boss guides, per guides; WT or Blizzard's hotfixes name the same abilities):
+  - Bandalar: Treants every minute; frontal Wild Slash (face him away from the raid); Entangling Roots then Heaven's Wrath on 3 players (10-yard splash).
+  - Ancient of Decay: dispel Mycosis in set safe spots (it leaves mushrooms); Putrefaction drops exploding mushrooms, so move as little as possible.
+  - Time-Lost Battalion: three bosses rotate: Vaelorian (Chaos Brand fel trail), Basaltus (Avalanche Wave knock-up) and Astraea (Prismatic Aegis shield).
+  - Sylvestris Dusksong: tanks swap on Charged Shot; decurse Ruination quickly.
+  - Old Gloomlurker: Unnerving Mist limits vision to 23 yards (use markers to find the Mist-Forgotten Horror); Mournful Blow knocks the tank back, so the off-tank taunts.
+  - Gharalis the Abyssal: collect 4 Pearls of Elune before the pull; tanks swap on Vicious Bite; step into the water to remove Reeking Miasma.
+  - Kathris the Haunted: interrupt Shriek; decurse Tortured Mind within 12 seconds or the player is mind-controlled; tanks swap after Shrouding Bolt.
+  - Anara Chillwind: dispel Lunar Mark; stack for Starfall; Singularity.
+  - Elder Minderel: Prismatic Affliction needs raid-wide dispels; Cyclone goes out and comes back.
+  - Tracker Stillwind: Fiery and Frosted Armaments phases; Multi-Shot cone; Howling Wind knockback.
+  - Council of Thorns and Nythus: no guide published yet (Dec 15). The Wild King: Dreamfall and Convoke the Spirits (Blizz hotfix).
+- Loot (Method Dec 14, per guides): tier Shoulders from Kathris, Chest from The Wild King, Boots from Tracker Stillwind; The Wild King also drops Sorlandris, Branch of a Thousand Shapes and Crown of the Wild King.
+- Known issue: the quest "The Wild King Must Die" gives no rewards; Blizzard (Kaivax) said a fix comes the following week and players who finish it early get the rewards later (WT Dec 10).
+- Hotfixes (Blizz): Dec 10, enemies deal 25% less melee damage; Bandalar, Ancient of Decay and Anara Chillwind -20% health; smaller cuts to Time-Lost Battalion, Old Gloomlurker, Elder Minderel and Gharalis; The Wild King's Dreamfall -10% and fixed him sometimes not casting Dreamfall or Convoke the Spirits. Dec 11, Anara's Singularity -35% and now resistible; Lunar Mark hits 5 targets instead of 6. Dec 14, Underdusk Frenzies deal much less melee damage; better gear rewards.
 
 ### Onyxia's Lair (es: Guarida de Onyxia)
-keywords: Onyxia, Onyxia's Lair, Guarida de Onyxia, Ony, Drakefire Amulet, amuleto de Onyxia, attunement, armonización, Dustwallow Marsh, Marjal Revolcafango, Helendis Riverhorn, Warlord Goretooth, Rexxar, Drakkisath
-- 40-player, level 60, single boss Onyxia, Dustwallow Marsh; opens Dec 9 2026 (Blizz). Three-phase fight with heavy fire; build fire resistance (Blizz). Rewards expected to change vs Classic, specifics unpublished (Method).
-- Attunement REQUIRED (Blizz): every raider must have the Drakefire Amulet in bags (need not be equipped). Faction chain "nearly the same as Classic" (Method); NOT account-wide at launch (WT).
-- Alliance chain: Dragonkin Menace from Helendis Riverhorn, Morgan's Vigil, Burning Steppes (~85.6,69.0) -> six "The True Masters" (Lakeshire, Stormwind, Bolvar) -> Marshal Windsor in BRD -> Jail Break! escort -> Stormwind Rendezvous / The Great Masquerade -> The Dragon's Eye (Bolvar) -> Drakefire Amulet with General Drakkisath's blood in UBRS (Blizz + WH guide).
-- Horde chain: Blood and Thunder from Warlord Goretooth, Kargath, Badlands -> LBRS, Thrall, Rexxar, Myranda the Hag, Emberstrife (Dustwallow) -> four "The Test of Skulls" (Scryer, Somnus, Chronalis, Axtroz) -> Dull Drakefire Amulet -> Drakkisath's blood in UBRS -> turn in to Rexxar (Blizz).
-- Chain can be started before 60; needs BRD, LBRS/UBRS groups.
+keywords: Onyxia, Onyxia's Lair, Guarida de Onyxia, Ony, Drakefire Amulet, amuleto de Onyxia, attunement, armonización, Dustwallow Marsh, Marjal Revolcafango, Wyrmbog, Helendis Riverhorn, Warlord Goretooth, Blood and Thunder, Warlord's Command, Rexxar, Drakkisath, Deep Breath
+- 40-player, level 60, single boss Onyxia, Dustwallow Marsh; live since Dec 9, 2026 as a "retuned version" (Blizz; WT Dec 9). Three-phase fight with heavy fire; build fire resistance (Blizz).
+- Entrance: The Wyrmbog, Dustwallow Marsh, raid portal ~52,77 (WT).
+- Attunement REQUIRED (Blizz): every raider must carry the Drakefire Amulet in their bags (it need not be equipped). Per character, not account-wide, at least at launch (developer podcast, WT Oct 8).
+- Alliance chain (Blizz Dec 9): "Dragonkin Menace" from Helendis Riverhorn, Burning Steppes (Morgan's Vigil ~85.6,69.0) -> six quests named "The True Masters" -> Marshal Maxwell (Morgan's Vigil) sends you into Blackrock Depths for "Marshal Windsor" -> "Abandoned Hope" (chain pauses) -> loot "A Crumpled Up Note" from Anvilrage dwarves in BRD and bring it to Windsor's cell -> "A Shred of Hope" (Golem Lord Argelmach and General Angerforge, BRD) -> "Jail Break!" -> "Stormwind Rendezvous" (Squire Rowe at the Stormwind gates) -> "The Great Masquerade" -> "The Dragon's Eye" (Highlord Bolvar Fordragon) -> "Drakefire Amulet": Blood of the Black Dragon Champion from General Drakkisath in Upper Blackrock Spire.
+- Horde chain (Blizz Dec 9): "Blood and Thunder" from Warlord Goretooth, Kargath, Badlands (Method Dec 13: a new Forever quest) -> "Warlord's Command" (Lower Blackrock Spire) -> Eitrigg in Orgrimmar -> Thrall -> "For the Horde!" (head of Warchief Rend Blackhand) -> "What the Wind Carries" -> "The Champion of the Horde" (Rexxar, roaming Desolace) -> "The Testament of Rexxar" (Myranda the Hag, Western Plaguelands) -> "Oculus Illusions" (Black Dragonspawn Eyes) -> "Emberstrife" (Dustwallow Marsh, with the Amulet of Draconic Subversion) -> four "The Test of Skulls" (Scryer, Somnus, Chronalis, Axtroz) -> "Ascension..." gives the Dull Drakefire Amulet -> back to Rexxar -> "Blood of the Black Dragon Champion" (General Drakkisath, UBRS) -> Rexxar gives the Drakefire Amulet.
+- Chain can be started before 60; Blizzard advises starting early and bringing friends for the elite quests and several high-level dungeon runs (BRD, LBRS, UBRS).
+- Fight changes (WT guide, per guides): "In WoW Forever, raid bosses do not have damage immunities", Onyxia can be taunted, and her phases change at 65% and 40% health. Before launch the developers said she was "tuned up" and Deep Breath was "cleaned up" (Wowhead podcast story, per guides).
+- Loot (Method Dec 14, per guides): tier Helm tokens (Corrupted Helm of the Harbinger, Sentinel or Warden), plus Deathbringer, Vis'kag the Bloodletter, Key to the Kingdom and Onyxia Hide Backpack. No Onyxia tuning hotfix as of Dec 15; Dec 14 hotfix improved gear rewards from all three raids (Blizz).
 
 ## Zones, leveling, travel, reputations and PvP
 
 ### Zone level table (all zones)
-keywords: zone levels, level range, rango de niveles, zonas, qué nivel, mapa, Eastern Kingdoms, Reinos del Este, Kalimdor
+keywords: zone levels, level range, rango de niveles, zonas, qué nivel, mapa, Eastern Kingdoms, Reinos del Este, Kalimdor, qué zona, which zone, zona para mi nivel, zone for my level, nivel de la zona
 - Format: Zone (es) | WH-DB level range | WT "recommended minimum level to quest" | territory.
 - The WH-DB range is the creature-level span stored for the zone. It can include outliers (Dun Morogh shows 1-56). For "where should I quest" advice, prefer the WT minimum and the leveling-route section.
 - Eastern Kingdoms:
@@ -274,7 +319,7 @@ keywords: Shen'dralas, Shen'dralar, Valley of Bones, Valle de los Huesos, Magram
 - Hotfix Nov 11: you can now mount in Shen'dralas named areas.
 
 ### Mount Hyjal (new level-60 zone)
-keywords: Mount Hyjal, Monte Hyjal, Hyjal, Darkwhisper Gorge, Garganta Negro Rumor, Guardians of Hyjal, Guardianes de Hyjal, Nordrassil, Summit of Eternity, Tainted Foothills, Barrow Deeps, Hyjal Summit
+keywords: Mount Hyjal, Monte Hyjal, Hyjal, Darkwhisper Gorge, Garganta Negro Rumor, Guardians of Hyjal, Guardianes de Hyjal, Nordrassil, Summit of Eternity, Tainted Foothills, Barrow Deeps, Hyjal Summit, Rhylin Stonethorn, Aisarra Nightmeadow, Rousing Seed Pod, Loren Ravenlock
 - Endgame questing zone for level 60 (Wowhead: "Level 60 zone"; WT: recommended 60). It is set in the aftermath of Archimonde's defeat. This is NOT the Cataclysm level 80-82 zone.
 - Access: through Darkwhisper Gorge in southern Winterspring.
 - Flight points (WH-DB NPCs):
@@ -282,12 +327,12 @@ keywords: Mount Hyjal, Monte Hyjal, Hyjal, Darkwhisper Gorge, Garganta Negro Rum
   - Fayran Elthas, Flight Master, Summit of Eternity 68.6,44.0. Wowhead lists him as Horde.
   - fextralife marks both as usable by both factions.
 - Named areas (fextralife): Cradle of Tranquility 35.3,47.0; Dae'gun 57.4,38.3; Elderwild 13.3,49.9; Felblood Scar 46.9,74.3; Malorne's Retreat 31.5,68.6; Mourning's Rest 25.7,54.2; Shrine of Aviana 50.7,58.5.
-- Reputation: Guardians of Hyjal (es: Guardianes de Hyjal) exists in the game data. Its tabard requires Exalted. Quartermaster and gains are unverified.
-- Raids (Dec 9, 2026): Barrow Deeps (10-player, 8 bosses, beneath Mount Hyjal, with entrances from Mount Hyjal, Winterspring and Blackmaw Hold; Illidan's former prison) and Hyjal Summit (20-player, 13 bosses, near Nordrassil).
-- Hotfixes: Nov 9, players below level 60 can loot the Hyjal Owl Nests for "Feathers in Flight". Nov 13, the Crow Effigy is visible when its requirements are met.
+- Reputation: Guardians of Hyjal (es: Guardianes de Hyjal). Quartermasters at the Summit of Eternity: Rhylin Stonethorn (Rousing Seed Pod, tabard) and Aisarra Nightmeadow (crafted Tier 1 patterns that use raid materials, first one at Friendly). Reputation from quests (150 each; "The Gods of the Summit" 200) and 275 per Hyjal Summit boss; trash only up to Friendly. Rousing Seed Pod at Revered (10g) lets you equip a second crafted tier piece; tabard at Exalted (25g) (Method Dec 10, per guides). No raid door needs this reputation; the Barrow Deeps door uses The Watchers (see The Barrow Deeps).
+- Raids (live since Dec 9, 2026): Hyjal Summit (20-player, 13 bosses), entrance in the northeast of the Summit of Eternity ~89.8,32.7; The Barrow Deeps (10-player, 8 bosses), Mount Hyjal entrance in the east-central hills ~70,62, other entrances in Winterspring (Ruins of Kel'Theril ~51,47) and behind Blackmaw Hold's last boss (WT; Icy Veins for Hyjal Summit). Loren Ravenlock in Mount Hyjal exchanges raid tier tokens (Method, per guides).
+- Hotfixes: Nov 9, players below level 60 can loot the Hyjal Owl Nests for "Feathers in Flight". Nov 13, the Crow Effigy is visible when its requirements are met. Nov 20, Toron Rockhoof's forge and anvil at the Summit of Eternity work for blacksmithing and smelting. Dec 14, more guards at the Summit of Eternity flight point "to reduce brawling".
 
 ### Leveling routes by faction and bracket
-keywords: leveling route, ruta de subida, dónde subir, where to level, zonas por nivel, 1-60, Horda, Alianza, Horde, Alliance
+keywords: leveling route, ruta de subida, dónde subir, where to level, zonas por nivel, 1-60, Horda, Alianza, Horde, Alliance, levear, levelear, lvl, subir de nivel, subir nivel, level up, leveling, where should I level, dónde levear, dónde subo, qué zona, which zone, qué hago ahora, what should I do now, perdido, lost
 - Factions mostly level apart until about level 30. Contested zones are shared after that (per guides).
 - Alliance (boostroom, Sep 16, 2026, pre-launch; WT minimums agree):
   - 1-10: Elwynn (Human), Dun Morogh (Dwarf/Gnome), Teldrassil (Night Elf), Zephras Isle (Skyborne, 1-12).
@@ -317,14 +362,14 @@ keywords: experiencia, XP, rested, descansado, saco de dormir, Cozy Sleeping Bag
 - Well Fed from cooking gives +5% kill XP for about 15 minutes.
 - Group kill XP: each of 5 members gets the solo XP divided by 5, times 1.4. Quest turn-in XP is not reduced by grouping. Raid groups do not get quest credit.
 - Since the Oct 8 beta build, the level penalty uses each recipient's own level (Classic Era method).
-- Nov 13 hotfix: killing dungeon enemies gives 0 XP to all party members if the enemy is trivial (gray) to one or more party members. This blocks boosting.
+- Dungeon anti-boost rule: since Nov 14, a dungeon enemy gives 0 XP to all party members when one of them is more than 12 levels above it (Blizzard blue post; the Nov 13 hotfix first used "trivial to any member").
 - Dungeon quests give more XP than in Classic. They were halved from the beta value on Oct 1 and still pay more than double Classic (per guides, Method).
 - Quests 5+ levels below you lose 10-20% XP per extra level. Exploration gives a little XP.
 - At 60 there is no XP-to-gold conversion. Since Nov 10, most quests of level 48+ also reward gold.
 - There are no level boosts and no catch-up mechanics. Developers have said they avoid catch-up (kami-labs).
 
 ### Travel: flight points, ships, zeppelins, tram
-keywords: flight path, ruta de vuelo, maestro de vuelo, grifo, wyvern, barco, zepelín, tranvía, Deeprun Tram, transporte, viajar
+keywords: flight path, ruta de vuelo, maestro de vuelo, grifo, wyvern, barco, zepelín, tranvía, Deeprun Tram, transporte, viajar, viaje, ruta, cómo llego, cómo llegar, llegar a, ir a, ir hasta, get to, how do I get, route, travel, boat, ship, zeppelin, tram, Southshore, Costasur, Menethil, Puerto de Menethil, Auberdine, Theramore, Ratchet, Trinquete, Booty Bay, Bahía del Botín, Grom'gol
 - Flight points: Alliance has 17 in Kalimdor and 17 in the Eastern Kingdoms. Horde has 20 in Kalimdor and 13 in the Eastern Kingdoms (Wowhead travel guide). "Request Stop" drops you at the next flight point on the route.
 - New Alliance flight points: Farholde Keep in Riverglades (60.6,81.6) and Mount Hyjal (Bluebell, 55.0,82.8). The rest are Classic, including Talrendis Point (Azshara), Talonbranch Glade (Felwood), Thalanaar (Feralas), Cenarion Hold, Marshal's Refuge, Chillwind Camp and Light's Hope.
 - New Horde flight points: Rog'mar in Riverglades (59.6,45.0) and Mount Hyjal (Fayran Elthas, 68.6,44.0). The rest are Classic, including Zoram'gar, Valormok, Shadowprey, Bloodvenom, Flame Crest, Revantusk, Kargath and The Sepulcher.
@@ -382,10 +427,11 @@ keywords: reputación, facción, rep, exaltado, intendente, quartermaster, Broth
   - Recipes: Enchanting, Leatherworking and Tailoring recipes cost 15 totems at Honored with Gelkis. Alchemy, Blacksmithing and Engineering recipes cost 60 totems at Exalted with Gelkis, and the reverse applies for Magram.
 - **Theramore Expeditionary Force** (es: Fuerza Expedicionaria de Theramore; Alliance) and **Darkspear Raiders** (es: Asaltantes Lanza Negra; Horde). Gained from the Darkspear Islands battleground. See the PvP section.
 - **Azeroth Commerce Authority** (es: Autoridad Comercial de Azeroth; Alliance) and **Durotar Supply and Logistics** (Horde). These are profession factions.
-  - Loop: loot Waylaid Supply Crates, fill them, and hand them in for Merchant's Favor. Craftsman's Writs give reputation. Crates and Writs also drop in dungeons since Nov 9.
+  - Loop: loot Waylaid Supply Crates, fill them, and hand them in for Merchant's Favor. Craftsman's Writs give reputation (one-time quests since Dec 8). Crates and Writs also drop in dungeons since Nov 9.
   - Camps: Three Corners, Redridge 10.5,72.7 (Alliance). Outside the Crossroads, Barrens 42,34 (Horde).
   - Exalted ACA gives the Skyborne Tabard.
-- **Guardians of Hyjal** (es: Guardianes de Hyjal). A new Mount Hyjal faction with a tabard at Exalted. Other details are unverified.
+- **Guardians of Hyjal** (es: Guardianes de Hyjal). A new Mount Hyjal faction: quests and Hyjal Summit bosses (275 each); sells crafted Tier 1 patterns, the Rousing Seed Pod (Revered) and a tabard (Exalted). See Mount Hyjal (Method Dec 10, per guides).
+- **The Watchers**. Quartermaster at Lake Kel'Theril, Winterspring. Reputation from the 5 open Barrow Deeps bosses (770 each) and trash (up to Friendly); Honored is needed to buy the Intricate Filigree for the Brooch of the Wardens, the key to the last 3 Barrow Deeps bosses (Method Dec 11-12, per guides). See The Barrow Deeps.
 - Timbermaw Hold is unchanged in structure (Felwood/Winterspring, about level 55, starts at Hated).
 - Shen'dralar (Dire Maul Athenaeum) reputation comes only from quests. The "Dawn Waker" secret is believed to need Honored (per guides).
 
@@ -414,6 +460,7 @@ keywords: PvP, JcJ, honor, honor points, rango, rank points, Gran Mariscal, Señ
   - R14: epic weapons.
 - Rank vendors are in Stormwind and Orgrimmar.
 - Honor cap 25,000 (raised from 15,000 on Oct 1, beta). Marks of Honor stack to 30 (Oct 16, beta). Both per guides.
+- PvP gear update announced by Blizzard (Kaivax) on Dec 15, 2026, not yet confirmed live when this guide was reviewed: epic PvP armor to item level 68, epic chests and legs 70, Rank 14 (High Warlord / Grand Marshal) weapons 68 with their stats shifted toward Stamina.
 - World PvP flagging, PvP ruleset: automatic flag in contested and enemy territory. Normal, RP and Hardcore rulesets: flagged only in enemy territory. The flag drops after 5 minutes in friendly territory.
 
 ### Battlegrounds and Darkspear Islands
@@ -439,11 +486,12 @@ keywords: battleground, campo de batalla, BG, Darkspear Islands, Islas Lanza Neg
   - Quartermasters in The Barrens: Bryanna Embreeze at Northwatch Hold 63.4,58.6 (Alliance) and Creeg Bothunk north of Ratchet 65.0,34.6 (Horde).
   - They sell level-28, 38, 48 and 58 trinkets, cloaks, rings, necks and weapons (Friendly to Revered). Exalted unlocks level 50 and 60 hands, level 60 shoulders, and a tabard.
   - There is a "Darkspear Islands Mark of Honor" item.
-- Hotfixes: Nov 5, Tauren Plainsrunning no longer stacks in preparation and is cancelled while carrying a flag. Nov 9, an invisible wall on the roof of the Alliance base in Warsong Gulch was removed.
+- Hotfixes: Nov 5, Tauren Plainsrunning no longer stacks in preparation and is cancelled while carrying a flag. Nov 9, an invisible wall on the roof of the Alliance base in Warsong Gulch was removed. Nov 17, no mounting in the Warsong Gulch starting rooms; the Battle for Alterac Valley quests need level 58. Dec 10, capturing the Warsong Gulch flag gives 180 honor (was 80).
+- Alterac Valley overhaul (Blizz, Nov 25): killing the enemy General gives much less reputation and honor; towers, graveyards, mines and Lieutenants give more; the long-match reputation bonus starts after 20 minutes (was 60); all AV NPCs have more health and damage, Generals and Warmasters/Marshals get stronger while their objectives stand, and Warmasters/Marshals leash if pulled out of their rooms.
 
 ### Rulesets (realms)
 keywords: ruleset, reino, servidor, Normal, PvP, Roleplay, RP-PvP, Hardcore, Extremo, cambiar de reino
-- Rulesets replace realm selection: Normal, PvP, Roleplaying and Roleplay-PvP. Hardcore comes later.
+- Rulesets replace realm selection: Normal, PvP, Roleplaying and Roleplay-PvP. Hardcore is NOT available yet (as of Dec 15, 2026): Blizzard still says only "sometime after launch", with no date.
 - Grouping, dungeons and raids work only within the same ruleset.
 - Characters cannot be moved between rulesets.
 - PvP rulesets allow only one faction per account. Faction creation can be temporarily limited for balance.
@@ -451,7 +499,8 @@ keywords: ruleset, reino, servidor, Normal, PvP, Roleplay, RP-PvP, Hardcore, Ext
 - Preferred-language option: Options > System > Languages and Social. It can be changed once per 24 hours.
 
 ### Patch and hotfix history (1.60.x)
-keywords: parche, hotfix, corrección, notas del parche, patch notes, cambios, 1.60.1, novedades
+keywords: parche, hotfix, hotfixes, corrección, notas del parche, patch notes, cambios, 1.60.1, build, versión, 71427, novedades, nerf, buff, mantenimiento, maintenance, último parche, latest patch, qué cambió, what changed
+- Version: still 1.60.1, the launch patch, with no new patch number through Dec 15, 2026. Blizzard's patch server reports 1.60.1.71427 in every region on Dec 15 (was build 70938 on Nov 13). Changes arrive as hotfixes and at weekly maintenance (NA Tuesday, EU Wednesday). The Dec 9 raid opening came with an announcement, not patch notes (Blizz).
 - Pre-launch:
   - Beta started Sep 17, 2026.
   - Oct 1 beta: dungeon quest XP bonus halved; Honor cap raised to 25k.
@@ -470,10 +519,10 @@ keywords: parche, hotfix, corrección, notas del parche, patch notes, cambios, 1
   - No mounting inside Stratholme.
   - Warsong Gulch roof wall removed.
   - Many quest fixes, including the Bloodmaster's Ring and Hyjal "Feathers in Flight".
-  - An outage that evening caused lost trainer purchases. Refunds were announced in a Nov 13 blue post.
+  - An outage that evening caused lost trainer purchases: gold for training bought Nov 9 between 1:17 and 2:17 p.m. PST was refunded by in-game mail (blue post "Lost Training Purchase Refunds", Nov 13).
 - Nov 10:
   - Most quests of level 48+ also reward gold.
-  - Auction House minimum deposit is 1 copper.
+  - Auction House minimum deposit 1 copper (pulled on Nov 12 and moved to the Nov 17 maintenance; see Auction house).
   - Racial vendor mounts are Bind on Pickup.
   - Shatterspear Trolls give no XP.
   - Hunter pet health set to 115%.
@@ -482,31 +531,49 @@ keywords: parche, hotfix, corrección, notas del parche, patch notes, cambios, 1
 - Nov 11:
   - Mounting allowed in Shen'dralas named areas.
   - Riverglades Twilight enemies deal less damage.
-  - Item Restoration temporarily disabled.
+  - Item Restoration temporarily disabled. No re-enable notice since; players report Forever characters missing from the restore page since Dec 4 (forum reports).
   - Tailoring bags enlarged.
   - Judgement is now a ranged attack.
-  - Auction House changes delayed to Nov 17 (per guides, kami-labs).
 - Nov 13:
-  - Dungeon kills give 0 XP to all party members if the enemy is trivial to any member.
+  - Dungeon kills give 0 XP to the whole party if the enemy is trivial to any member (softened on Nov 14, below).
+  - Fixed action bars resetting on logout for players with a second spec.
   - Drowned City trash respawn raised to 2 hours.
   - Weekly dungeon quests from Pix Xizzix are removed at weekly reset.
-  - More Stranglethorn beast and Badlands elemental spawns.
-  - Fewer Mulgore start-area quilboar.
-  - Various Riverglades quest fixes.
-- Blue-post titles seen without verified content: "Player-Level Dungeon XP Adjustment" (US Nov 14, EU Nov 15) and "Lost Training Purchase Refunds" (Nov 13). Contents not verified.
-- Known open bug: buying dual spec (50g) may empty action bars since Nov 8. Blizzard is investigating (per guides, kami-labs).
+  - More Stranglethorn beast and Badlands elemental spawns; fewer Mulgore start-area quilboar; Riverglades quest fixes.
+- Nov 14 (blue post "Player-Level Dungeon XP Adjustment"; EU Nov 15): dungeon XP is removed only when a high-level party member is more than 12 levels above the enemies.
+- Nov 16: Windfury Totem fixes (armor, internal cooldown, Rage); Vampiric Embrace heals for 10% of Shadow damage (was 20%, with weekly maintenance); "Water Pouch Bounty" no longer gives XP; Captain Dreadrise (The Drowned City) no longer immune to stuns. A Blackmaw Hold loot exploit was fixed; exploiters lost the gold and some were suspended (blue post Nov 17).
+- Nov 17: Upper Blackrock Spire enemies raised back to their intended (much higher) health and damage; Might of Stormwind and Warchief's Blessing cancel on death; Battle for Alterac Valley quests need level 58; Paladin Soulforge Armor (tank dungeon set) has Spell Power instead of Strength; ignore lists persist after logout; the Cozy Sleeping Bag can't be used mounted and shows a Resting aura.
+- Nov 19: Seed Hybridizer re-enabled with a chance of failure; Vitrix (Shaper's Terrace) Poison Shock deals less damage; Shade of the Archmage (City of Dalaran) no longer despawns when pulled; Skyborne now get the Honored 10% riding discount from Genn Fairweather (Zephras Isle).
+- Nov 20: each dungeon can be reset and entered at most 5 times per hour (was 10); fix for players seeing fewer groups in Looking for Group.
+- Nov 23: world buffs no longer fall off when changing zones (they still do when entering a raid); Darkmoon Faire buffs and Fengus' Ferocity gave twice the intended power, fixed; Uldaman's Obsidian Sentinel drops loot.
+- Nov 25: class fixes (Druid, Hunter, Paladin, Rogue, Shaman, Warlock, Warrior); Rogue poisons and Blinding Powder temporarily Bind on Pickup; Alterac Valley overhaul (see Battlegrounds); Paladins and Warlocks get Journeyman Riding from their level-60 class mount quests (see Weapon masters, riding and class mounts); Avatar of Hakkar (Sunken Temple) spawn fix; Legacy credit fixes (PvP achievements at Exalted, Lord Valthalak).
+- Dec 1: Stamina gives 15 health per point above 20 (was 10); food, bandages and healing potions heal 25% more and drinks restore 25% more mana; enemies in level 50+ dungeons deal 10% more damage and all outdoor world enemies 20% more; Stratholme, Scholomance and Dire Maul respawn fixes; the City of Dalaran sewer grate lever no longer stays inactive.
+- Dec 3: Dire Maul Tribute buffs no longer persist through death; Baron Rivendare opens the Stratholme outer portcullis on death or reset.
+- Dec 4: Hunter nerfs (Arcane Shot about -30%, Hunter's Mark and Trueshot Aura 90 Ranged Attack Power, Lone Wolf 15%, Volley 30-second cooldown, Summon Hawk -25%); Elder Bloodmane (Blackmaw Hold) Purge no longer removes player buffs.
+- Dec 7: tank and damage tuning (Feral Druid tanking, Paladin Righteous Fury threat 80% (was 33%), Rogue Eviscerate and poisons up, Shadow Priest, Shaman); some early-development Priest and Hunter talents removed with points refunded; Bind-on-Pickup boss loot (including the Dire Maul Tribute chest) goes only to players present at the kill.
+- Dec 8: hunter and warlock pets +25% health and -20% auto-attack damage; Healthstones and many healing and absorb items +25%; Craftsman's Writs became one-time quests with more reputation and gold, plus two new quests; paladins and warlocks missing Apprentice Riding get it by mounting their class mount; Undead Touch of the Grave deals 4% of max health (was 5%).
+- Dec 9: raids open (see Raids overview and dates); Warchief's Blessing, Might of Stormwind and Rallying Cry of the Dragonslayer now reach players in all six capitals and no longer in Durotar, The Barrens, Elwynn Forest, Westfall or Redridge; Darkmoon Faire Decks work.
+- Dec 10: Barrow Deeps and Hyjal Summit nerfs (enemy melee damage -25%, many bosses -10-20% health); Warsong Gulch flag capture gives 180 honor (was 80); Rend Blackhand, Pyroguard Emberseer and Lord Valthalak are Elite; Chromatic Elite Guards respawn with General Drakkisath; Hunter trap fixes.
+- Dec 11: low-rank Ice Barrier, Mana Shield, Fire/Frost Ward, Power Word: Shield and Drain Life buffed; 30-minute stat elixirs last 1 hour and flasks, elixirs and potions need fewer herbs; Damaged Undermine Supply Crate gives much more; Anara Chillwind (Hyjal Summit) nerfs; two enemies removed outside the Winterspring Barrow Deeps portal.
+- Dec 14: Winter's Chill chance scales with Frostbolt cast time; most raid gear rewards from all three raids "modestly improved"; Power Overwhelming (Barrow Deeps) can no longer be carried outside raids; more guards at the Summit of Eternity flight point.
+- Announced for the Dec 15, 2026 weekly maintenance (blue post "WoW Forever Class Tuning Incoming - December 15", Dec 12), not yet confirmed in the hotfix notes when this guide was reviewed:
+  - Healing: Holy Paladin (Holy Shock +100% base healing, stronger Oath of Light with no mana cost, Illumination refunds 70%), Priest (Penance +100%, Soul Warding 60% discount, Power Infusion also on the Priest), Shaman (Riptide 8-second cooldown and initial tick, stronger Chain Heal bonus, Mana Tide +25%).
+  - Warrior: Spearing Strike generates 15 Rage (was a 15 Rage cost), Mortal Strike 150% weapon damage (was 100%), Fury Enrage and Protection changes.
+- Announced Dec 15, 2026 (Kaivax), not yet live when reviewed: epic PvP armor to item level 68 (chests and legs 70), Rank 14 weapons 68 with more Stamina.
+- Open issues reported by players (not acknowledged by Blizzard again): dual spec can still reset action bars (reports Dec 8-13).
 
 ### Upcoming content and roadmap
-keywords: próximo parche, fase, roadmap, hoja de ruta, Onyxia, Barrow Deeps, Hyjal Summit, Cumbre Hyjal, Hardcore, raids, banda, 9 de diciembre
-- **Dec 9, 2026**: 3 raids unlock, each with weekly lockouts.
-  - Barrow Deeps: 10-player, 8 bosses, under Mount Hyjal.
-  - Hyjal Summit: 20-player, 13 bosses.
-  - Onyxia's Lair: 40-player, level 60, Dustwallow. It needs the Drakefire Amulet in your bags. The Alliance chain starts with Helendis Riverhorn in Burning Steppes. The Horde chain starts with Warlord Goretooth in Badlands.
-  - There are no other raids before Dec 9. Molten Core and Blackwing Lair are not announced.
-- Hardcore mode: "Winter 2026" on the Wowhead roadmap. Blizzard says only "later".
-- Spring 2027: 2 raids, 2 dungeons, new quests and playable area, legendary questline, PvP season refresh.
-- Summer 2027: revamped iconic raid, a new raid, expanded world content, PvP season refresh, professions and Legacy updates.
-- A developer podcast said Scarlet Enclave will return, with no date (per guides).
+keywords: próximo parche, próxima actualización, fase, fases, roadmap, hoja de ruta, Hardcore, raids, banda, primavera 2027, spring 2027, verano 2027, summer 2027, Scarlet Enclave, Enclave Escarlata, pirate raid, banda pirata, legendary, legendaria, Taldramir, Gilneas, what's next, what's coming, coming next, next update, next patch, upcoming, future content, contenido futuro, qué viene, qué sigue, lo que viene, nuevo contenido, contenido nuevo, new content
+- Since Dec 9, 2026 the three launch raids are live: The Barrow Deeps (10), Hyjal Summit (20) and Onyxia's Lair (40). See Raids overview and dates. No other raid (Molten Core, Blackwing Lair...) is in the game or dated.
+- Next: Blizzard (Ion Hazzikostas, "Eclipse and the Road Ahead for The Worldsoul Saga", Dec 14, 2026) says a "close look at a major update to WoW Forever" will come "not long after Eclipse", modern WoW's patch now aimed at mid-February 2027 ("likely the 17th, subject to change"). No release date or patch number for the Forever update yet.
+- Announced plan (Blizzard roadmap image, Sep 2026, as shown by Insider Gaming Sep 18; unchanged as of Dec 15, 2026; no exact dates):
+  - Spring 2027: 2 raids (one 10-player, one 20-player), 2 dungeons, new quests and playable area, legendary questline, PvP season refresh.
+  - Summer 2027: revamped iconic raid, a new raid, 2 new dungeons, expanded world content, PvP season refresh, professions and Legacy updates.
+- Teased (Blizzard podcast episode 9, Dec 3, 2026; WT, GamesRadar, Kotaku): an unnamed 10-player pirate-themed raid (harbor, ships, pirate crews; "early development"), no name or date; guides guess it is one of the spring raids.
+- Legendary: "Taldramir, the Whispering Wood", a healer staff, shown before launch; no date or steps (WT Dec 3, per guides).
+- Scarlet Enclave (Season of Discovery raid): developers said it will return (Wowhead news headline, Nov 12), with no date; it being the 20-player spring raid is speculation (BlizzardWatch Dec 9).
+- Gilneas as the spring zone and other datamined names are unconfirmed.
+- Hardcore: no date as of Dec 15, 2026; Blizzard says only "sometime after launch". The warcraft.wiki.gg roadmap says "Winter 2026/2027" (per guides). See Rulesets (realm types) and Hardcore status.
 
 ## Classes, races and talents
 
@@ -517,7 +584,7 @@ keywords: talents, talentos, talent points, puntos de talento, milestones, dual 
 - Each tree's 31-point capstone (WH live data): see class sections. Some trees have two row-7 talents (Feral: Primal Bite + Shifting Power).
 - Dual Specialization unlocks at level 40 (Blizzard class deep dives). Cost 50 gold at a class trainer in a major city (per guides: Method, timesaver.gg; not in patch notes). Only 2 specs, no plans for more. Switch spell "Activate Primary Spec" (es: Activar especialización principal), 5 sec cast.
 - Respec (talent reset) at class trainer: per guides 1g first, then 5g, then 10g, rising toward 50g; Blizzard says prices drop once per week (exact decay unknown). In beta it cost 1 silver. Do NOT quote Classic's 1g/5g/10g/15g...50g ladder as confirmed.
-- Nov 13 hotfix fixed a bug resetting action bars on logout for players with a second spec (per guides).
+- Nov 13 hotfix (Blizz) fixed a bug resetting action bars on logout for players with a second spec. Players still reported action bars resetting with dual spec on Dec 8-13; Blizzard has not acknowledged it again (forum reports).
 - Total cost to train all class abilities 1-60: ~206-207g for every class (Nov 3 notes; Warlock reduced to offset pet Grimoires). Newly learned spells no longer auto-placed on action bars.
 - Low-rank spells no longer have reduced talent proc chance, except Blizzard, Arcane Concentration, Frostbite, Fingers of Frost (spells learned >12 levels below you).
 - Legacy system (account-wide, separate from class talents): first Legacy point at character level 25 (or 150 in a non-gathering tradeskill); 65 Legacy Challenges (1 point each) at launch; max 16 points spent per character; 3 trees: Professions (e.g. Bartering 2 ranks, -5% vendor prices), Adventure (e.g. Talented 5 ranks: talent points earlier, from level 9), Resourcefulness (e.g. Diplomat +2% rep/rank; The Quick and the Dead: faster while dead, free helpful spells 1 min after res). Legacy talents are changed at the class trainer. Reward milestones 15/25/40/55 points (toy/pet/tabard/mount) from Innkeeper Wiley in Ratchet (per guides).
@@ -615,7 +682,8 @@ keywords: hunter, cazador, beast mastery, bestias, marksmanship, puntería, surv
 - Races: Dwarf, Night Elf, Human (NEW), High Order Skyborne / Orc, Tauren, Troll, Windshaper Skyborne.
 - Changes: Aimed Shot baseline at 20 (no talent). Traps usable in combat; all traps share one 30 sec CD (Nov 3). Arcane Shot no longer shares CD with Aimed Shot. 8-yd dead zone remains. Enchanted Flare at 32 (stealth reveal); Aspect of the Falcon at 60; Aspect of the Beast gives melee AP. Removed: Wyvern Sting, Killer Instinct, Monster/Humanoid Slaying, Improved Feign Death. Trueshot Aura only gives Ranged AP. Nov 10: Arcane Shot and Summon Hawk cost 11% base mana; hawk melee +80%.
 - Beast Mastery (WH): 16 Summon Hawk (es: Invocar halcón, NEW, learned at 25: dive-bomb + hawk attacks 18 sec, up to 2 hawks, shares 6 sec CD with Arcane Shot); 21 Intimidation; 31 Bestial Wrath (es: Ira de bestias). Row1: Focused Fire, Deadly Aspects.
-- Marksmanship (WH): row1 Careful Aim (es: Afinar la puntería: AP = 100% of Intellect); 11 Lone Wolf (es: Lobo solitario: +20% damage with no pet), Rapid Killing; 16 Trueshot Aura; 21 Scatter Shot, Barrage; 31 Sniper Shot (es: Disparo de francotirador: 4 sec cast, 15 sec CD, 8-45 yd).
+- Marksmanship (WH): row1 Careful Aim (es: Afinar la puntería: AP = 100% of Intellect); 11 Lone Wolf (es: Lobo solitario: +15% damage with no pet since Dec 4, was 20%), Rapid Killing; 16 Trueshot Aura; 21 Scatter Shot, Barrage; 31 Sniper Shot (es: Disparo de francotirador: 4 sec cast, 15 sec CD, 8-45 yd).
+- Dec 4 hotfix (Blizz): Arcane Shot about 30% less damage; Hunter's Mark max rank gives 90 Ranged Attack Power (was 143) and Trueshot Aura 90 (was 100); Volley has a 30-second cooldown; Summon Hawk about 25% less damage; Strider Kick shares a cooldown with Aimed Shot and Multi-Shot. Dec 10: Explosive Trap and Frost Trap fixes (several hunters' traps on one target, Entrapment).
 - Survival (melee-focused, WH): 16 Counterattack; 21 Strider Kick (es: Patada de zancudo), Expose Prey (es: Exponer presa: Mongoose Bite procs on marked targets); 31 Lacerating Strikes (es: Golpes lacerantes: Mongoose Bite bleed). Lacerate (es: Lacerar) is a Survival hunter ability.
 - Leveling: Beast Mastery (Maxroll "clear winner", Method, WT). Endgame: Marksmanship most likely best; Survival = melee-weaving (per guides).
 - Class quest: "Taming the Beast" chain at lvl 10 (Tame Beast; final turn-in in capital gives Feed Pet, Beast Training, Revive Pet). Human hunters: Josephine Carson, Goldshire (41.2, 66.2), tame a Rockhide Boar. Skyborne: Quel'ana Quickgale, Valanaar. Orc/Troll Razor Hill, Tauren Bloodhoof, Dwarf Kharanos, NE Dolanaar.
@@ -623,7 +691,7 @@ keywords: hunter, cazador, beast mastery, bestias, marksmanship, puntería, surv
 
 ### Hunter pets
 keywords: hunter pets, mascotas de cazador, pet families, familias de mascotas, fox, zorro, Trickster's Dance, Baile de timador, pet abilities, tame, domesticar, pet scaling, happiness
-- Pets scale from the hunter: 10% of hunter AP and 100% of hunter crit (per guides; Method adds 30% armor and 2 HP per hunter Stamina). Pets no longer receive player buffs (per guides). Focus regenerates continuously. Pet health 115% of normal after Nov 10 fix.
+- Pets scale from the hunter: 10% of hunter AP and 100% of hunter crit (per guides; Method adds 30% armor and 2 HP per hunter Stamina). Pets no longer receive player buffs (per guides). Focus regenerates continuously. Pet health 115% of normal after Nov 10 fix. Dec 8 hotfix (Blizz): hunter and warlock pets get 25% more base health and health scaling, deal 20% less auto-attack damage (a bug fix), and Mend Pet heals 25% more; pet hit chance now comes from the hunter's ranged hit.
 - Each family has ONE unique special ability (deep dive/WT): Bat Sonic Blast; Bear Swipe (multi-target); Bird of Prey (ex-Owl) Mine! (disarm); Boar Charge; Carrion Bird Demoralizing Screech; Cat Prowl; Core Hound Lava Breath; Crab Pinch; Crocolisk Dismember (-50% healing); Fox Trickster's Dance; Gorilla Thunderstomp; Hyena Tendon Rip; Raptor Savage Rend (bleed); Scorpid Scorpid Poison; Spider Web; Tallstrider Dust Cloud (armor reduction); Turtle Shell Shield; Wind Serpent Lightning Breath; Wolf Furious Howl (party AP; no stack with Battle Shout).
 - Fox = NEW family (offensive), Trickster's Dance (es: Baile de timador: +dodge and attack speed 12 sec), diet fruit and meat.
 - First tame at 10. Pet training points/Beast Training still used (per guides).
@@ -699,9 +767,9 @@ keywords: druid, druida, balance, equilibrio, feral, restoration, restauración,
 keywords: weapon master, maestro de armas, weapon trainer, instructor de armas, weapon skills, polearms, riding, equitación, mount, montura, riding trainer, class mount, montura de clase, epic mount, montura épica, paladin mount, warlock mount
 - Weapon masters (per WT): Woo Ping, Stormwind 63.8, 69.0 (swords, polearms, staves, daggers, crossbows); Bixi Wobblebonk and Buliwyf Stonehand, Ironforge (axes, maces, fist, guns, crossbows, thrown); Ilyenia Moonfire, Darnassus 57.6, 46.7 (bows, daggers, fist, staves, thrown); Hanashi/Sayoc, Orgrimmar 81.5, 19.6 (axes, bows, staves, thrown, daggers, fist); Ansekhwa, Thunder Bluff 40.9, 62.7 (maces, guns, staves); Archibald, Undercity 57.3, 32.8 (swords, polearms, daggers, crossbows). Most skills 10s at level 1; Polearms need level 20 and cost 1g. Wands, Defense, Unarmed are default.
 - Plate (warrior, paladin) and Mail (hunter, shaman) are learned at 40 from the class trainer.
-- Riding: Apprentice at 40 = 100g training (includes first mount per guides), extra mounts 20g, 60% speed; Journeyman at 60 = 1000g, epic mounts 200g, 100% speed. No flying. Honored with home faction = 10% discount. Riding is learned from your race's own riding trainer (other races need Exalted) (per guides).
-- Free class mounts at 40: Paladin Summon Warhorse (Alliance "The Tome of Nobility"; Undead "A Paladin's Steed") and Warlock Summon Felsteed (Strahad Farsan, Ratchet) - they skip buying a mount; whether they still pay riding training is not confirmed.
-- Epic class mounts at 60: Paladin Summon Charger (Alliance) / Summon Forsaken Charger (Undead); Warlock Summon Dreadsteed (quest "Dreadsteed of Xoroth": read Mor'zul's Instructions, summon and defeat a Xorothian Dreadsteed, bind its spirit).
+- Riding: Apprentice at 40 = 100g training (includes first mount), extra mounts 20g, 60% speed; Journeyman at 60 = 1000g, epic mounts 200g, 100% speed (Method Oct 21 and Warcraft Tavern agree). No flying. Honored with home faction = 10% off training and racial mounts (Blizzard's Nov 19 hotfix confirms the Honored discount on Apprentice and Journeyman Riding). Riding is learned from your race's own riding trainer (other races need Exalted) (per guides).
+- Free class mounts at 40: Paladin Summon Warhorse (Alliance "The Tome of Nobility"; Undead "A Paladin's Steed") and Warlock Summon Felsteed (Strahad Farsan, Ratchet). The class mount teaches Apprentice Riding: Blizzard's Dec 8 hotfix says a paladin or warlock who finished the quests but lacks Apprentice Riding gets it by trying to mount the class mount.
+- Epic class mounts at 60: Paladin Summon Charger (Alliance) / Summon Forsaken Charger (Undead); Warlock Summon Dreadsteed (quest "Dreadsteed of Xoroth": read Mor'zul's Instructions, summon and defeat a Xorothian Dreadsteed, bind its spirit). Since Nov 25 (Blizz) finishing "Justice and Retribution" (Forsaken paladins), "Judgment and Redemption" (Dwarf and Human paladins) or "Dreadsteed of Xoroth" (all warlocks) also grants Journeyman Riding. Players who finished them earlier learn it free from Danitha Morr (Bandarion Keep), Lord Grayson Shadowbreaker (Stormwind Cathedral), Zevrost (Cleft of Shadow, Orgrimmar) or Ursula Deline (The Slaughtered Lamb, Stormwind).
 
 ## Systems, professions and economy
 
@@ -735,8 +803,8 @@ keywords: riding trainer location, dónde aprender a montar, aprender a montar, 
 keywords: epic mount, montura épica, Journeyman Riding, Oficial jinete, swift mount, montura presta, level 60 mount, 100% speed
 - Journeyman Riding (es: Oficial jinete), WH spell 33391: ride swift mounts (riding skill 150), +100% speed. Level 60. Cost 1,000g (Method, Warcraft Tavern, MeinMMO).
 - Swift/epic racial mounts: 200g each (Method, Warcraft Tavern). Guides list 1,000g training and 200g mounts separately, so plan on about 1,200g before discounts. Whether training includes a free swift mount is NOT confirmed.
-- Honored home-faction discount: -10% (per guides).
-- Paladin and Warlock epic mounts are level 60 questlines with expensive reagents ("hundreds of gold", Method).
+- Honored home-faction discount: -10% on Apprentice and Journeyman Riding (confirmed by Blizzard's Nov 19 hotfix, which fixed it for Skyborne at Genn Fairweather, Zephras Isle) and on racial mounts (per guides).
+- Paladin and Warlock epic mounts are level 60 questlines with expensive reagents ("hundreds of gold", Method). Since Nov 25 they also grant Journeyman Riding, so those classes skip the 1,000g training (Blizz).
 - Gift of Galloping (es: Don del galope), WH item 271871: level 60, BoP, +10% mounted speed for 360 h, stacks with other mount-speed bonuses. The tooltip says it expires while offline. Sold by Mister Graphed (Black Market agent, Riverglades) for 150g (beta price per Kami-labs).
 - Deathcharger's Reins seen on the Black Market Auction House in beta with a 3,000g starting bid (per guides).
 - Tauren Plainsrunning no longer increases mounted speed (Oct 26 beta notes).
@@ -765,7 +833,7 @@ keywords: Legacy, Legado, legacy points, puntos de legado, account-wide progress
   - PvP, 12 points: Honor ranks 3, 7, 10, 13 and 14; Exalted with the Alterac Valley, Arathi Basin, Warsong Gulch and Darkspear Islands factions; Field of Honor Journey weeks 4, 7 and 10 (Warcraft Tavern breakdown).
   - Adventure, 2 points: explore the whole world map on one character; finish the Lord Valthalak questline ("An Earnest Proposition" through "Saving the Best for Last").
   - Dungeons, 3 points: Novice, Experienced and Master Spelunker, for the final bosses of the 15-25, 26-45 and 46-60 dungeons. Nov 13 hotfix: Balnazzar (Stratholme) now counts for Master Spelunker.
-  - Raids, 3 points: Onyxia; all 13 Hyjal Summit bosses; all 8 Barrow Deeps bosses. Raids open Dec 9, 2026.
+  - Raids, 3 points: Onyxia; all 13 Hyjal Summit bosses ("Conqueror of the Wilds"); all 8 Barrow Deeps bosses ("Conqueror of the Deeps", WT). Raids are live since Dec 9, 2026.
 - SPENDING CAP: 16 points per character at launch. Blizzard says one character alone can reach up to 29 points without alts, and the cap will rise in later updates.
 - Hardcore: points earned on Hardcore count on all other rulesets, but not the other way round. PvP challenges can't be done on Hardcore, which will have 12 challenges of its own (Blizzard).
 - Rewards are account-wide cosmetics claimed from Innkeeper Wiley in Ratchet (NPC per Warcraft Tavern): 15 points Replica Ironforge Air Rifle (toy), 25 Spectral Bear Cub (pet), 40 Spectral Bear Tabard, 55 Reins of the Spectral Bear (100% speed mount). More rewards will come each season.
@@ -866,7 +934,7 @@ keywords: mail, correo, buzón, mailbox, bank alt, enviar objetos
 ### Auction house and Black Market
 keywords: auction house, casa de subastas, subasta, AH deposit, depósito, Black Market, mercado negro, Madam Swyndle, Mister Graphed, Maese Graphed, Powderfuse Port
 - Each capital city has an Auction House. Mail and the AH work only within your ruleset and faction. Blizzard said it might link auction houses if a ruleset becomes unviable (per guides).
-- MINIMUM DEPOSIT: 1 silver at launch. Blizzard announced a reduction to 1 copper with the Nov 10 hotfixes, but on Nov 12 said the AH changes were "temporarily removed" and "will go live with scheduled weekly maintenance on November 17" (Blizzard hotfix thread). As of Nov 15 the 1-copper minimum is NOT live yet (expected Nov 17, NA maintenance). Deposits are lost if the auction is cancelled or expires.
+- MINIMUM DEPOSIT: 1 silver at launch. The Nov 10 hotfixes cut it to 1 copper, but on Nov 12 Blizzard pulled the Auction House changes and said they would go live with weekly maintenance on Nov 17 (EU Nov 18). Blizzard never re-listed them in the hotfix notes, but players report the 1-copper minimum live since Nov 17-18 (forum posts); treat it as live, not officially confirmed. The same pulled notes fixed auction mail showing "Stormwind Auction House" as sender and mail arriving in 2 minutes instead of 60; whether those shipped is unknown. Deposits are lost if the auction is cancelled or expires.
 - New AH columns: equippable level; suffix stats display correctly (beta notes).
 - Black Market Auction House: run by Madam Swyndle in the red-and-cream striped tent at Powderfuse Port, Riverglades (es: Clarofluvial; zone level 36-44, contested). Reach it by boat from Steamwheedle Port, Tanaris (per guides). Random rotating lots, highest bidder wins, and the gold leaves the economy. Beta lots included Deathcharger's Reins (3,000g starting bid) and level 55-58 dungeon set pieces (400g).
 - Mister Graphed (es: Maese Graphed), WH NPC 263384, "Agent of the Black Market", Riverglades 78.2,51.8: fixed-price vendor. Beta prices (Kami-labs): Pristine Hide 20g, Pristine Scale 50g, Black Lotus 50g, Arcane Crystal 50g, Gift of Galloping 150g.
@@ -891,13 +959,13 @@ keywords: shop, tienda, store mount, montura de la tienda, Skyborne Heroic Pack,
 - Store mounts: Veteran Adventurer's Loyal Companion (Epic Pack and Collection; level 40 swift per Fextralife) and Cerulean Prideclaw (Heroic, Epic and Collection; possibly level 60). You still need riding training (Method).
 
 ### Rulesets (realm types) and Hardcore status
-keywords: realm, reino, servidor, ruleset, reglas, PvP, Roleplay, rol, RP-PvP, Normal, Hardcore, extremo, names, nombres
+keywords: realm, reino, servidor, ruleset, reglas, PvP, Roleplay, rol, RP-PvP, Normal, Hardcore, extremo, hardcore realms, reinos hardcore, cuándo sale hardcore, when is hardcore, names, nombres
 - No realm list. You pick a RULESET: Normal, PvP, Roleplay, or Roleplay-PvP (RP-PvP added Oct 22). You can group, guild, run dungeons, raid, trade and mail only within the same ruleset and faction. Battlegrounds can mix rulesets (except Hardcore) (Blizzard, Maxroll).
 - On a PvP ruleset you can only have characters of ONE faction. Normal, RP and Hardcore allow both factions.
 - No free transfers between rulesets.
 - Character names have two parts (name + surname), unique per region.
 - You can set a preferred language (Options > System > Languages and Social, changeable every 24 h).
-- HARDCORE IS NOT AVAILABLE YET (as of Nov 15, 2026). Blizzard says "sometime after launch" or "shortly after". The esports.gg roadmap says Winter 2026 (per guides). Hardcore will be a separate environment: its progress and Legacy points carry out to other rulesets, but nothing carries in.
+- HARDCORE IS NOT AVAILABLE YET (as of Dec 15, 2026). Blizzard still says only "sometime after launch" (ruleset post, Sep 21) and gave no date in its Dec 9 raid post or Dec 14 roadmap post; players were still asking on the forums Dec 13-15 with no blue reply. The warcraft.wiki.gg roadmap says "Winter 2026/2027" and esports.gg said Winter 2026 (per guides). Announced rules: Hardcore is a fully enclosed ecosystem; a dead Hardcore character can move to another ruleset; collections and Legacy progress flow out of Hardcore but nothing flows in; grouping and battlegrounds only within Hardcore (Blizzard, Sep 21). Classic-style restrictions on trading, mail or the auction house have not been announced.
 - Experience presets: Classic vs Enhanced (presentation only, not gameplay).
 
 ### Professions: overview and Forever changes
@@ -920,7 +988,7 @@ keywords: professions, profesiones, oficios, max skill, habilidad máxima, craft
 - Vendor-sell loop nerfed: Nov 10 hotfix cut vendor prices of some crafted LW, Tailoring and BS armor. Many crafted items sell for very little.
 
 ### Artisan and Expert trainers (where to train 225-300)
-keywords: artisan trainer, instructor artesano, maestro artesano, Expert trainer, where to train artisan, dónde aprender artesano
+keywords: artisan trainer, instructor artesano, maestro artesano, Expert trainer, where to train artisan, dónde aprender artesano, artesano, artisan, experto, 150, 225, 300, entrenar profesión, entreno, train profession, profession trainer, instructor de profesión
 - Per Warcraft Tavern trainer list (Nov 2026). Two new NPCs verified on WH.
 - Alchemy: Artisan Kylanna Windwhisper (Feathermoon Stronghold, Feralas, Alliance); Rogvar (Stonard, Swamp of Sorrows, Horde); Master Mycologist Shurome (es: Maestro micólogo Shurome), both factions, Emerald Sanctuary, Felwood 51.4,82 (WH). Expert trainers in Darnassus, Dalaran, Undercity.
 - Blacksmithing: Artisan Brikk Keencraft, Booty Bay (both). Expert: Bengus Deepforge (Ironforge), Alard Schmied (Dalaran), Saru Steelfury (Orgrimmar).
@@ -960,7 +1028,7 @@ keywords: herbalism, herboristería, mining, minería, skinning, desollar, scarc
 - Herbalism:
   - Seeds drop from herb nodes.
   - The Greenhouse (T2, skill 140; blueprint drops from Shadetooth, Excavation Site: Wetlands, about 8%) grows herbs from seeds. It costs 2 Simple Wood, Arthas' Tears and Purple Lotus, and lasts 15 minutes.
-  - The Seed Hybridizer (T3, skill 300) multiplies seeds or upgrades them to a rarer tier. Its blueprint source is unknown (Method, Oct 28).
+  - The Seed Hybridizer (T3, skill 300) multiplies seeds or upgrades them to a rarer tier. Its blueprint source is unknown (Method, Oct 28). Nov 19 hotfix (Blizz): re-enabled with adjusted values and a chance of failure; Scarce Herb Seeds can no longer be used in it.
 - Mining: Rock Garden (T2) spawns a common ore node. Molten Foundry (T3) is needed for high-end smelting. Rockslicer (Deadmines, from Rhahk'Zor) mines low-level veins without the profession (30 uses).
 - Skinning: a Skinning Knife in your bags is enough. Pristine Leather, Hide and Scale are Scarce drops used by many new recipes. A creature can be skinned only once.
 
@@ -972,6 +1040,7 @@ keywords: alchemy changes, blacksmithing changes, engineering changes, enchantin
   - Flasks are made at the camp Alchemy Laboratory instead of Scholomance.
   - New and changed recipes: Minor Arcane Elixir (spell power), Rage Potion usable by Druids, Elixir of the Grizzly (Strength + crit), Elixir of Cunning (Agility + Intellect), and Mender's, Spellblasting, Frenzy and Smog potions from Merchant's Favor.
   - "Elixir of Greater Firepower" was renamed "Elixir of Holy Power" (Nov 10 hotfix).
+  - Dec 11 hotfix (Blizz): stat Elixirs that lasted 30 minutes now last 1 hour; Winterfall Firewater and Distilled Firewater 30 minutes (was 20); Flasks of the Titans, Distilled Wisdom, Supreme Power and Chromatic Resistance need 20 of the main herb (was 30) and 6 of the second (was 10); many elixirs and Major/Superior Mana, Mighty Rage and Major Mender's Potions need fewer herbs, and some use a Crystal Vial instead of an Imbued Vial. Disenchanting crafted raid items no longer gives a Malleable Essence of Nature.
 - Blacksmithing: hundreds of new plans (Merchant's Favor, dungeon drops). Sharpening stones and weightstones now stack with poisons, Windfury Weapon and Windfury Totem. Coarse Grinding Stone gives skill-ups up to 90.
 - Enchanting:
   - Disenchanting needs uncommon (green) or better.
@@ -996,7 +1065,7 @@ keywords: Merchant's Favor, Favor de mercader, Azeroth Commerce Authority, Autor
 - How to earn it:
   - Waylaid Crate (es: Cajón saqueado), WH 248549, level 10+: drops in the world or bought on the AH. Fill it with one listed item, then turn it in to Marcy Baker (Alliance) or Dokimi (Horde) for Merchant's Favor and reputation.
   - Your first turn-in gives a Shipping Label quest worth 50 Merchant's Favor.
-  - Craftsman's Writs drop from mobs and start a timed delivery quest (about 9 h) for reputation and silver.
+  - Craftsman's Writs drop from mobs and start a timed delivery quest (about 9 h). Since Dec 8 (Blizz) they are one-time quests (were daily) and pay more: Journeyman 175 reputation and up to 1g; Expert 225 and up to 2g 50s (level 20); Artisan 300 and up to 6g (level 35). Writs are slightly more common than crates, and their destination shows on the map even before you have the item. Two new one-time quests from Dokimi and Marcy Baker: "You're Hired!" (after "Shipping Label": 3 more stocked Waylaid Crates; 3,000 reputation, 25 Merchant's Favor, a Sealed Journeyman Writ) and then "Special Deliveries" (3 Craftsman's Writs; 4,000 reputation, 30 Merchant's Favor, choice of a sealed writ).
 - Costs: recipes 30-360 Merchant's Favor depending on profession and reputation tier (Friendly or Honored gated). Profession Certification (title) 1,000. Advertising License Application toy 1,200 (Honored). Packmule Treat pet 1,500 (Revered). Tabard 200 (Exalted). Reins of the Pack Kodo mount 6,000 (Exalted).
 - Legacy Performance Bonus: chance of double Merchant's Favor from crates.
 

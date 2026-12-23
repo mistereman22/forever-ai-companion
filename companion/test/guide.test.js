@@ -11,12 +11,21 @@ import {
 import { buildSystem, guideSection } from '../src/prompt.js';
 
 const builtin = parseGuide(foreverGuide());
+// Dates and builds relative to the built-in guide, so updating the guide doesn't break these tests.
+const isoAfter = (days) => {
+  const d = new Date(`${builtin.meta.date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+const dayAfter = (days) => new Date(`${isoAfter(days)}T12:00:00`);
+const newerDate = isoAfter(20);
+const olderDate = isoAfter(-20);
 const guideText = (date, extra = '') => `---\ndate: ${date}\ngameVersion: 1.61.0\nbuild: 71500\n---\n## World of Warcraft: Forever base guide\n${extra}${'Forever facts. '.repeat(80)}`;
 
 test('the built-in guide has a date and the game build it describes', () => {
   assert.ok(builtin, 'header parsed');
   assert.match(builtin.meta.date, /^\d{4}-\d{2}-\d{2}$/);
-  assert.equal(builtin.meta.build, 70938);
+  assert.ok(Number.isInteger(builtin.meta.build) && builtin.meta.build >= 70938, 'the build it describes');
   assert.ok(!builtin.body.startsWith('---'), 'the header is not sent to the AI');
   assert.match(builtin.body, /December 9, 2026/);
   assert.match(builtin.body, /esMX: La Ciudad Anegada/, 'Spanish client names for Spanish players');
@@ -32,23 +41,25 @@ test('the built-in guide has a date and the game build it describes', () => {
 
 test('the AI knows today\'s date, the guide\'s age and when the game is newer', () => {
   const now = new Date(2026, 11, 20); // 20 Dec 2026
-  const fresh = guideFreshness(builtin, { now: new Date(2026, 10, 20), client: { build: 70938, version: '1.60.1' } });
+  const fresh = guideFreshness(builtin, { now: dayAfter(5), client: { build: builtin.meta.build, version: builtin.meta.gameVersion } });
   assert.equal(fresh.stale, false);
   assert.equal(fresh.gameNewer, false);
 
-  const system = buildSystem('', 'fizzi', { now, client: { build: 71500, version: '1.61.0' } });
+  const patched = builtin.meta.build + 500;
+  const system = buildSystem('', 'fizzi', { now, client: { build: patched, version: '1.61.0' } });
   assert.match(system, /Today is December 20, 2026/);
-  assert.match(system, /The WoW Forever base guide was last reviewed on November \d+, 2026/);
-  assert.match(system, /version 1\.61\.0 \(build 71500\)/);
+  const reviewed = new Date(`${builtin.meta.date}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  assert.ok(system.includes(`The WoW Forever base guide was last reviewed on ${reviewed}`));
+  assert.ok(system.includes(`version 1.61.0 (build ${patched})`));
   assert.match(system, /Blizzard updated the game after the guide/);
   assert.match(system, /the most recent information wins/);
   assert.ok(!system.includes('date: 2026'), 'no raw header in the prompt');
 
   // Old guide, same game: still warns.
-  const old = freshnessSection(builtin, { now: new Date(2027, 0, 30), client: { build: 70938 } });
+  const old = freshnessSection(builtin, { now: dayAfter(60), client: { build: builtin.meta.build } });
   assert.match(old, /the guide is \d+ days old/);
   // Fresh guide, same game: no warning.
-  const ok = freshnessSection(builtin, { now: new Date(2026, 10, 14), client: { build: 70938 } });
+  const ok = freshnessSection(builtin, { now: dayAfter(1), client: { build: builtin.meta.build } });
   assert.doesNotMatch(ok, /Warning/);
 });
 
@@ -60,13 +71,13 @@ test('only a real, newer guide replaces the one the app has', async (t) => {
   // Rejected: error pages, other files, huge files, older guides.
   assert.equal(validGuide('<html>404</html>'), null);
   assert.equal(validGuide('---\nfecha: hoy\n---\nWorld of Warcraft: Forever'), null);
-  assert.equal(validGuide(guideText('2026-12-01', 'x'.repeat(300 * 1024))), null);
+  assert.equal(validGuide(guideText(newerDate, 'x'.repeat(300 * 1024))), null);
 
-  let served = guideText('2026-12-01');
+  let served = guideText(newerDate);
   let calls = 0;
   const fakeFetch = async (url, { headers }) => {
     calls++;
-    if (headers['if-none-match'] === '"v2"' && served.includes('2026-12-01')) return new Response(null, { status: 304 });
+    if (headers['if-none-match'] === '"v2"' && served.includes(newerDate)) return new Response(null, { status: 304 });
     return new Response(served, { status: 200, headers: { etag: '"v2"' } });
   };
   let updated = null;
@@ -74,21 +85,21 @@ test('only a real, newer guide replaces the one the app has', async (t) => {
   t.after(() => u.stop());
 
   assert.equal(await u.check('manual'), true);
-  assert.equal(updated.meta.date, '2026-12-01');
+  assert.equal(updated.meta.date, newerDate);
   const now = currentGuide(dir);
   assert.equal(now.source, 'descargada');
   assert.equal(now.meta.build, 71500);
 
   // Unchanged (304) and older guides are ignored.
   assert.equal(await u.check('manual'), false);
-  served = guideText('2026-11-01');
+  served = guideText(olderDate);
   assert.equal(await u.check('manual'), false);
-  assert.equal(currentGuide(dir).meta.date, '2026-12-01');
+  assert.equal(currentGuide(dir).meta.date, newerDate);
 
   // A broken download keeps the last good guide.
   served = 'Service Unavailable';
   assert.equal(await u.check('manual'), false);
-  assert.equal(currentGuide(dir).meta.date, '2026-12-01');
+  assert.equal(currentGuide(dir).meta.date, newerDate);
 
   // The game patched: check right away, but at most every 30 minutes.
   const before = calls;
@@ -97,7 +108,7 @@ test('only a real, newer guide replaces the one the app has', async (t) => {
   assert.equal(calls, before, 'a manual check just ran, so the patch check waits');
 
   // A downloaded guide older than the one inside the app is not used.
-  fs.writeFileSync(path.join(dir, GUIDE_FILE), guideText('2026-11-01'));
+  fs.writeFileSync(path.join(dir, GUIDE_FILE), guideText(olderDate));
   assert.equal(currentGuide(dir).source, 'incluida');
 });
 
