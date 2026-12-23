@@ -72,40 +72,45 @@ test('a realm document reads, both key shapes and its own metadata', () => {
   assert.equal(out.skipped, 0);
   assert.equal(out.meta, 1, '"version" is the map\'s bookkeeping, not a price');
   assert.deepEqual(Object.keys(out.items).sort(), ['14950', '15408']);
-  assert.equal(out.items['15408'].price, 1228);
-  assert.equal(out.items['15408'].available, 1584, 'the quantity on sale that day');
-  assert.equal(out.items['15408'].ageDays, 0);
-  assert.deepEqual(out.items['15408'].hist.map((p) => p.day), ['2026-12-20', '2026-12-22'],
-    'day 2545 and day 2547, oldest first');
+  assert.deepEqual(out.items['15408'].entries, [{ suffix: null, price: 1228, available: 1584, ageDays: 0 }],
+    'the material has one entry: its own price, the quantity on sale that day, its own age');
 });
 
-test('gear with only suffix records quotes the cheapest, and keeps them all', () => {
+test('gear keeps one entry per suffix, cheapest first, with nothing merged', () => {
   const out = parseRealm(realmDoc, 2547);
-  const gloves = out.items['14950'];
-  assert.equal(gloves.price, 36666, 'the price a buyer meets first');
-  assert.deepEqual(gloves.variants, { 2: 36666, 3: 41000 });
-  assert.equal(gloves.available, 1, 'the quantity of the record being quoted');
+  assert.deepEqual(out.items['14950'].entries, [
+    { suffix: 2, price: 36666, available: 1, ageDays: 0 },
+    { suffix: 3, price: 41000, available: 2, ageDays: 0 },
+  ], 'both suffixes, in price order, each keeping the quantity written on its own record');
 });
 
-test('an item\'s own record answers for it, whatever the suffixes say', () => {
+test('an item\'s own record is one entry beside its suffixes, never the one that answers', () => {
+  // This is the mistake the whole shape used to make: the bare id is Auctionator's
+  // summary of the family (its cheapest buyout and how many it counted), so quoting it
+  // for an item the player named by suffix undercuts the real price. Both records are
+  // kept and neither is chosen for the model.
   const withOwn = doc({
     'gr:2819:3': { a: { 2547: 9 }, h: { 2547: 500 }, m: 500 },
     '2819': { a: { 2547: 1 }, h: { 2547: 9900 }, m: 9900 },
   });
-  assert.equal(parseRealm(withOwn, 2547).items['2819'].price, 9900);
+  assert.deepEqual(parseRealm(withOwn, 2547).items['2819'].entries, [
+    { suffix: 3, price: 500, available: 9, ageDays: 0 },
+    { suffix: null, price: 9900, available: 1, ageDays: 0 },
+  ]);
 });
 
-test('suffix histories merge into one market per day', () => {
-  const merged = doc({
+test('nothing is merged across an item\'s records', () => {
+  // The old store summed three suffixes into one phantom day - a low of 100, a high of
+  // 900 and eight items that no auction house ever had. Twelve records stay twelve
+  // records: two on the first day, one on the second.
+  const same = doc({
     'gr:25:1': { h: { 2547: 100 }, a: { 2547: 3 }, m: 100 },
     'gr:25:2': { h: { 2547: 900 }, a: { 2547: 5 }, m: 900 },
     'gr:25:3': { h: { 2546: 50 }, a: { 2546: 1 }, m: 50 },
   });
-  const item = parseRealm(merged, 2547).items['25'];
-  assert.deepEqual(item.hist, [
-    { day: '2026-12-21', low: 50, high: 50, qty: 1 },
-    { day: '2026-12-22', low: 100, high: 900, qty: 8 },
-  ], 'the spread and the total quantity, not one lucky post');
+  const item = parseRealm(same, 2547).items['25'];
+  assert.deepEqual(item.entries.map((one) => one.price), [50, 100, 900], 'cheapest first');
+  assert.deepEqual(item.entries.map((one) => one.available), [1, 3, 5], 'three items, never eight');
 });
 
 test('a damaged document costs records, not the app', () => {
@@ -123,7 +128,25 @@ test('a damaged document costs records, not the app', () => {
 test('records without a price are not records', () => {
   const out = parseRealm(doc({ '15408': { a: {}, h: {}, m: 0 }, '15409': { m: 5 } }), 2547);
   assert.equal(out.skipped, 1, 'a price of zero is no price');
-  assert.equal(out.items['15409'].price, 5);
+  assert.deepEqual(out.items['15409'].entries, [{ suffix: null, price: 5, available: null, ageDays: null }],
+    'a record with no day maps says so rather than inventing one');
+});
+
+test('a key written twice keeps the fresher record, not a second row', () => {
+  // A CBOR map whose declared entries repeat a key: what a file that was written
+  // twice over would look like. The item must still be quoted once, by the newer day.
+  const map = (...flat) => {
+    const bytes = [...head(5, flat.length / 2)];
+    for (let i = 0; i < flat.length; i += 2) bytes.push(...cbor(flat[i]), ...cbor(flat[i + 1]));
+    return Buffer.from(bytes);
+  };
+  const older = { h: { 2545: 100 }, a: { 2545: 2 }, m: 100 };
+  const newer = { h: { 2547: 1228 }, a: { 2547: 4 }, m: 1228 };
+  for (const one of [map('15408', older, '15408', newer), map('15408', newer, '15408', older)]) {
+    const out = parseRealm(one, 2547);
+    assert.equal(out.items['15408'].entries.length, 1, 'the same item is not quoted twice because a file was written twice');
+    assert.deepEqual(out.items['15408'].entries[0], { suffix: null, price: 1228, available: 4, ageDays: 0 }, 'the fresher of the two, either order');
+  }
 });
 
 // --- the file it lives in -----------------------------------------------------
@@ -197,7 +220,7 @@ test('ingest writes a store the tool can answer from', () => {
   const now = new Date(2026, 11, 22, 12, 0, 0).getTime();
   const store = ingest({ wowDir, dataDir, log: (m) => logs.push(m), now });
   assert.ok(store);
-  assert.equal(store.v, 1);
+  assert.equal(store.v, 2);
   assert.equal(store.source, 'Auctionator.lua');
   assert.equal(store.scannedAt, '2026-12-22', 'the day the addon last browsed, in the player\'s calendar');
   assert.deepEqual(store.suffixes, ['of Intellect', 'of the Bear', 'of the Eagle']);
@@ -227,27 +250,117 @@ test('prices answer by name, by id, and by what is missing', () => {
   const store = openStore(dataDir);
   const byName = lookup(store, { query: 'thorium' });
   assert.equal(byName.realm, 'PvP Horde', 'the answer says which price list it used');
+  assert.deepEqual([byName.matched, byName.returned, byName.entriesReturned], [1, 1, 1]);
   assert.equal(byName.prices.length, 1);
   assert.equal(byName.prices[0].id, 15408, 'ids come back as numbers');
-  assert.equal(byName.prices[0].price, '0g 12s 28c');
-  assert.match(byName.prices[0].trend, /\+33% over 2 days/);
+  assert.equal(byName.prices[0].name, 'Thorium Bar');
+  assert.deepEqual(byName.prices[0].entries, [
+    { suffix: null, price: '0g 12s 28c', copper: 1228, available: 1584, seen: 'today' },
+  ], 'a material is one entry: the addon\'s summary for it, with its own quantity');
+  assert.equal(byName.prices[0].vendorPrice, '0g 1s 23c');
 
-  const byId = lookup(store, { itemIds: [14950], history: true });
+  const byId = lookup(store, { itemIds: [14950] });
   assert.equal(byId.prices[0].name, 'Silver Hand Gauntlets');
-  assert.deepEqual(byId.prices[0].suffixPrices, ['of the Bear 3g 66s 66c', 'of the Eagle 4g 10s 0c'],
-    'suffix numbers rendered with the addon\'s own labels, cheapest first');
+  assert.deepEqual(byId.prices[0].entries, [
+    { suffix: 'of the Bear', price: '3g 66s 66c', copper: 36666, available: 1, seen: 'today' },
+    { suffix: 'of the Eagle', price: '4g 10s 0c', copper: 41000, available: 2, seen: 'today' },
+  ], 'suffix numbers rendered with the addon\'s own labels, cheapest first, each with its own quantity');
   assert.equal(byId.prices[0].vendorPrice, '0g 25s 0c');
   assert.deepEqual(byId.notInDatabase, undefined);
 
   const missing = lookup(store, { itemIds: [123456] });
   assert.deepEqual(missing.notInDatabase, ['123456']);
   assert.deepEqual(missing.prices, []);
+  assert.match(missing.note, /no record for them/);
 
-  assert.match(lookup(store, {}).note, /name an item/);
+  assert.match(lookup(store, {}).note, /say what to look for/);
   assert.match(lookup(null, { query: 'x' }).note, /No auction house data/);
   assert.equal(lookup(store, { query: 'zzzz nothing' }).prices.length, 0);
-  assert.equal(lookup(store, { query: 'Thorium', limit: 1, maxAgeDays: 0 }).prices.length, 1);
-  assert.match(lookup(store, { query: 'Thorium', maxAgeDays: 0 }).staleNote, /last 0 days/);
+  assert.equal(lookup(store, { query: 'Thorium', limit: 1 }).prices.length, 1);
+});
+
+test('the price of the suffix the player named is in the answer, and the item keeps its own name', () => {
+  // The bug this pins, from the player's own file: the auction house said "Gryphon Mail
+  // Pauldrons of the Tiger" was 2g and the app answered 1g 0s 40c, because the answer
+  // was Auctionator's summary for every pauldron of that kind, printed under the Tiger's
+  // name. So: the Tiger's own record has to be there, with its own quantity and age, and
+  // the item's name must not be one of its suffixes.
+  const labels = Array.from({ length: 13 }, (unused, i) => (i === 11 ? 'of the Tiger' : `of Suffix ${i + 1}`));
+  const store = {
+    v: 2,
+    suffixes: labels,
+    vendors: { 15628: 2500 },
+    names: { 15628: 'Gryphon Mail Pauldrons of the Tiger' },
+    catalog: {},
+    realms: {
+      'PvP Horde': {
+        count: 1,
+        items: {
+          15628: { entries: [
+            { suffix: null, price: 10040, available: 12, ageDays: 1 },
+            { suffix: 12, price: 20000, available: 1, ageDays: 3 },
+            { suffix: 13, price: 41786, available: 1, ageDays: 1 },
+          ] },
+        },
+      },
+    },
+  };
+
+  const asked = lookup(store, { query: 'Gryphon Mail Pauldrons of the Tiger' });
+  assert.equal(asked.matched, 1, 'a question that repeats the whole tooltip still finds the item');
+  assert.equal(asked.prices[0].name, 'Gryphon Mail Pauldrons', 'the item, never one of its suffixes');
+  assert.deepEqual(asked.prices[0].entries.map((one) => one.price), ['1g 0s 40c', '2g 0s 0c', '4g 17s 86c'],
+    'cheapest first: the family summary beside the specific items, not instead of them');
+  assert.deepEqual(asked.prices[0].entries.find((one) => one.suffix === 'of the Tiger'), {
+    suffix: 'of the Tiger', price: '2g 0s 0c', copper: 20000, available: 1, seen: '3 days ago',
+  }, 'that suffix\'s quantity and age, not the family\'s');
+  assert.equal(asked.prices[0].vendorPrice, '0g 25s 0c');
+
+  // The install's own name is a name, not a name with a suffix glued on: 47 of this
+  // player's 25,230 item names end in something that is also a suffix label.
+  const named = { ...store, catalog: { 15628: 'Gryphon Mail Pauldrons of the Tiger' } };
+  assert.equal(lookup(named, { itemIds: [15628] }).prices[0].name, 'Gryphon Mail Pauldrons of the Tiger',
+    'when this player\'s game calls this very id that, the words stay');
+
+  // A bare suffix is a stat line and not an item: 921 items on a real realm have one,
+  // so the answer says what is missing rather than showing ten of them at random.
+  const bare = lookup(store, { query: 'of the Tiger' });
+  assert.equal(bare.prices.length, 0);
+  assert.match(bare.note, /1 priced item has a suffix matching "of the Tiger"/);
+  assert.match(bare.note, /a suffix is not an item/);
+});
+
+test('a broad search says what it left out and never cuts an item in half', () => {
+  const items = {};
+  const book = {};
+  for (let id = 1; id <= 25; id++) {
+    items[id] = { entries: [{ suffix: null, price: id * 1000, available: 1, ageDays: 0 }] };
+    book[id] = `Ring ${id}`;
+  }
+  const store = { v: 2, suffixes: [], vendors: {}, names: {}, catalog: book, realms: { 'PvP Horde': { count: 25, items } } };
+  const wide = lookup(store, { query: 'Ring' });
+  assert.equal(wide.matched, 25);
+  assert.equal(wide.returned, 10, 'the default ten');
+  assert.match(wide.more, /Only 10 of the 25 matching items/);
+  assert.match(wide.more, /not everything the auction house has/);
+  assert.equal(lookup(store, { query: 'Ring', limit: 99 }).returned, 20, 'and twenty at most');
+  assert.ok(wide.prices.every((one) => one.entries.length === 1), 'every item that came is complete');
+
+  // The entry cap drops whole items from the end, so the cheapest and the dearest
+  // entry of anything in the answer are both there. That is the failure that made a 4g
+  // suffix look like a 1g one.
+  const forty = Object.fromEntries([...Array(30)].map((unused, i) => [
+    i + 1, { entries: [...Array(40)].map((unused2, s) => ({ suffix: s + 1, price: 1000 + s, available: 1, ageDays: 0 })) },
+  ]));
+  const book30 = Object.fromEntries([...Array(30)].map((unused, i) => [i + 1, `Ring ${i + 1}`]));
+  const wide2 = { ...store, catalog: book30, realms: { 'PvP Horde': { count: 30, items: forty } } };
+  const capped = lookup(wide2, { query: 'Ring', limit: 20 });
+  assert.equal(capped.matched, 30);
+  assert.ok(capped.entriesReturned <= 250, `${capped.entriesReturned} entries: the cap held`);
+  assert.ok(capped.entriesReturned >= 200, 'and the answer is still a real sample');
+  assert.ok(capped.prices.every((one) => one.entries.length === 40), 'no item arrived with its tail cut off');
+  assert.ok(capped.prices.every((one) => one.entries[0].price === '0g 10s 0c' && one.entries[39].price === '0g 10s 39c'));
+  assert.match(capped.more, /Only \d+ of the 30/);
 });
 
 test('a fresh install names items from the index it read off this player\'s install', () => {
@@ -308,13 +421,16 @@ test('a name it cannot match says what it could name, not "the market is empty"'
   assert.match(lost.note, /fault here, not an empty market/);
 });
 
-test('an average comes with the days it was taken over', () => {
-  const row = lookup(openStore(dataDir), { itemIds: [15408] }).prices[0];
-  assert.equal(row.historyDays, 2, 'the addon has written two days');
-  assert.equal(row.averageOf, '2 days');
-  // 920 and 1228 copper on the two days it has.
-  assert.equal(row.average, money((920 + 1228) / 2));
-  assert.equal(row.price, '0g 12s 28c', 'the standing price is still its own number');
+test('an answer carries no price, average or trend of its own', () => {
+  // Nothing is chosen for the model any more: the first version had an item-level
+  // price, an average, a trend and a history merged across an item's suffixes, and every
+  // one of them was a number the player had not seen on screen. An item row is its id,
+  // its name, what a vendor pays for it, and its entries.
+  const out = lookup(openStore(dataDir), { itemIds: [15408] });
+  assert.deepEqual(out.prices[0].entries, [{ suffix: null, price: '0g 12s 28c', copper: 1228, available: 1584, seen: 'today' }]);
+  assert.equal(JSON.stringify(out).includes('average'), false);
+  assert.equal(JSON.stringify(out).includes('trend'), false);
+  assert.equal(JSON.stringify(out).includes('history'), false);
 });
 
 test('the tool serves it, and says so when there is nothing', async () => {

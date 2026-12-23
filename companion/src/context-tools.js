@@ -121,18 +121,15 @@ export const TOOL_DEFS = [
   },
   {
     name: 'get_prices',
-    summary: 'auction house prices, history and vendor prices for the whole server, from the player\'s own price addon',
-    description: 'Auction house prices for every item the player\'s price addon (Auctionator) has recorded, not only the ones the game just showed: a price, an average over the days it has, how many days that was, how many days ago it was seen, how many were on sale, the vendor buyback price, and the price per auction suffix for gear ("of the Bear" and "of the Eagle" differ). Name an item, pass item ids, or ask for a sort. It knows the names of tens of thousands of items, so asking by name works; and two things it never means: "nothing priced is called that" is NOT "nobody is paying for it" (its note says how many of the priced items it can name at all, and the rest are this server\'s own unnamed items - try a shorter word, ask for the item to be linked, or pass itemIds), and a short history is not a missing market (it says how many days it averaged, so report that number rather than refusing). It answers for one realm (ruleset and faction) at a time and says which one it used.',
+    summary: 'every auction house price the player\'s own price addon recorded, per item and per auction suffix',
+    description: 'Every price the player\'s price addon (Auctionator) recorded on this computer, not only the items the game just showed. Ask by name ("Thorium Ring", "Gryphon Mail Pauldrons of the Tiger") or by itemIds. The answer is the matching items - up to 10, up to 20 with limit - and for each one EVERY entry the addon holds: an entry with "suffix": null is the addon\'s own summary of the item as a whole (its cheapest buyout and how many listings it counted), and an entry with a name ("of the Tiger") is that one specific item. Each entry has its own price, quantity and how many days ago it was seen, cheapest first. The spread is therefore the answer: when the player named a suffix, quote that entry; when they asked generally, say what it runs from and to rather than giving one number. Naming a suffix in the query still returns the item with all of its entries. Two things this never means: "nothing priced is called that" is NOT "nobody is paying for it" (its note says how many of the priced items it can name at all), and an entry seen five days ago is not an empty market. `matched` against `returned` says when items were left out, and `notInDatabase` which ids have no record at all. It answers for one realm (ruleset and faction) at a time and says which one it used.',
     parameters: {
       type: 'object',
       properties: {
         itemIds: { type: 'array', items: { type: 'integer' }, description: 'Optional: these item ids, in this order' },
-        query: { type: 'string', description: 'Optional: only items whose name contains this text, e.g. "Flask of Supreme Mana" or "Thorium"' },
+        query: { type: 'string', description: 'Optional: items whose name contains this text, e.g. "Flask of Supreme Mana", "Thorium" or "pauldrons of the Tiger"' },
         realm: { type: 'string', description: 'Optional: which price list to use, e.g. "PvP Horde". Defaults to the largest one; the answer says which was used' },
-        sort: { type: 'string', enum: ['relevance', 'price', 'value', 'recent'], description: 'Optional: with a query or a sort only, what to lead with (price = cheapest first, value = dearest first, recent = freshest first)' },
-        maxAgeDays: { type: 'integer', description: 'Optional: drop prices older than this many days' },
-        history: { type: 'boolean', description: 'Optional: true to get up to 8 days of prices per item instead of the last few' },
-        limit: { type: 'integer', description: 'Optional: how many items to return (default 10, up to 25)' },
+        limit: { type: 'integer', description: 'Optional: how many items to return in full (default 10, up to 20). Every entry of a returned item is always there' },
       },
       additionalProperties: false,
     },

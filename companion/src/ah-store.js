@@ -10,6 +10,12 @@
 // bytes travel through the game for it, and it costs nothing when the addon is
 // not installed.
 //
+// One record per key, and one key per auction suffix, so an item is usually twenty
+// records and the store keeps all twenty as entries. Nothing is merged, averaged or
+// picked between them: the first version folded them into one price per item, printed
+// a suffix's name beside the family's number, and told the player a 2g pauldron cost
+// 1g. See lookup for what an answer looks like now.
+//
 // The file belongs to the player and is only ever read, never written.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -77,8 +83,8 @@ export function sourceFiles(wowDir) {
 // The suffix number in "gr:<itemId>:<n>" indexes the addon's own label list, a
 // plain Lua array of strings in Data_Forever/Suffixes.lua. The tool needs it to
 // say "of the Bear" instead of "7". A Lua array starts at 1, so label n is the
-// entry at n - 1. Without the file the variants are still usable: they just
-// carry the number.
+// entry at n - 1. Without the file the entries are still usable: they just
+// carry the number ("suffix 7") instead of the words.
 export function readSuffixLabels(wowDir) {
   if (!wowDir) return [];
   const addon = path.join(wowDir, 'Interface', 'AddOns', 'Auctionator');
@@ -220,7 +226,12 @@ function resync(buf, from) {
 const dayMap = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
 const daysOf = (...maps) => Object.keys(Object.assign({}, ...maps)).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
 
-// One record: { l, h, a, m } -> what the tool will show.
+// One record: { l, h, a, m } -> one price entry: the price, how many were on sale the
+// day it last saw them, and how many days ago that was. The day-by-day maps are read
+// only to find that last day and are then left behind. They used to be kept and
+// merged across an item's records, and that is where a "24 up" came from that was
+// never on screen: it summed twenty suffixes into one phantom listing count. A record
+// now says only what its own key says, because the addon keys gear per suffix.
 function record(raw, today) {
   // Some versions keep a record as a CBOR document of its own inside the map.
   if (Buffer.isBuffer(raw)) {
@@ -240,65 +251,43 @@ function record(raw, today) {
     price,
     available: Number(a[last]) || null,
     ageDays: Number.isFinite(last) ? today - last : null,
-    hist: days.slice(-8).map((day) => ({
-      day: dayDate(day),
-      low: Number(l[day] ?? h[day]) || null,
-      high: Number(h[day] ?? l[day]) || null,
-      qty: Number(a[day]) || null,
-    })),
   };
 }
 
-// Folds one item's records into a single entry: its own record, the price of each
-// auction suffix the auction house held, and the day by day history merged across
-// all of them. Merged means the lowest low, the highest high and the quantities
-// summed, which is the market the player actually walks into rather than one
-// lucky post.
-function mergeItem(found, itemId, suffix, one) {
+// Folds one record into its item's list of entries. Gear is written under the bare id
+// AND under "gr:<id>:<suffix>", so one item is usually twenty records. They are kept
+// as twenty entries: the price of "of the Tiger" and the addon's own summary for the
+// item as a whole are two different facts, and picking one of them to be "the price"
+// is what made a 2g pauldron come back as 1g. Nothing is chosen, averaged or merged
+// here any more.
+function addRecord(found, itemId, suffix, one) {
   let at = found.get(itemId);
-  if (!at) found.set(itemId, (at = { own: null, variants: new Map(), days: new Map() }));
-  if (suffix) {
-    const seen = at.variants.get(suffix);
-    if (!seen || (one.ageDays ?? 9999) <= (seen.ageDays ?? 9999)) at.variants.set(suffix, one);
-  } else at.own = one;
-  for (const point of one.hist) {
-    const day = at.days.get(point.day) || { low: null, high: null, qty: null };
-    day.low = day.low === null ? point.low : Math.min(day.low, point.low ?? day.low);
-    day.high = day.high === null ? point.high : Math.max(day.high, point.high ?? day.high);
-    day.qty = (day.qty || 0) + (point.qty || 0) || null;
-    at.days.set(point.day, day);
+  if (!at) found.set(itemId, (at = []));
+  const entry = { suffix, price: one.price, available: one.available, ageDays: one.ageDays };
+  // One document holds each key once, so a second one for the same suffix means a
+  // file that was concatenated: keep the fresher rather than quoting it twice.
+  const twice = at.findIndex((row) => row.suffix === suffix);
+  if (twice >= 0) {
+    if ((entry.ageDays ?? 9999) <= (at[twice].ageDays ?? 9999)) at[twice] = entry;
+    return;
   }
+  at.push(entry);
 }
 
-// The item's own record answers for it. With none, the cheapest auction suffix
-// from the last two days is quoted, because that is the price a buyer meets
-// first; if every suffix is old, the freshest one.
-function quote(at) {
-  if (at.own) return at.own;
-  const list = [...at.variants.values()];
+// The item's entries, cheapest first, the addon's own summary for the item (the bare
+// id, suffix null) taking its place in that order like any other price. An item's
+// entries are never cut in part: the caller drops whole items, so the cheapest and the
+// dearest a player can buy are always both there.
+function flatten(list) {
   if (!list.length) return null;
-  const recent = list.filter((one) => (one.ageDays ?? 9999) <= 2);
-  const pool = recent.length ? recent : list;
-  return pool.reduce((best, one) => (one.price < best.price ? one : best));
+  return { entries: list.slice().sort((a, b) => a.price - b.price) };
 }
 
-function flatten(at) {
-  const one = quote(at);
-  if (!one) return null;
-  const out = {
-    ...one,
-    hist: [...at.days.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-8)
-      .map(([day, p]) => ({ day, low: p.low, high: p.high, qty: p.qty })),
-  };
-  if (at.variants.size) out.variants = Object.fromEntries([...at.variants].map(([suffix, v]) => [suffix, v.price]));
-  return out;
-}
-
-// Decodes a realm document into { itemId: record }. The map says how many entries
-// it holds, so the walk runs that many times rather than stopping at the first
-// key it does not recognise: an unknown key costs one entry, not the file. A
-// record that fails to read is counted and the walk resumes at the next one,
-// because a partial market is worth far more than none.
+// Decodes a realm document into { itemId: { entries: [record, …] } }. The map says how
+// many entries it holds, so the walk runs that many times rather than stopping at the
+// first key it does not recognise: an unknown key costs one entry, not the file. A
+// record that fails to read is counted and the walk resumes at the next one, because a
+// partial market is worth far more than none.
 export function parseRealm(bytes, today = scanDay()) {
   const found = new Map();
   let parsed = 0;
@@ -323,12 +312,13 @@ export function parseRealm(bytes, today = scanDay()) {
       const gr = GR_KEY.exec(name);
       let id;
       let suffix = null;
-      if (gr) { id = Number(gr[1]); suffix = gr[2]; }
+      if (gr) { id = Number(gr[1]); suffix = Number(gr[2]); }
       else if (ID_KEY.test(name)) id = Number(name);
       else { meta++; continue; } // "version", "suffixes": the map's own business
       if (!Number.isSafeInteger(id) || id <= 0) { meta++; continue; }
+      if (suffix !== null && !Number.isSafeInteger(suffix)) { meta++; continue; }
       const one = record(value.value, today);
-      if (one) { mergeItem(found, id, suffix, one); parsed++; }
+      if (one) { addRecord(found, id, suffix, one); parsed++; }
       else skipped++;
     } catch {
       skipped++;
@@ -397,7 +387,7 @@ function ingestFile(source, { wowDir, dataDir, log = () => {}, now }) {
   }
   if (!Object.keys(realms).length) return { store: null };
   const store = {
-    v: 1,
+    v: 2,
     source: path.basename(source.file),
     // Rounded once, here, so the store and the cache below disagree about
     // nothing: this number is compared against the file's own mtime.
@@ -448,11 +438,13 @@ export function loadPrices({ wowDir, dataDir, log = () => {}, now = Date.now() }
 }
 
 // The store this app wrote, or null. A store from another version of this app is
-// treated as absent rather than guessed at.
+// treated as absent rather than guessed at: v1 kept one price per item with the
+// suffixes folded into it, and half-reading that would recreate the bug that shape
+// caused. Version 2 keeps one entry per record the addon wrote.
 export function readStore(dataDir) {
   try {
     const store = JSON.parse(fs.readFileSync(storeFile(dataDir), 'utf8'));
-    return store && store.v === 1 ? store : null;
+    return store && store.v === 2 ? store : null;
   } catch {
     return null;
   }
@@ -571,103 +563,92 @@ export function pickRealm(store, wanted) {
   }
   return realms[0].key;
 }
-
-// How the price moved over the days the addon saw: what makes this database
-// worth more than a single number.
-export function trend(record) {
-  const points = (record?.hist || []).filter((p) => p.low > 0);
-  if (points.length < 2) return null;
-  const first = points[0];
-  const last = points[points.length - 1];
-  if (!first.low || first.low === last.low) return null;
-  const pct = Math.round(((last.low - first.low) / first.low) * 100);
-  if (!Number.isFinite(pct) || Math.abs(pct) < 2) return null;
-  return `${pct > 0 ? '+' : ''}${pct}% over ${points.length} days`;
-}
-
 // --- answering get_prices -----------------------------------------------------
 
-// One tool answer is for a model to read out loud, not a screen to fill: a few
-// rows, each one saying what the thing is worth, how sure we are, and which way
-// it is moving.
-const MAX_ROWS = 25;
-const MAX_SUFFIXES = 6;
+// An answer is a table for a model to read, not a price for this file to choose. There
+// is deliberately no headline price, average, trend or "cheapest recent variant" here
+// any more: the addon records gear once per random stat suffix, and every rule for
+// squeezing one number out of twenty records produced the same wrong answer - an item
+// named after one suffix and priced from its family's aggregate, with the six cheapest
+// suffixes printed as if they were the market. That is how a 2g pauldron was quoted at
+// 1g 0s 40c while the file held the 2g. So an answer is every entry the addon holds for
+// the items that matched, each with its own quantity and its own age, cheapest first,
+// and the model does the reading.
+const MAX_ITEMS = 20;
+const DEFAULT_ITEMS = 10;
+// A broad word is big: "ring" matches 124 items, and twenty of the widest gear items
+// (a cloak has forty entries) would be tens of kilobytes of context in one answer. So
+// this cap drops whole items and never part of one: what the model is quoting is always
+// a complete item, and `matched` against `returned` says how much was left out.
+const MAX_ENTRIES = 250;
 
-// "gr:<item>:7" prices are per auction suffix, and the suffix numbers index the
-// addon's label list. Two numbers can share a label ("of Intellect" appears twice
-// in the list), so a repeated label carries its number to tell them apart.
-function suffixPrices(variants, labels) {
-  if (!variants) return null;
-  const keys = Object.keys(variants);
-  if (!keys.length) return null;
-  const times = new Map();
-  for (const key of keys) {
-    const label = labels[Number(key) - 1] || `suffix ${key}`;
-    times.set(label, (times.get(label) || 0) + 1);
+const cleanLimit = (value) => {
+  const n = Math.round(Number(value));
+  return Number.isFinite(n) && n > 0 ? Math.min(MAX_ITEMS, n) : DEFAULT_ITEMS;
+};
+
+const seenText = (ageDays) => (ageDays === null || ageDays === undefined
+  ? 'unknown when'
+  : ageDays <= 0 ? 'today' : `${ageDays} day${ageDays === 1 ? '' : 's'} ago`);
+
+// The name this item gets in the answer, which is never a name carrying a stat suffix:
+// the entries below give every suffix its own line, and a suffixed name beside a price
+// from a different record is the mistake this whole shape exists to stop. Names arrive
+// from the player's screen, and what was on the screen was very often "Gryphon Mail
+// Pauldrons of the Tiger", so a trailing suffix label is split off here. It is left
+// alone when this player's own game calls this very id by that longer string: "Scroll
+// of Strength" is an item, not an item plus a suffix, and 47 of this install's names
+// read like that.
+function itemName(raw, own, tails) {
+  const name = typeof raw === 'string' ? raw.trim() : '';
+  if (!name || name === own) return name;
+  for (const one of tails) {
+    const at = name.toLowerCase().lastIndexOf(one.want);
+    if (at > 0 && at + one.want.length === name.length) return name.slice(0, at).trim();
   }
-  const rows = keys
-    .map((key) => {
-      const label = labels[Number(key) - 1] || `suffix ${key}`;
-      return { text: `${times.get(label) > 1 ? `${label} (#${key})` : label} ${money(variants[key])}`, price: variants[key] };
-    })
-    .sort((a, b) => a.price - b.price);
-  const shown = rows.slice(0, MAX_SUFFIXES).map((one) => one.text);
-  if (rows.length > shown.length) shown.push(`${rows.length - shown.length} more suffixes`);
-  return shown;
+  return name;
 }
 
-function priceRow(id, one, name, { labels, vendors, days }) {
-  const out = { id, price: money(one.price), copper: one.price };
-  // The addon's database has no names in it: they come from items the player has
-  // shown the app, so an id can be priced and still be unknown by name.
-  out.name = typeof name === 'string' && name ? name : `item ${id} (this character has not seen it)`;
-  if (one.available) out.available = one.available;
-  if (one.ageDays !== null && one.ageDays !== undefined) {
-    out.ageDays = one.ageDays;
-    out.seen = one.ageDays === 0 ? 'today' : `${one.ageDays} day${one.ageDays === 1 ? '' : 's'} ago`;
+// One item's rows. `suffix: null` is the addon's own summary for the item across all
+// its suffixes (its cheapest buyout and how many listings it counted); a named suffix
+// is one specific item. Two numbers in the addon's label list can share a label, so a
+// repeated label carries its number to keep two prices apart.
+function itemRow(id, item, name, labels, vendors) {
+  const entries = Array.isArray(item.entries) ? item.entries : [];
+  const times = new Map();
+  for (const one of entries) {
+    const label = one.suffix === null ? null : labels[one.suffix - 1] || `suffix ${one.suffix}`;
+    if (label) times.set(label, (times.get(label) ?? 0) + 1);
   }
-  const moved = trend(one);
-  if (moved) out.trend = moved;
-  if (vendors?.[id]) out.vendorPrice = money(vendors[id]);
-  const suffixes = suffixPrices(one.variants, labels);
-  if (suffixes) out.suffixPrices = suffixes;
-  // The mean over the days we actually have, and how many that was. "What is the
-  // four day average" is answerable on the second day the addon has written, as
-  // long as the answer says it is a two day mean: what the model must not do is
-  // call a missing day a missing market.
-  const points = one.hist || [];
-  const over = points.slice(-days).filter((p) => p.low > 0);
-  if (over.length) {
-    out.average = money(Math.round(over.reduce((sum, p) => sum + p.low, 0) / over.length));
-    out.averageOf = `${over.length} day${over.length === 1 ? '' : 's'}`;
-  }
-  out.historyDays = points.length;
-  if (points.length > 1) {
-    out.history = points.slice(-days).map((p) => `${p.day} ${money(p.low)}${p.qty ? ` (${p.qty} up)` : ''}`);
-  }
+  const out = { id, name };
+  if (vendors[id]) out.vendorPrice = money(vendors[id]);
+  out.entries = entries.map((one) => {
+    const row = {};
+    if (one.suffix !== null) {
+      const label = labels[one.suffix - 1] || `suffix ${one.suffix}`;
+      row.suffix = times.get(label) > 1 ? `${label} (#${one.suffix})` : label;
+    } else row.suffix = null;
+    row.price = money(one.price);
+    row.copper = one.price;
+    if (one.available) row.available = one.available;
+    row.seen = seenText(one.ageDays);
+    return row;
+  });
   return out;
 }
 
-const cleanLimit = (value, byDefault) => {
-  const n = Math.round(Number(value));
-  return Number.isFinite(n) && n > 0 ? Math.min(MAX_ROWS, n) : byDefault;
-};
-
-const cleanAge = (value) => {
-  if (value === null || value === undefined || `${value}`.trim() === '') return null;
-  const n = Number(value);
-  return Number.isFinite(n) && n >= 0 ? n : null;
-};
-
-// The tool's whole job in one function: take the store and the arguments, answer
-// as compactly as possible, and say what it could not do rather than staying
-// silent, because the model has to answer the player either way.
+// The tool's whole job in one function: take the store and the arguments, answer with
+// everything there is for the items that matched, and say what it could not do rather
+// than staying silent, because the model has to answer the player either way.
 export function lookup(store, params = {}, options = {}) {
   const key = pickRealm(store, params.realm);
   const out = {
     realm: key,
     realms: realmNames(store).map((one) => `${one.key} (${one.count} items)`),
     lastScan: store?.scannedAt ?? null,
+    matched: 0,
+    returned: 0,
+    entriesReturned: 0,
     prices: [],
   };
   const realm = key ? store?.realms?.[key] : null;
@@ -676,101 +657,128 @@ export function lookup(store, params = {}, options = {}) {
     return out;
   }
   const labels = Array.isArray(store.suffixes) ? store.suffixes : [];
-  // Three places a name can come from, best first: what this question carries
-  // with it (its bags, its shift-clicked links, an open auction house window:
-  // the item is on the screen this second), what this player has shown the app
-  // before, and this player's own game files. The last one is what lets a
-  // first-day install answer "what is Dreamfoil going for" instead of reporting
-  // an item it cannot name as an item nobody is buying, and it is the server's
-  // own name for the item because it came out of this install.
+  // Three places a name can come from, best first: what this question carries with it
+  // (its bags, its shift-clicked links, an open auction house window: the item is on
+  // the screen this second), what this player has shown the app before, and this
+  // player's own game files. The last one is what lets a first-day install answer
+  // "what is Dreamfoil going for" instead of reporting an item it cannot name as an
+  // item nobody is buying, and it is the server's own name because it came out of this
+  // install. Every one of them is still a name for the item, never for one of its
+  // suffixes: see itemName.
   const fresh = params.known && typeof params.known === 'object' ? params.known : {};
   const learned = store.names || {};
   const book = options.catalog && typeof options.catalog === 'object'
     ? options.catalog
     : store.catalog && typeof store.catalog === 'object' ? store.catalog : {};
-  const nameOf = (id) => fresh[id] ?? learned[id] ?? book[id];
+  // A name is looked up hundreds of times in one answer - once to match, again to sort,
+  // again to print - and each one ends in a scan of the suffix labels, so the labels are
+  // prepared once per call and a name is worked out once per item and kept.
+  const tails = labels.filter(Boolean).map((label) => ({ label, want: ` ${label}`.toLowerCase() }));
+  const nameMemo = new Map();
+  const nameOf = (id) => {
+    let name = nameMemo.get(id);
+    if (name === undefined) {
+      name = itemName(fresh[id] ?? learned[id] ?? book[id], book[id], tails);
+      nameMemo.set(id, name);
+    }
+    return name;
+  };
   const vendors = store.vendors || {};
-  const maxAge = cleanAge(params.maxAgeDays);
-  const limit = cleanLimit(params.limit, 10);
-  const days = params.history === true ? 8 : 4;
-  const stale = (one) => maxAge !== null && (one.ageDays ?? 9999) > maxAge;
+  const limit = cleanLimit(params.limit);
+  const items = realm.items;
 
   const ids = (Array.isArray(params.itemIds) ? params.itemIds : [params.itemIds])
     .map((one) => Number(one)).filter((one) => Number.isSafeInteger(one) && one > 0);
-  const sort = String(params.sort || '').toLowerCase();
+  const q = normalizeText(String(params.query ?? '')).trim();
 
-  let hits = [];
+  // Which items this answer is about: the ids the model passed, in that order, or
+  // everything whose name contains what it typed. One more way in, tried only when no
+  // name matched at all, for the commonest shape of question there is - the player
+  // repeating the whole tooltip, suffix included: the words they typed containing the
+  // item's name, as in "gryphon mail pauldrons of the tiger".
+  let matched = [];
   if (ids.length) {
-    // Named ids: the order the model asked in, with the ones the database does
-    // not know listed separately so it can say so instead of guessing.
     const misses = [];
-    for (const id of ids.slice(0, MAX_ROWS)) {
-      const one = realm.items[id];
-      if (one && !stale(one)) hits.push([id, one, nameOf(id)]);
+    for (const id of ids) {
+      if (items[id]) matched.push({ id, rank: 0 });
       else misses.push(id);
     }
-    if (misses.length) {
-      out.notInDatabase = misses.map((id) => (nameOf(id) ? `${id} (${nameOf(id)})` : String(id)));
-    }
-  } else if (params.query) {
-    const q = normalizeText(String(params.query)).trim();
-    if (!q) {
-      out.note = 'get_prices: say what to look for, e.g. "Flask of Supreme Mana", or pass item ids.';
-      return out;
-    }
-    for (const [id, one] of Object.entries(realm.items)) {
-      if (stale(one)) continue;
+    // Named ids: the ones this database has no record for are said out loud, so the
+    // model can tell the player that instead of offering a near miss.
+    if (misses.length) out.notInDatabase = misses.map((id) => (nameOf(id) ? `${id} (${nameOf(id)})` : String(id)));
+  } else if (q) {
+    for (const id of Object.keys(items)) {
       const name = nameOf(Number(id));
-      if (typeof name !== 'string' || !normalizeText(name).includes(q)) continue;
-      hits.push([Number(id), one, name]);
+      if (typeof name !== 'string' || !name) continue;
+      const flat = normalizeText(name).trim();
+      if (flat.includes(q)) matched.push({ id: Number(id), rank: 0 });
+      else if (q.includes(flat)) matched.push({ id: Number(id), rank: 1 });
     }
-    // The name the player typed is the one they mean: an exact name wins over a
-    // prefix, a prefix over a mention inside a longer name.
-    const rank = (name) => {
-      const n = normalizeText(name).trim();
-      if (n === q) return 0;
-      if (n.startsWith(q)) return 1;
-      return 2;
-    };
-    if (sort === 'price' || sort === 'cheap') hits.sort((a, b) => a[1].price - b[1].price);
-    else if (sort === 'value' || sort === 'expensive') hits.sort((a, b) => b[1].price - a[1].price);
-    else if (sort === 'recent') hits.sort((a, b) => (a[1].ageDays ?? 9999) - (b[1].ageDays ?? 9999));
-    else hits.sort((a, b) => rank(a[2]) - rank(b[2]) || a[2].length - b[2].length || a[1].price - b[1].price);
-  } else if (sort) {
-    // No item named: the whole market, sorted. Only worth doing when asked for.
-    hits = Object.entries(realm.items).map(([id, one]) => [Number(id), one, nameOf(Number(id))]).filter(([, one]) => !stale(one));
-    if (sort === 'recent' || sort === 'cheap') hits.sort((a, b) => (a[1].ageDays ?? 9999) - (b[1].ageDays ?? 9999) || b[1].price - a[1].price);
-    else if (sort === 'price') hits.sort((a, b) => a[1].price - b[1].price);
-    else hits.sort((a, b) => b[1].price - a[1].price);
+    // The name the player typed is the one they mean: a name that contains their words
+    // outranks their words containing the name, and inside each of those the shorter
+    // name wins, so "Gryphon Mail Pauldrons" comes before "Gryphon Mail Pauldrons of…".
+    matched.sort((a, b) => a.rank - b.rank
+      || normalizeText(nameOf(a.id)).length - normalizeText(nameOf(b.id)).length
+      || nameOf(a.id).localeCompare(nameOf(b.id)));
   } else {
-    out.note = 'get_prices: name an item ("Flask of Supreme Mana"), pass item ids, or ask for a sort ("expensive", "cheap", "recent").';
+    out.note = 'get_prices: say what to look for, e.g. "Flask of Supreme Mana", or pass item ids.';
     return out;
   }
 
   // "The market has nothing" and "this app cannot read the name" are different
-  // sentences, and mixing them up is how a priced herb gets reported as unpriced.
-  // The first is a fact about the server; the second is a fact about us, and the
-  // player can fix it in five seconds by shift-clicking the item.
-  if (!hits.length) {
-    // How many of the priced items a name could have found at all: the line
-    // between "nothing is called that" and "nothing could have been found".
-    const named = Object.keys(realm.items).reduce((n, id) => (nameOf(Number(id)) ? n + 1 : n), 0);
+  // sentences, and mixing them up is how a priced herb gets reported as unpriced. The
+  // first is a fact about the server; the second is a fact about us, and the player can
+  // fix it in five seconds by shift-clicking the item.
+  out.matched = matched.length;
+  if (!matched.length) {
+    // How many of the priced items a name could have found at all: the line between
+    // "nothing is called that" and "nothing could have been found".
+    const named = Object.keys(items).reduce((n, id) => (nameOf(Number(id)) ? n + 1 : n), 0);
     const asked = String(params.query || '').slice(0, 60);
     out.note = params.query && !ids.length
       ? named
         ? `Nothing priced in "${key}" is called anything like "${asked}". ${realm.count.toLocaleString('en-US')} items are priced there and ${named.toLocaleString('en-US')} of them by name; the rest are items this install could not name, so the item the player means may be one of those: that is not proof of an empty market. Try a shorter word, ask the player to shift-click it, or pass itemIds.`
         : `No match for "${asked}", and this app cannot name any of the ${realm.count} priced items in "${key}": it could not read the item names out of this player's own game files and it has not been shown anything yet. That is a fault here, not an empty market. Ask the player to shift-click the item, or pass itemIds if the question already names one.`
-      : `Nothing in "${key}" matches${maxAge !== null ? ` prices from the last ${maxAge} day${maxAge === 1 ? '' : 's'}` : ''} (${realm.count} items priced, ${named.toLocaleString('en-US')} of them known by name).`;
+      : `Nothing in "${key}" matches those item ids: this database has no record for them (${realm.count.toLocaleString('en-US')} items priced, ${named.toLocaleString('en-US')} of them known by name).`;
+    // A player who only said the suffix ("what does of the Tiger go for") asked
+    // something this tool cannot answer, because an auction suffix is a stat line and
+    // not an item: on this realm 921 items have a priced "of the Tiger" version, and
+    // showing ten of them at random is worse than saying what is missing. So it says
+    // that, with the number, and how to ask again.
+    if (q && !ids.length) {
+      const suffixed = Object.keys(items).filter((id) => (items[id].entries ?? []).some((one) => one.suffix !== null
+        && normalizeText(labels[one.suffix - 1] || '').trim().includes(q))).length;
+      if (suffixed) {
+        out.note = `${out.note} ${suffixed.toLocaleString('en-US')} priced ${suffixed === 1 ? 'item has' : 'items have'} a suffix matching "${asked}", and a suffix is not an item: name the item too ("Gryphon Mail Pauldrons of the Tiger") and the answer will have that suffix's price among its entries.`;
+      }
+    }
     return out;
   }
 
-  out.found = hits.length;
-  const shown = hits.slice(0, limit);
-  out.prices = shown.map(([id, one, name]) => priceRow(id, one, name, { labels, vendors, days }));
-  if (hits.length > shown.length) out.more = `${hits.length - shown.length} more matches: narrow the search or raise limit.`;
-  if (out.prices.some((one) => String(one.name).startsWith('item '))) {
-    out.nameNote = 'Names come from items this character has had in hand, so an item can be priced and still be unnamed here.';
+  // Items are taken whole, in the order the match above put them: the name match, then
+  // the shorter name, then the name itself, so searching "pauldrons" gives the same
+  // twenty items every time rather than a set that shuffles with the market. When a cap
+  // bites it drops the last whole items, so the cheapest and the dearest entry of any
+  // item the model is quoting are both always there - which is the failure that made a
+  // 4g suffix look like a 1g one.
+  const shown = [];
+  let entries = 0;
+  for (const one of matched) {
+    const item = items[one.id];
+    const count = (item.entries ?? []).length;
+    if (!count) continue; // an item with no entries is not a price: it does not appear
+    if (shown.length >= limit || (shown.length && entries + count > MAX_ENTRIES)) break;
+    shown.push(one.id);
+    entries += count;
   }
-  if (maxAge !== null) out.staleNote = `Only prices from the last ${maxAge} day${maxAge === 1 ? '' : 's'} kept, of ${realm.count} items.`;
+  out.returned = shown.length;
+  out.entriesReturned = entries;
+  out.prices = shown.map((id) => itemRow(id, items[id], nameOf(id) || `item ${id} (this install could not name it)`, labels, vendors));
+  if (shown.length < matched.length) {
+    out.more = `Only ${shown.length} of the ${matched.length} matching items are here (${entries} prices): this is not everything the auction house has. Narrow the words, or raise limit to at most ${MAX_ITEMS}.`;
+  }
+  if (out.prices.some((one) => String(one.name).startsWith('item '))) {
+    out.nameNote = 'Names come from this install and from items this character has had in hand, so an item can be priced and still be unnamed here.';
+  }
   return out;
 }
