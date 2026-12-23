@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  cleanName, dayDate, ingest, itemNameCatalog, loadPrices, lookup, money, openStore, parseRealm, readSource,
+  cleanName, dayDate, ingest, itemNameCatalog, loadPrices, lookup, money, openStore, parseItemCatalog, parseRealm, readSource,
   readSuffixLabels, rememberNames, scanDay, flushNames,
 } from '../src/ah-store.js';
 import { contextServer } from '../src/context-tools.js';
@@ -297,6 +297,18 @@ test('the shipped item name catalog is real, parsed and usable', () => {
   assert.equal(book[25], 'Worn Shortsword');
   assert.ok(Object.keys(book).every((id) => /^\d+$/.test(id)), 'comment lines never become items');
   assert.ok(Object.values(book).every((name) => cleanName(name) === name), 'every name passes the tool\'s own rule');
+});
+
+test('the catalog reads the same with the line endings git hands out', () => {
+  // This repository is cloned with core.autocrlf on: the file a developer checks
+  // out is not the file in git. An id whose name ends in \r would be a name with
+  // an invisible character in it, in every answer the app gives.
+  const lf = parseItemCatalog('# comment\n25\tWorn Shortsword\n13463\tDreamfoil\n');
+  const crlf = parseItemCatalog('# comment\r\n25\tWorn Shortsword\r\n13463\tDreamfoil\r\n');
+  assert.deepEqual({ ...crlf }, { ...lf });
+  assert.deepEqual(Object.keys(parseItemCatalog('')).length, 0, 'no text, no names');
+  assert.deepEqual({ ...parseItemCatalog('25\tWorn Shortsword\nnope\tno id here\n0\tZero\nabc\tJunk\n') },
+    { 25: 'Worn Shortsword' }, 'a line that is not an item is dropped, not guessed at');
 });
 
 test('an average comes with the days it was taken over', () => {

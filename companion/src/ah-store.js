@@ -505,23 +505,32 @@ function loadNames(dataDir) {
 // game showed this player wins over its line for that item, every time.
 let catalog = null;
 
-export function itemNameCatalog() {
-  if (catalog) return catalog;
+// The file's own lines: an id, a tab, a name. A comment, a blank, or anything that
+// is not an item is skipped, and a CRLF checkout (this repository is cloned with
+// git's autocrlf on Windows) reads exactly like an LF one.
+export function parseItemCatalog(text) {
   const map = Object.create(null);
-  try {
-    for (const line of itemCatalogText().split('\n')) {
-      if (!line || line.startsWith('#')) continue;
-      const tab = line.indexOf('\t');
-      if (tab < 1) continue;
-      const id = Number(line.slice(0, tab));
-      const name = cleanName(line.slice(tab + 1));
-      if (name && Number.isSafeInteger(id) && id > 0) map[id] = name;
-    }
-  } catch {
-    // No catalog is not a broken question: the app just knows fewer names, and
-    // says so the way it says it for an item nobody has shown it yet.
+  for (const line of String(text || '').split(/\r?\n/)) {
+    if (!line || line.startsWith('#')) continue;
+    const tab = line.indexOf('\t');
+    if (tab < 1) continue;
+    const id = Number(line.slice(0, tab));
+    const name = cleanName(line.slice(tab + 1));
+    if (name && Number.isSafeInteger(id) && id > 0) map[id] = name;
   }
-  catalog = map;
+  return map;
+}
+
+export function itemNameCatalog() {
+  if (!catalog) {
+    try {
+      catalog = parseItemCatalog(itemCatalogText());
+    } catch {
+      // No catalog is not a broken question: the app just knows fewer names, and
+      // says so the way it says it for an item nobody has shown it yet.
+      catalog = Object.create(null);
+    }
+  }
   return catalog;
 }
 
