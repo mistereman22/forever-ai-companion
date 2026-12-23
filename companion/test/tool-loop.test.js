@@ -10,10 +10,14 @@ import path from 'node:path';
 import { ask, runToolLoop, TOOL_ROUNDS_MAX } from '../src/providers.js';
 import { contextServer } from '../src/context-tools.js';
 import { buildMessages, buildSystem } from '../src/prompt.js';
-import { loadConfig, wowPaths } from '../src/config.js';
+import { env, loadConfig, wowPaths } from '../src/config.js';
 import { install } from '../src/install.js';
 import { handleRequest } from '../src/watcher.js';
 import { t } from '../src/i18n.js';
+
+// handleRequest reads and writes price files under env.dataDir: without this the
+// tests below leave a fake "not installed" note in the app's real data folder.
+env.dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tool-loop-data-'));
 
 const toolReq = () => ({
   id: 'r1',
