@@ -437,6 +437,11 @@ companion/
   src/antigravity.js        Antigravity CLI: install, sign-in and running it
   src/tts-voice.js          Installs the silent voice
   src/migrate.js            Moves installs from the project's previous name
+  src/cbor.js               Reads CBOR (what a price addon writes); decode only
+  src/ah-store.js           Auction house prices: reads the player's Auctionator
+                            database, keeps a price store, answers get_prices
+  data/item-catalog.txt     Item id → name table: what a price is called on an app
+                            that has not been shown the item yet
   tts/ForeverAICompanionTts.cs  Silent voice engine (C#)
   tray/Tray.cs              Icon next to the clock (C#)
   src/mac-shell.js          macOS: talks to the app's native part (menu bar, window, dialogs)
@@ -449,6 +454,8 @@ companion/
   knowledge-builtin/        WoW Forever guide (base) and detailed topics
   scripts/build.js          Packages ForeverAICompanion.exe
   scripts/build-mac.js      Packages Forever AI Companion.app and its zip
+  scripts/build-item-catalog.mjs
+                            Rebuilds data/item-catalog.txt from public item lists
   test/                     Tests (they run the addon's real Lua)
 ```
 

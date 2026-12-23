@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  dayDate, ingest, loadPrices, lookup, money, openStore, parseRealm, readSource,
+  cleanName, dayDate, ingest, itemNameCatalog, loadPrices, lookup, money, openStore, parseRealm, readSource,
   readSuffixLabels, rememberNames, scanDay, flushNames,
 } from '../src/ah-store.js';
 import { contextServer } from '../src/context-tools.js';
@@ -245,23 +245,58 @@ test('prices answer by name, by id, and by what is missing', () => {
   assert.match(lookup(store, { query: 'Thorium', maxAgeDays: 0 }).staleNote, /last 0 days/);
 });
 
-test('an item it cannot name is never reported as an item with no price', () => {
+test('a fresh install names items from the table that ships with the app', () => {
   const store = openStore(dataDir);
-  // The price list holds both herbs; the app has simply never been shown them.
+  // The two items in this fixture are ordinary classic ids, so the shipped table
+  // knows them even on an install that has never been shown anything: which is the
+  // whole point of the file. Here the app is pretending to be that install.
+  const fresh = { ...store, names: {} };
+  const byCatalog = lookup(fresh, { query: 'scorpid' });
+  assert.equal(byCatalog.prices.length, 1);
+  assert.equal(byCatalog.prices[0].id, 15408);
+  assert.equal(byCatalog.prices[0].name, 'Heavy Scorpid Scale', "the shipped table's own name");
+
+  // What the player was shown wins over the table, item by item: this install was
+  // told 15408 is "Thorium Bar", and that is the name it answers with and searches
+  // by, even though the table calls that id something else.
+  const learned = lookup(store, { query: 'thorium' });
+  assert.equal(learned.prices.length, 1);
+  assert.equal(learned.prices[0].name, 'Thorium Bar');
+  assert.equal(lookup(store, { itemIds: [15408] }).prices[0].name, 'Thorium Bar');
+
+  // And the item in this very question beats both: it is on the screen now.
+  const onScreen = lookup(fresh, { itemIds: [15408], known: { 15408: 'Obsidian Bar' } });
+  assert.equal(onScreen.prices[0].name, 'Obsidian Bar');
+});
+
+test('a name it cannot match says what it could name, not "the market is empty"', () => {
+  const store = openStore(dataDir);
+  // The catalog is loaded and covers every priced item here, so a miss is a
+  // spelling problem or an item the table does not carry: the note says which of
+  // the two by counting what could have matched.
+  const note = lookup(store, { query: 'ZZZZnothing' }).note;
+  assert.match(note, /2 items are priced there and 2 of them by name/);
+  assert.match(note, /not proof of an empty market/);
+  assert.match(note, /Try a shorter word/);
+
+  // The other case, the one that started all this: nothing can be named at all.
+  // Then the app says the fault is its own and never mentions the market.
   const blind = { ...store, names: {} };
-  const note = lookup(blind, { query: 'Dreamfoil' }).note;
-  assert.match(note, /knows the name of none of the \d+ priced items/);
-  assert.match(note, /NOT a sign of an empty market/);
-  assert.equal(lookup(blind, { query: 'Dreamfoil' }).prices.length, 0);
+  const lost = lookup(blind, { query: 'Dreamfoil' }, { catalog: {} });
+  assert.equal(lost.prices.length, 0);
+  assert.match(lost.note, /cannot name any of the 2 priced items/);
+  assert.match(lost.note, /shipped item name table did not load/);
+  assert.match(lost.note, /fault here, not an empty market/);
+});
 
-  // The same question with the item in it (a bag, a link, an open auction house
-  // window) resolves immediately: the id was never the problem.
-  const named = lookup(store, { query: 'Gauntlets', known: { 14950: 'Silver Hand Gauntlets' } });
-  assert.equal(named.prices.length, 1);
-  assert.equal(named.prices[0].id, 14950);
-
-  // And a name it does know, that nothing matches, says to try an id.
-  assert.match(lookup(store, { query: 'ZZZZnothing' }).note, /Try a shorter word, or the item id/);
+test('the shipped item name catalog is real, parsed and usable', () => {
+  const book = itemNameCatalog();
+  const ids = Object.keys(book).length;
+  assert.ok(ids > 40_000, `${ids} ids: the whole classic item space, not a stub`);
+  assert.equal(book[13463], 'Dreamfoil', 'the herb whose price was read as "no data"');
+  assert.equal(book[25], 'Worn Shortsword');
+  assert.ok(Object.keys(book).every((id) => /^\d+$/.test(id)), 'comment lines never become items');
+  assert.ok(Object.values(book).every((name) => cleanName(name) === name), 'every name passes the tool\'s own rule');
 });
 
 test('an average comes with the days it was taken over', () => {

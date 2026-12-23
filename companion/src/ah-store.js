@@ -16,6 +16,7 @@ import path from 'node:path';
 import { containerInfo, decodeCbor } from './cbor.js';
 import { savedVariablesDirs } from './migrate.js';
 import { normalizeText } from './guide.js';
+import { itemCatalogText } from './assets.js';
 
 export const PRICE_DB_VERSION = 8;
 const SOURCE_FILE = 'Auctionator.lua';
@@ -34,8 +35,10 @@ const MAX_RECORDS = 200_000;
 // file, and reading it all into memory would become the app's problem.
 const MAX_SOURCE_BYTES = 48 * 1024 * 1024;
 // Names reach the model through the tool, so they come from the game as plain
-// single-line text of a sane length and nothing else.
-const cleanName = (name) => {
+// single-line text of a sane length and nothing else. The shipped catalog is
+// held to the same rule (scripts/build-item-catalog.mjs), so nothing that gets
+// through here can break the tool's text.
+export const cleanName = (name) => {
   const one = String(name).replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim();
   if (one.length < 2 || one.length > 80 || /^\d+$/.test(one)) return null;
   return /[{|]/.test(one) ? null : one;
@@ -490,6 +493,38 @@ function loadNames(dataDir) {
   return names.map;
 }
 
+// --- the item names that ship with the app ----------------------------------
+
+// The addon's database is numbers, and what the app learns from the player's own
+// questions arrives one item at a time: without this, an install on its first day
+// can give a price for 7,510 items and name none of them, which reads as an empty
+// auction house (that is exactly what happened, see the note in lookup).
+// data/item-catalog.txt is the id -> name table of the whole classic item space,
+// built by scripts/build-item-catalog.mjs and embedded in the built program the
+// way the guide and the icons are. It is a floor, never the last word: a name the
+// game showed this player wins over its line for that item, every time.
+let catalog = null;
+
+export function itemNameCatalog() {
+  if (catalog) return catalog;
+  const map = Object.create(null);
+  try {
+    for (const line of itemCatalogText().split('\n')) {
+      if (!line || line.startsWith('#')) continue;
+      const tab = line.indexOf('\t');
+      if (tab < 1) continue;
+      const id = Number(line.slice(0, tab));
+      const name = cleanName(line.slice(tab + 1));
+      if (name && Number.isSafeInteger(id) && id > 0) map[id] = name;
+    }
+  } catch {
+    // No catalog is not a broken question: the app just knows fewer names, and
+    // says so the way it says it for an item nobody has shown it yet.
+  }
+  catalog = map;
+  return catalog;
+}
+
 const withNames = (store, dataDir) => ({ ...store, names: loadNames(dataDir) });
 
 export function nameCount(dataDir) {
@@ -655,7 +690,7 @@ const cleanAge = (value) => {
 // The tool's whole job in one function: take the store and the arguments, answer
 // as compactly as possible, and say what it could not do rather than staying
 // silent, because the model has to answer the player either way.
-export function lookup(store, params = {}) {
+export function lookup(store, params = {}, options = {}) {
   const key = pickRealm(store, params.realm);
   const out = {
     realm: key,
@@ -669,11 +704,16 @@ export function lookup(store, params = {}) {
     return out;
   }
   const labels = Array.isArray(store.suffixes) ? store.suffixes : [];
-  // Names remembered from earlier questions, plus the ones this question carries
-  // with it (its bags, its shift-clicked links, an open auction house window): an
-  // item the player is looking at right now is named even on a machine where the
-  // app has not learned anything yet.
-  const names = { ...(store.names || {}), ...(params.known && typeof params.known === 'object' ? params.known : {}) };
+  // Three places a name can come from, best first: what this question carries
+  // with it (its bags, its shift-clicked links, an open auction house window:
+  // the item is on the screen this second), what this player has shown the app
+  // before, and the table that ships with the app. The last one is what lets a
+  // first-day install answer "what is Dreamfoil going for" instead of reporting
+  // an item it cannot name as an item nobody is buying.
+  const fresh = params.known && typeof params.known === 'object' ? params.known : {};
+  const learned = store.names || {};
+  const book = options.catalog && typeof options.catalog === 'object' ? options.catalog : itemNameCatalog();
+  const nameOf = (id) => fresh[id] ?? learned[id] ?? book[id];
   const vendors = store.vendors || {};
   const maxAge = cleanAge(params.maxAgeDays);
   const limit = cleanLimit(params.limit, 10);
@@ -691,11 +731,11 @@ export function lookup(store, params = {}) {
     const misses = [];
     for (const id of ids.slice(0, MAX_ROWS)) {
       const one = realm.items[id];
-      if (one && !stale(one)) hits.push([id, one, names[id]]);
+      if (one && !stale(one)) hits.push([id, one, nameOf(id)]);
       else misses.push(id);
     }
     if (misses.length) {
-      out.notInDatabase = misses.map((id) => (names[id] ? `${id} (${names[id]})` : String(id)));
+      out.notInDatabase = misses.map((id) => (nameOf(id) ? `${id} (${nameOf(id)})` : String(id)));
     }
   } else if (params.query) {
     const q = normalizeText(String(params.query)).trim();
@@ -705,7 +745,7 @@ export function lookup(store, params = {}) {
     }
     for (const [id, one] of Object.entries(realm.items)) {
       if (stale(one)) continue;
-      const name = names[id];
+      const name = nameOf(Number(id));
       if (typeof name !== 'string' || !normalizeText(name).includes(q)) continue;
       hits.push([Number(id), one, name]);
     }
@@ -723,7 +763,7 @@ export function lookup(store, params = {}) {
     else hits.sort((a, b) => rank(a[2]) - rank(b[2]) || a[2].length - b[2].length || a[1].price - b[1].price);
   } else if (sort) {
     // No item named: the whole market, sorted. Only worth doing when asked for.
-    hits = Object.entries(realm.items).map(([id, one]) => [Number(id), one, names[id]]).filter(([, one]) => !stale(one));
+    hits = Object.entries(realm.items).map(([id, one]) => [Number(id), one, nameOf(Number(id))]).filter(([, one]) => !stale(one));
     if (sort === 'recent' || sort === 'cheap') hits.sort((a, b) => (a[1].ageDays ?? 9999) - (b[1].ageDays ?? 9999) || b[1].price - a[1].price);
     else if (sort === 'price') hits.sort((a, b) => a[1].price - b[1].price);
     else hits.sort((a, b) => b[1].price - a[1].price);
@@ -737,13 +777,15 @@ export function lookup(store, params = {}) {
   // The first is a fact about the server; the second is a fact about us, and the
   // player can fix it in five seconds by shift-clicking the item.
   if (!hits.length) {
-    const known = Object.keys(names).length;
+    // How many of the priced items a name could have found at all: the line
+    // between "nothing is called that" and "nothing could have been found".
+    const named = Object.keys(realm.items).reduce((n, id) => (nameOf(Number(id)) ? n + 1 : n), 0);
     const asked = String(params.query || '').slice(0, 60);
     out.note = params.query && !ids.length
-      ? known
-        ? `No priced item matches "${asked}" out of the ${known} item names this app knows (of ${realm.count} priced items in "${key}"). Try a shorter word, or the item id: an item the player has never shown the app cannot be found by name.`
-        : `No match for "${asked}", because this app knows the name of none of the ${realm.count} priced items in "${key}" yet: names come only from items the player has shown it. The item is very likely priced under a number it cannot name, so this is NOT a sign of an empty market. Ask the player to shift-click it in their bags, or search it on the auction house and ask again: the question then carries its id and this tool answers for it. You can also pass itemIds if the question already names one.`
-      : `Nothing in "${key}" matches${maxAge !== null ? ` prices from the last ${maxAge} day${maxAge === 1 ? '' : 's'}` : ''} (${realm.count} items priced, ${known} known by name here).`;
+      ? named
+        ? `Nothing priced in "${key}" is called anything like "${asked}". ${realm.count.toLocaleString('en-US')} items are priced there and ${named.toLocaleString('en-US')} of them by name; the rest are items nothing has named yet (this server's own), so the item the player means may be one of those: that is not proof of an empty market. Try a shorter word, ask the player to shift-click it, or pass itemIds.`
+        : `No match for "${asked}", and this app cannot name any of the ${realm.count} priced items in "${key}": its shipped item name table did not load and it has not been shown anything yet. That is a fault here, not an empty market. Ask the player to shift-click the item, or pass itemIds if the question already names one.`
+      : `Nothing in "${key}" matches${maxAge !== null ? ` prices from the last ${maxAge} day${maxAge === 1 ? '' : 's'}` : ''} (${realm.count} items priced, ${named.toLocaleString('en-US')} of them known by name).`;
     return out;
   }
 
