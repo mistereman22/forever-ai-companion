@@ -29,7 +29,7 @@ keywords: gnomer
   fs.writeFileSync(snapshotFile, JSON.stringify({
     sections: {
       character: { name: 'Sharp', class: 'Hunter', level: 24 },
-      auctionPrices: [{ name: 'Wool', itemId: 1234, price: '1s50c', seenAt: '2026-12-01 12:00' }],
+      bank: { seenAt: '2026-12-01 12:00', items: [{ name: 'Wool', count: 40 }] },
     },
     topics,
   }));
@@ -71,13 +71,13 @@ keywords: gnomer
   assert.ok(listed.result.tools.every((t) => t.inputSchema?.type === 'object'), 'schemas ride along');
 
   // A pull comes back with the same staleness header and JSON as in-process.
-  rpc({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'get_economy', arguments: {} } });
-  const econ = await next();
-  assert.equal(econ.id, 3);
-  const text = econ.result.content[0].text;
-  assert.equal(econ.result.content[0].type, 'text');
-  assert.match(text, /^auctionPrices: last opened \d+ days ago\n/);
-  assert.equal(JSON.parse(text.split('\n')[1]).auctionPrices[0].name, 'Wool');
+  rpc({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'get_bank', arguments: {} } });
+  const pulled = await next();
+  assert.equal(pulled.id, 3);
+  const text = pulled.result.content[0].text;
+  assert.equal(pulled.result.content[0].type, 'text');
+  assert.match(text, /^bank: last opened \d+ days ago\n/);
+  assert.equal(JSON.parse(text.split('\n')[1]).bank.items[0].name, 'Wool');
 
   // The guide topic comes fenced, like in-process.
   rpc({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'get_guide_topic', arguments: { topic: 'gnomer' } } });

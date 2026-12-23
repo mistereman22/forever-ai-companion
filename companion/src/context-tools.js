@@ -3,7 +3,7 @@
 // auction house store it can serve arrives as data from the caller; the query
 // over it is pure too, and lives with the store's shape in ah-store.js.
 import { coreContext, guideSection } from './prompt.js';
-import { contextNames, lookup as lookupPrices } from './ah-store.js';
+import { contextNames, lookup as lookupPrices, pricesNoteText } from './ah-store.js';
 import { normalizeText, rankTopicSections, topicSections } from './guide.js';
 
 // Every section the addon can send is either inline (CORE_SECTIONS in
@@ -17,7 +17,6 @@ export const TOOL_SECTIONS = {
   get_professions: ['professions', 'knownRecipes'],
   get_reputation: ['reputations', 'currencies', 'lockouts'],
   get_pet: ['pet', 'beastTraining', 'stable'],
-  get_economy: ['auctionPrices'],
   get_travel: ['knownFlightPaths'],
 };
 
@@ -102,18 +101,6 @@ export const TOOL_DEFS = [
     parameters: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
-    name: 'get_economy',
-    summary: 'auction house prices seen for their items',
-    description: 'The cheapest auction house buyout per item the addon saw while the player browsed the auction house (for items in bags or bank), each with the moment its price was seen. A long list can be narrowed with "filter". For anything beyond what the player is looking at right now - the market as a whole, an item not in the bags, price history, vendor prices - use get_prices.',
-    parameters: {
-      type: 'object',
-      properties: {
-        filter: { type: 'string', description: 'Optional: only entries whose name contains this text, e.g. "ore"' },
-      },
-      additionalProperties: false,
-    },
-  },
-  {
     name: 'get_travel',
     summary: 'the flight points the player has learned',
     description: 'The flight points the player has learned: only the ones seen on a flight map since the addon was installed, so the list may be incomplete, and names may repeat in two languages if the client language changed.',
@@ -122,7 +109,7 @@ export const TOOL_DEFS = [
   {
     name: 'get_prices',
     summary: 'every auction house price the player\'s own price addon recorded, per item and per auction suffix',
-    description: 'Every price the player\'s price addon (Auctionator) recorded on this computer, not only the items the game just showed. Ask by name ("Thorium Ring", "Gryphon Mail Pauldrons of the Tiger") or by itemIds. The answer is the matching items - up to 10, up to 20 with limit - and for each one EVERY entry the addon holds: an entry with "suffix": null is the addon\'s own summary of the item as a whole (its cheapest buyout and how many listings it counted), and an entry with a name ("of the Tiger") is that one specific item. Each entry has its own price, quantity and how many days ago it was seen, cheapest first. The spread is therefore the answer: when the player named a suffix, quote that entry; when they asked generally, say what it runs from and to rather than giving one number. Naming a suffix in the query still returns the item with all of its entries. Two things this never means: "nothing priced is called that" is NOT "nobody is paying for it" (its note says how many of the priced items it can name at all), and an entry seen five days ago is not an empty market. `matched` against `returned` says when items were left out, and `notInDatabase` which ids have no record at all. It answers for one realm (ruleset and faction) at a time and says which one it used.',
+    description: 'Every price the player\'s price addon (Auctionator) recorded on this computer, not only the items the game just showed. Ask by name ("Thorium Ring", "Gryphon Mail Pauldrons of the Tiger") or by itemIds. The answer is the matching items - up to 10, up to 20 with limit - and for each one EVERY entry the addon holds: an entry with "suffix": null is the addon\'s own summary of the item as a whole, and an entry with a name ("of the Tiger") is that one specific item. Each entry has its own price, quantity and how many days ago it was seen, cheapest first, and each item carries its vendor price. There is no average, price history or trend: quote the entries. When the player named a suffix, quote that entry; when they asked generally, say what it runs from and to rather than giving one number. Naming a suffix in the query still returns the item with all of its entries. Two things this never means: "nothing priced is called that" is NOT "nobody is paying for it" (its note says how many of the priced items it can name at all), and an entry seen five days ago is not an empty market. `matched` against `returned` says when items were left out, and `notInDatabase` which ids have no record at all. It answers for one realm (ruleset and faction) at a time and says which one it used.',
     parameters: {
       type: 'object',
       properties: {
@@ -218,7 +205,7 @@ const listJoin = (names) => names.length <= 1
 
 // Sections that accept the optional "filter": a normalized (accents and
 // punctuation stripped, case-insensitive) substring match on each entry's name.
-const FILTERABLE = new Set(['inventory', 'bank', 'auctionPrices']);
+const FILTERABLE = new Set(['inventory', 'bank']);
 
 const nameMatches = (entry, q) => {
   const n = entry && typeof entry === 'object' ? entry.name : null;
@@ -226,8 +213,8 @@ const nameMatches = (entry, q) => {
 };
 
 // Handles the shapes these sections come in: a plain list of entries with a
-// name (inventory, and auctionPrices: the addon caps it at 40) and
-// { seenAt, items } (bank). Any other keyed object is filtered entry by entry.
+// name (inventory) and { seenAt, items } (bank). Any other keyed object is
+// filtered entry by entry.
 function applyNameFilter(value, q) {
   if (Array.isArray(value)) {
     const kept = value.filter((e) => nameMatches(e, q));
@@ -246,10 +233,16 @@ function applyNameFilter(value, q) {
 
 // The data plane for one question. `topics` is the parsed topics guide
 // ({ meta, body }) for get_guide_topic; `prices` is the auction house store read
-// from disk (see ah-store.js's loadPrices / openStore) and `priceDataDir` the
-// folder to read it from again in the MCP child; `now` only for tests.
+// from disk (see ah-store.js's loadPrices / openStore) or { pricesNote } naming
+// why there is none; `priceDataDir` the folder to read it from again in the MCP
+// child; `now` only for tests.
 export function contextServer(req, { topics = null, prices = null, priceDataDir = null, now = new Date() } = {}) {
-  const snapshot = { ...buildSnapshot(req), prices: prices && Object.keys(prices?.realms || {}).length ? prices : null };
+  const store = prices && Object.keys(prices?.realms || {}).length ? prices : null;
+  const snapshot = {
+    ...buildSnapshot(req),
+    prices: store,
+    pricesNote: !store && typeof prices?.pricesNote === 'string' ? prices.pricesNote : null,
+  };
   const state = { calls: 0, bytes: 0 };
 
   const toolOf = {};
@@ -280,7 +273,9 @@ export function contextServer(req, { topics = null, prices = null, priceDataDir 
       lines.push(`auction house prices: get_prices serves ${where}` +
         `${snapshot.prices.scannedAt ? `; the addon last scanned the auction house on ${snapshot.prices.scannedAt}` : ''}.`);
     } else {
-      lines.push('auction house prices: get_prices has no data on this computer (Auctionator not installed or never scanned); only get_economy can, for items the game just showed.');
+      lines.push(snapshot.pricesNote
+        ? pricesNoteText(snapshot.pricesNote)
+        : 'auction house prices: get_prices has no data on this computer (no Auctionator price database was found).');
     }
     return `Sections you can pull with the other tools, with size and freshness:\n${lines.join('\n')}`;
   }
@@ -357,11 +352,10 @@ export function contextServer(req, { topics = null, prices = null, priceDataDir 
   // The auction house store, read once per question by the app and handed over as
   // data. The query itself is pure and lives with the store's shape, in
   // ah-store.js, so this stays a thin answer: a line about how fresh it is and the
-  // rows.
+  // rows. When there is no store, the note that came with it names which
+  // situation this is (see ah-store.js's pricesNoteText).
   function servePrices(args) {
-    if (!snapshot.prices) {
-      return 'auction house prices: no price database on this computer. Auctionator is not installed, its price database is switched off, or it has not saved since it was installed; its database is only written when the player reloads the interface or logs out. The player can use Auctionator in game for live prices, and get_economy still has the prices the addon saw for items in the bags or bank.';
-    }
+    if (!snapshot.prices) return pricesNoteText(snapshot.pricesNote);
     // Names this question carries are as good as remembered ones: if the player is
     // standing at the auction house with Dreamfoil on the screen, that is an id and
     // a name the tool can use this second.
@@ -375,7 +369,8 @@ export function contextServer(req, { topics = null, prices = null, priceDataDir 
     return `auction house prices (from Auctionator's own database, ${when})\n${JSON.stringify(out)}`;
   }
 
-  function serveTopic(query) {    if (!topics) return 'guide topic: the WoW Forever topics guide is not available right now.';
+  function serveTopic(query) {
+    if (!topics) return 'guide topic: the WoW Forever topics guide is not available right now.';
     const q = String(query || '').trim();
     if (!q) return 'guide topic: name a topic, e.g. the dungeon, zone, class or profession the question is about.';
     const sections = topicSections(topics.body);

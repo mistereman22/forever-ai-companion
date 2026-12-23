@@ -177,7 +177,10 @@ export function readSource(file) {
     const seen = /TimeOfLastBrowseScan"\]\s*=\s*(\d+)/.exec(state);
     if (seen) out.scannedAt = Number(seen[1]);
   }
-  out.priceDatabaseOff = /\["no_price_database"\]\s*=\s*true/.test(text.slice(0, 20000));
+  // The flag lives with the addon's own settings, and SavedVariables writes its globals
+  // in no guaranteed order: checking the region, and only the whole file when that
+  // global is missing, is what keeps the switch found wherever the game put it.
+  out.priceDatabaseOff = /\["no_price_database"\]\s*=\s*true/.test(state ?? text);
   return out;
 }
 
@@ -340,6 +343,26 @@ export function parseRealm(bytes, today = scanDay()) {
 const storeDir = (dataDir) => path.join(dataDir, 'prices');
 const storeFile = (dataDir) => path.join(storeDir(dataDir), 'auction-house.json');
 const namesFile = (dataDir) => path.join(storeDir(dataDir), 'item-names.json');
+const noteFile = (dataDir) => path.join(storeDir(dataDir), 'note.json');
+
+// Why there is no store, left next to it so the MCP child, which only has the
+// data folder, gives get_prices the same reason the app had.
+function writeNote(dataDir, note) {
+  writeFileAtomic(noteFile(dataDir), JSON.stringify({ note, at: new Date().toISOString() }));
+}
+
+function readNote(dataDir) {
+  try {
+    const note = JSON.parse(fs.readFileSync(noteFile(dataDir), 'utf8')).note;
+    return typeof note === 'string' ? note : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearNote(dataDir) {
+  try { fs.rmSync(noteFile(dataDir), { force: true }); } catch { /* locked or gone */ }
+}
 
 function writeFileAtomic(file, content) {
   const tmp = `${file}.tmp-${process.pid}`;
@@ -348,31 +371,39 @@ function writeFileAtomic(file, content) {
   fs.renameSync(tmp, file);
 }
 
-// Builds the store from the addon's file. Returns null when there is nothing to
-// read, so the app keeps answering with only what the game sends.
+// Builds the store from the addon's file. Returns { store } when one was built;
+// otherwise { store: null, note }, where note names the situation for get_prices:
+// "not-installed", "off", "mismatch:<version>" (nothing parsed) or "empty"
+// (installed with nothing saved). See pricesNoteText.
 export function ingest({ wowDir, dataDir, log = () => {}, now = Date.now() }) {
-  let why = null;
-  for (const source of sourceFiles(wowDir)) {
+  const sources = sourceFiles(wowDir);
+  let failure = sources.length ? null : { note: 'not-installed' };
+  for (const source of sources) {
     const out = ingestFile(source, { wowDir, dataDir, log, now });
-    if (out.store) return out.store;
-    why = why || out.why;
+    if (out.store) {
+      clearNote(dataDir);
+      return { store: out.store };
+    }
+    if (out.note && !failure) { failure = out; if (out.log) log(out.log); }
   }
-  if (why) log(why);
-  return null;
+  const note = failure ? failure.note : 'empty';
+  writeNote(dataDir, note);
+  return { store: null, note };
 }
 
 // One SavedVariables file: the account's holds the price database, the
-// per-character ones are usually stubs with nothing in them.
+// per-character ones are usually stubs with nothing in them. A database written
+// by another Auctionator version is still parsed: the CBOR walk resyncs past
+// records it does not read, and the store carries the observed dbVersion so the
+// answer can say the versions differ. Only when nothing parses is it a failure.
 function ingestFile(source, { wowDir, dataDir, log = () => {}, now }) {
   const read = readSource(source.file);
   if (read.dbVersion === null && !read.realms.length) return { store: null };
   if (read.priceDatabaseOff) {
-    return { why: 'Auctionator has its price database switched off: no auction house data to read.' };
-  }
-  if (read.dbVersion !== PRICE_DB_VERSION) {
-    return { why: `Auctionator's price database is version ${read.dbVersion ?? '?'}, this app reads ${PRICE_DB_VERSION}: no auction house data.` };
+    return { store: null, note: 'off', log: 'Auctionator has its price database switched off: no auction house data to read.' };
   }
   if (!read.realms.length) return { store: null };
+  const mismatch = read.dbVersion !== PRICE_DB_VERSION;
   const today = scanDay(now / 1000);
   const realms = {};
   let records = 0;
@@ -385,7 +416,15 @@ function ingestFile(source, { wowDir, dataDir, log = () => {}, now }) {
     records += one.parsed;
     unread += one.skipped;
   }
-  if (!Object.keys(realms).length) return { store: null };
+  if (!Object.keys(realms).length) {
+    if (!mismatch) return { store: null };
+    const seen = read.dbVersion ?? '?';
+    return {
+      store: null,
+      note: `mismatch:${seen}`,
+      log: `Auctionator's price database is version ${seen}, this app reads ${PRICE_DB_VERSION}, and none of it parsed: no auction house data.`,
+    };
+  }
   const store = {
     v: 2,
     source: path.basename(source.file),
@@ -394,6 +433,9 @@ function ingestFile(source, { wowDir, dataDir, log = () => {}, now }) {
     sourceMtimeMs: Math.round(source.mtimeMs),
     importedAt: new Date(now).toISOString(),
     scannedAt: read.scannedAt ? dayDate(scanDay(read.scannedAt)) : null,
+    // Only set when it differs from PRICE_DB_VERSION: answers built from this
+    // store then carry the mismatch note (see lookup).
+    ...(mismatch ? { dbVersion: read.dbVersion } : {}),
     suffixes: readSuffixLabels(wowDir),
     realms,
     vendors: read.vendors,
@@ -401,21 +443,28 @@ function ingestFile(source, { wowDir, dataDir, log = () => {}, now }) {
   writeFileAtomic(storeFile(dataDir), JSON.stringify(store));
   const where = Object.entries(realms).map(([key, one]) => `"${key}" (${one.count} items)`).join(', ');
   log(`Auction house: ${where}${store.scannedAt ? `, last scan ${store.scannedAt}` : ''} · vendor prices for ${Object.keys(read.vendors).length} items` +
+    `${mismatch ? ` · its price database is version ${read.dbVersion}, this app reads ${PRICE_DB_VERSION}` : ''}` +
     `${unread ? ` · ${unread} of ${records + unread} price records in a format this app does not read` : ''}.`);
   return { store };
 }
 
-let cache = { store: null, checked: 0 };
+let cache = { store: null, note: null, checked: 0 };
 
 // The store for this question. The addon only writes its file on a reload or a
 // logout, so the folder walk and the re-read run on a timer: inside that window,
 // and as long as the file the store came from is untouched, a question costs a
-// dictionary lookup and no file reads at all. Never throws: an unreadable file
-// means no extra data, not a failed question.
+// dictionary lookup and no file reads at all. When there is no store, the answer
+// is { pricesNote } naming why (see pricesNoteText). Never throws: an unreadable
+// file means no extra data, not a failed question.
 export function loadPrices({ wowDir, dataDir, log = () => {}, now = Date.now() }) {
   try {
     if (!wowDir) return null;
-    if (cache.store && now - cache.checked < RECHECK_MS) return withNames(cache.store, dataDir);
+    // The window holds for a missing store too: re-walking SavedVariables and
+    // rewriting the note on every question would be silly when the answer is
+    // the same for five minutes.
+    if ((cache.store || cache.note) && now - cache.checked < RECHECK_MS) {
+      return cache.store ? withNames(cache.store, dataDir) : { pricesNote: cache.note };
+    }
     cache.checked = now;
     const sources = sourceFiles(wowDir);
     // The store names the file it came from. As long as that file is still there
@@ -428,11 +477,16 @@ export function loadPrices({ wowDir, dataDir, log = () => {}, now = Date.now() }
     const stored = readStore(dataDir);
     const onDisk = stored && sources.some((one) =>
       Math.round(one.mtimeMs) === stored.sourceMtimeMs && path.basename(one.file) === stored.source);
-    cache = { store: onDisk ? stored : ingest({ wowDir, dataDir, log, now }), checked: now };
-    return cache.store ? withNames(cache.store, dataDir) : null;
+    if (onDisk) {
+      cache = { store: stored, note: null, checked: now };
+      return withNames(cache.store, dataDir);
+    }
+    const out = ingest({ wowDir, dataDir, log, now });
+    cache = { store: out.store, note: out.store ? null : out.note, checked: now };
+    return cache.store ? withNames(cache.store, dataDir) : { pricesNote: cache.note };
   } catch (e) {
     log(`Auction house data could not be read: ${String(e?.message || e).slice(0, 200)}`);
-    cache = { store: null, checked: now };
+    cache = { store: null, note: null, checked: now };
     return null;
   }
 }
@@ -453,9 +507,33 @@ export function readStore(dataDir) {
 // The store this app wrote, with the item names it learned, from disk only: this
 // never touches the game's folder. The MCP child serves the same tool from the
 // same files (see mcp.js), which is why reading them is worth its own function.
+// Without a store it returns { pricesNote } when a reason was left behind.
 export function openStore(dataDir) {
+  // The note first: its very presence says the last ingest failed, so any
+  // store still on disk behind it is stale and the app would not serve it.
+  const note = readNote(dataDir);
+  if (note) return { pricesNote: note };
   const store = readStore(dataDir);
   return store ? withNames(store, dataDir) : null;
+}
+
+// The model-facing sentence for each reason a store can be missing (the notes
+// ingest leaves). Lives with the notes so both sides of the tool say the same.
+export function pricesNoteText(note) {
+  if (note === 'not-installed') {
+    return 'auction house prices: Auctionator is not installed on this computer, so there is no price database to read. The player can use Auctionator in game for live prices.';
+  }
+  if (note === 'off') {
+    return "auction house prices: Auctionator's price database is switched off, so there is nothing to read here. The player can switch it back on in Auctionator's settings, or use it in game for live prices.";
+  }
+  if (note === 'empty') {
+    return 'auction house prices: Auctionator is installed but has saved no prices yet: its database is only written when the player reloads the interface or logs out. Ask them to browse something with Auctionator, reload the interface, then ask again.';
+  }
+  if (typeof note === 'string' && note.startsWith('mismatch')) {
+    const seen = note.split(':')[1] || '?';
+    return `auction house prices: Auctionator's price database is version ${seen} and this app reads version ${PRICE_DB_VERSION}: none of it parsed. The player can use Auctionator in game for live prices.`;
+  }
+  return 'auction house prices: no price database on this computer. Auctionator is not installed, its price database is switched off, or it has not saved since it was installed; its database is only written when the player reloads the interface or logs out. The player can use Auctionator in game for live prices.';
 }
 
 // --- item names -------------------------------------------------------------
@@ -651,6 +729,12 @@ export function lookup(store, params = {}, options = {}) {
     entriesReturned: 0,
     prices: [],
   };
+  // A store ingested from an Auctionator version this app does not know: the
+  // prices are the ones that parsed, and the answer says the versions differ.
+  if (store?.dbVersion && store.dbVersion !== PRICE_DB_VERSION) {
+    out.dbVersion = store.dbVersion;
+    out.versionNote = `The price database comes from Auctionator version ${store.dbVersion}; this app reads version ${PRICE_DB_VERSION}. Everything it could parse is here and some records may be missing.`;
+  }
   const realm = key ? store?.realms?.[key] : null;
   if (!realm) {
     out.note = 'No auction house data on this computer: Auctionator is not installed, is switched off, or has not saved a scan since it was installed.';

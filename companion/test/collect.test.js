@@ -525,7 +525,7 @@ test('the open flight map lists where the player can fly and the cost', () => {
   });
 });
 
-test('the open auction house: results, the item searched, my auctions; prices seen are sent for my items', () => {
+test('the open auction house: results, the item searched and my auctions', () => {
   const extra = `
     C_AuctionHouse = {
       GetBrowseResults = function() return {
@@ -544,24 +544,15 @@ test('the open auction house: results, the item searched, my auctions; prices se
   `;
   const out = runLua(`
     ns.Collect.open.auction = true
-    ns.Core = {
-      CharData = function() return {} end,
-      Prices = function() return { [4306] = { name = "Paño de seda", unit = 1400, seenAt = "2026-11-16 10:00" },
-                                   [12345] = { name = "Not mine", unit = 5, seenAt = "2026-11-16 10:00" } } end,
-    }
-    local snap = ns.Collect:Snapshot()
-    RESULT = ns.Json.Encode(snap.screen.auction) .. "#" .. ns.Json.Encode(snap.auctionPrices) .. "#" .. ns.Json.Encode(ns.Collect:AuctionPrices())
+    ns.Core = { CharData = function() return {} end }
+    RESULT = ns.Json.Encode(ns.Collect:Snapshot().screen.auction)
   `, {}, ['Json.lua', 'Collect.lua'], FAKE_WOW + extra);
-  const [auctionJson, pricesJson, seenJson] = out.split('#');
-  const auction = JSON.parse(auctionJson);
+  const auction = JSON.parse(out);
   assert.deepEqual(auction.results, [
     { name: 'Paño de seda', itemId: 4306, quantity: 340, price: '0g 15s 0c' },
     { name: 'Leotardos de cuero', itemId: 9999, quantity: 2, price: '9g 80s 0c' },
   ]);
   assert.deepEqual(auction.myAuctions, [{ name: 'Poción de sanación inferior', itemId: 858, quantity: 5, price: '0g 5s 0c' }]);
-  // Only items in the bags or bank get their remembered price.
-  assert.deepEqual(JSON.parse(pricesJson), [{ name: 'Paño de seda', itemId: 4306, price: '0g 14s 0c', seenAt: '2026-11-16 10:00' }]);
-  assert.deepEqual(JSON.parse(seenJson).map((p) => [p.itemId, p.unit]), [[4306, 1500], [9999, 98000]]);
 });
 
 test('the classic auction house window is read too', () => {
@@ -574,11 +565,10 @@ test('the classic auction house window is read too', () => {
   `;
   const out = runLua(`
     ns.Collect.open.auction = true
-    RESULT = ns.Json.Encode(ns.Collect:Snapshot().screen.auction) .. "#" .. ns.Json.Encode(ns.Collect:AuctionPrices())
+    RESULT = ns.Json.Encode(ns.Collect:Snapshot().screen.auction)
   `, {}, ['Json.lua', 'Collect.lua'], FAKE_WOW + extra);
-  const [auctionJson, seenJson] = out.split('#');
-  assert.deepEqual(JSON.parse(auctionJson).results[1], { name: 'Paño de seda', itemId: 4306, quantity: 10, price: '0g 12s 0c', bid: '0g 5s 0c' });
-  assert.deepEqual(JSON.parse(seenJson), [{ itemId: 4306, name: 'Paño de seda', quantity: 10, unit: 1200, bid: 500 }], 'cheapest per item');
+  const auction = JSON.parse(out);
+  assert.deepEqual(auction.results[1], { name: 'Paño de seda', itemId: 4306, quantity: 10, price: '0g 12s 0c', bid: '0g 5s 0c' });
 });
 
 test('recipes of the open profession window, with skill-up color and reagents', () => {

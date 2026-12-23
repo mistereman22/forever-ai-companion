@@ -1345,8 +1345,8 @@ end
 
 -- Auction house ---------------------------------------------------------------------
 -- Only readable while it is open: what the player is browsing or searched, and
--- their own auctions. Prices seen are also remembered (Core:RememberPrices).
--- Both the modern (C_AuctionHouse) and the classic window are supported.
+-- their own auctions. Both the modern (C_AuctionHouse) and the classic window
+-- are supported.
 
 local MAX_AUCTIONS = 30
 local AH = C_AuctionHouse
@@ -1420,24 +1420,6 @@ local function classicList(kind)
         unit = buyout and buyout > 0 and floor(buyout / math.max(count, 1)) or nil,
         bid = minBid and minBid > 0 and minBid or nil, sold = saleStatus == 1 or nil }
     end
-  end
-  return list
-end
-
--- Every price on screen, for the price memory: { itemId, name, unit }.
-function Collect:AuctionPrices()
-  local list = {}
-  if AH and AH.GetBrowseResults then
-    for _, r in ipairs(safe(modernBrowse) or {}) do list[#list + 1] = r end
-    local search = safe(modernSearch)
-    if search then list[#list + 1] = { itemId = search.itemId, name = search.name, unit = search.offers[1].unit } end
-  elseif GetNumAuctionItems then
-    -- Keep the cheapest of each item on the page.
-    local best = {}
-    for _, r in ipairs(safe(classicList, "list") or {}) do
-      if r.unit and r.itemId and (not best[r.itemId] or r.unit < best[r.itemId].unit) then best[r.itemId] = r end
-    end
-    for _, r in pairs(best) do list[#list + 1] = r end
   end
   return list
 end
@@ -1860,28 +1842,6 @@ local function recentEvents()
   return { recentErrors = since(recent.errors, ERROR_MINUTES), recentDeaths = since(recent.deaths, DEATH_MINUTES) }
 end
 
--- Auction prices the addon saw before (Core:RememberPrices), for the items the
--- player has in the bags or the bank: what they are worth, what to sell.
-local MAX_PRICES_SENT = 40
-local function auctionPricesForMe(data)
-  local prices = ns.Core and ns.Core.Prices and ns.Core:Prices()
-  if not prices or not next(prices) then return nil end
-  local ids, order = {}, {}
-  local function want(item)
-    local id = item and item.itemId
-    if id and prices[id] and not ids[id] then ids[id] = true; order[#order + 1] = id end
-  end
-  local inv = Collect.cache.inventory and Collect.cache.inventory.keys.inventory
-  for _, item in ipairs(inv and inv.value or {}) do want(item) end
-  for _, item in ipairs(data.bank and data.bank.items or {}) do want(item) end
-  local out = {}
-  for i = 1, math.min(#order, MAX_PRICES_SENT) do
-    local p = prices[order[i]]
-    out[#out + 1] = { name = p.name, itemId = order[i], price = money(p.unit), seenAt = p.seenAt }
-  end
-  return #out > 0 and out or nil
-end
-
 -- Data the addon remembers between sessions (bank, flight paths, quests turned in).
 local function remembered()
   local out = {}
@@ -1905,7 +1865,6 @@ local function remembered()
   end
   if data.beastTraining then out.beastTraining = data.beastTraining end
   if data.stable then out.stable = data.stable end
-  out.auctionPrices = safe(auctionPricesForMe, data)
   return out
 end
 

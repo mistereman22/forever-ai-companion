@@ -26,7 +26,6 @@ const fixtureReq = (over = {}) => ({
     skills: [{ name: 'Bows', level: 150, cap: 180 }],
     inventory: [{ name: 'Wool', count: 20 }],
     bank: { seenAt: daysAgoAt(new Date('2026-12-04T12:00:00'), 3), items: [{ name: 'Copper Ore', count: 5 }] },
-    auctionPrices: [{ name: 'Wool', itemId: 1234, price: '1s50c', seenAt: daysAgoAt(new Date('2026-12-04T12:00:00'), 2) }],
     professions: [{ name: 'Leatherworking', level: 150 }],
     knownRecipes: [{ profession: 'Leatherworking', recipes: [] }],
     pet: { name: 'Fang', level: 23, family: 'Wolf' },
@@ -62,7 +61,7 @@ keywords: gnomeregan, gnomer
 
 test('tool defs: one per serving tool plus discovery, guide and prices, all valid', () => {
   assert.deepEqual([...TOOL_NAMES].sort(), [
-    'get_bank', 'get_context_index', 'get_economy', 'get_gear', 'get_guide_topic', 'get_inventory',
+    'get_bank', 'get_context_index', 'get_gear', 'get_guide_topic', 'get_inventory',
     'get_pet', 'get_prices', 'get_professions', 'get_quests', 'get_reputation', 'get_spells', 'get_travel',
   ]);
   // get_prices is the one tool that does not serve a section the game sent: it
@@ -115,8 +114,6 @@ test('sections with seenAt say when they were last opened', async () => {
 test('each tool serves exactly its sections', async () => {
   const inv = await server().call('get_inventory');
   assert.deepEqual(Object.keys(JSON.parse(inv.split('\n')[1])), ['inventory'], 'get_inventory serves only inventory');
-  const economy = await server().call('get_economy');
-  assert.deepEqual(Object.keys(JSON.parse(economy.split('\n')[1])), ['auctionPrices']);
   const gear = JSON.parse((await server().call('get_gear')).split('\n')[1]);
   assert.deepEqual(Object.keys(gear).sort(), ['gear', 'skills']);
   const travel = await server().call('get_travel');
@@ -132,10 +129,6 @@ test('item tools take a name filter: the model queries instead of dumping', asyn
     character: { name: 'S' },
     inventory: [{ name: 'Wool Cloth', count: 20 }, { name: 'Copper Ore', count: 5 }, { name: 'Light Leather', count: 9 }],
     bank: { seenAt: daysAgoAt(NOW, 3), items: [{ name: 'Wool Cloth', count: 40 }, { name: 'Iron Ore', count: 12 }] },
-    auctionPrices: [
-      { name: 'Wool Cloth', itemId: 1234, price: '2s', seenAt: daysAgoAt(NOW, 1) },
-      { name: 'Copper Ore', itemId: 5678, price: '40c', seenAt: daysAgoAt(NOW, 1) },
-    ],
   } });
   const s = server(req);
 
@@ -148,9 +141,6 @@ test('item tools take a name filter: the model queries instead of dumping', asyn
   const bankBody = JSON.parse(bank.split('\n')[1]);
   assert.deepEqual(bankBody.bank.items.map((e) => e.name), ['Wool Cloth']);
   assert.equal(bankBody.bank.seenAt, req.context.bank.seenAt, 'the staleness data survives the filter');
-
-  const econ = JSON.parse((await s.call('get_economy', { filter: 'copper' })).split('\n')[1]);
-  assert.deepEqual(econ.auctionPrices.map((e) => e.name), ['Copper Ore'], 'the Copper Ore entry, not the Wool Cloth one');
 
   const miss = await s.call('get_inventory', { filter: 'silithyst' });
   assert.match(miss, / · nothing matches "silithyst"$/);
@@ -166,13 +156,13 @@ test('item tools take a name filter: the model queries instead of dumping', asyn
   assert.ok(!quests.includes('match'));
 });
 
-test('get_economy: a keyed object is filtered entry by entry (no section sends this shape; kept defensively)', async () => {
+test('a keyed object is filtered entry by entry (no section sends this shape; kept defensively)', async () => {
   const req = fixtureReq({ context: {
     character: { name: 'S' },
-    auctionPrices: { 1234: { name: 'Wool Cloth', unit: 150 }, 5678: { name: 'Copper Ore', unit: 40 } },
+    inventory: { 1234: { name: 'Wool Cloth', count: 20 }, 5678: { name: 'Copper Ore', count: 5 } },
   } });
-  const econ = JSON.parse((await server(req).call('get_economy', { filter: 'copper' })).split('\n')[1]);
-  assert.deepEqual(econ.auctionPrices, { 5678: { name: 'Copper Ore', unit: 40 } });
+  const inv = JSON.parse((await server(req).call('get_inventory', { filter: 'copper' })).split('\n')[1]);
+  assert.deepEqual(inv.inventory, { 5678: { name: 'Copper Ore', count: 5 } });
 });
 
 test('a section the game did not provide says so instead of guessing', async () => {
@@ -180,8 +170,6 @@ test('a section the game did not provide says so instead of guessing', async () 
   const text = await server(req).call('get_pet');
   assert.match(text, /^pet, beastTraining and stable: not available right now/);
   assert.ok(!text.includes('{'));
-  const one = await server(fixtureReq({ context: {} })).call('get_economy');
-  assert.match(one, /^auctionPrices: not available right now/);
 });
 
 test('get_context_index: only the pullable sections, with size, tool and freshness', async () => {
@@ -206,7 +194,7 @@ test('every section the addon can send is inline core or served by a tool', () =
     'ammo', 'bags', 'inventory', 'position', 'quests', 'professions', 'skills', 'lockouts',
     'spells', 'actionBars', 'buffs', 'debuffs', 'reputations', 'currencies', 'pet', 'group',
     'target', 'screen', 'recentErrors', 'recentDeaths', 'bank', 'knownFlightPaths',
-    'recentlyCompletedQuests', 'knownRecipes', 'beastTraining', 'stable', 'auctionPrices',
+    'recentlyCompletedQuests', 'knownRecipes', 'beastTraining', 'stable',
     'localTime', 'serverTime', 'linkedItems',
   ]);
   const covered = new Set([...CORE_SECTIONS, ...Object.values(TOOL_SECTIONS).flat()]);

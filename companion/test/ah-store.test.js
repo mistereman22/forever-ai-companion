@@ -207,9 +207,115 @@ test('a stub file, an off switch and a wrong version all say so', () => {
   assert.equal(readSource(other).dbVersion, 9);
 
   const logs = [];
-  assert.equal(ingest({ wowDir: path.join(tmp, 'nowhere'), dataDir, log: (m) => logs.push(m) }), null,
-    'no WoW folder at all: no data, no error');
+  assert.deepEqual(ingest({ wowDir: path.join(tmp, 'nowhere'), dataDir, log: (m) => logs.push(m) }),
+    { store: null, note: 'not-installed' },
+    'no WoW folder at all: no data, no error, and get_prices is told it is not installed');
   assert.deepEqual(logs, []);
+});
+
+test('the off switch is found wherever the game wrote it', () => {
+  // SavedVariables writes its globals in no guaranteed order: the price database,
+  // a couple of megabytes, can sit before the addon's settings, where the switch
+  // lives. A window over the head of the file misses it there.
+  const late = path.join(path.dirname(sourceFile), 'Late.lua');
+  const pad = '["padding"] = "' + 'x'.repeat(24000) + '",';
+  const withSavedVars = (flag) => fs.writeFileSync(late, [
+    'AUCTIONATOR_PRICE_DATABASE = {',
+    '["__dbversion"] = 8,',
+    pad,
+    '}',
+    'AUCTIONATOR_SAVEDVARS = {',
+    `["no_price_database"] = ${flag},`,
+    '}',
+    '',
+  ].join('\r\n'), 'latin1');
+
+  withSavedVars('true');
+  assert.equal(readSource(late).priceDatabaseOff, true, 'the switch past the old 20 KB window is still found');
+  withSavedVars('false');
+  assert.equal(readSource(late).priceDatabaseOff, false, 'and it reads false when the database is on');
+
+  // No SavedVars global at all: the whole file is searched, not just its head
+  // (the stub above keeps the same fallback for a small file).
+  fs.writeFileSync(late, [
+    'AUCTIONATOR_PRICE_DATABASE = {',
+    '["__dbversion"] = 8,',
+    pad,
+    '}',
+    'AUCTIONATOR_CONFIG = {',
+    '["no_price_database"] = true,',
+    '}',
+    '',
+  ].join('\r\n'), 'latin1');
+  assert.equal(readSource(late).priceDatabaseOff, true);
+});
+
+test('a version this app does not know is still parsed, and the answer says so', () => {
+  // The gate is soft: the CBOR walk resyncs past records it does not read, so
+  // a newer Auctionator file usually still yields a usable market. The store
+  // keeps the observed dbVersion, the log says the versions differ, and every
+  // lookup carries it too.
+  const wowDir9 = path.join(tmp, 'wow-v9');
+  const savedVars9 = path.join(wowDir9, 'WTF', 'Account', '348892360#1', 'SavedVariables');
+  const dataDir9 = path.join(tmp, 'data-v9');
+  fs.mkdirSync(savedVars9, { recursive: true });
+  fs.writeFileSync(path.join(savedVars9, 'Auctionator.lua'), [
+    'AUCTIONATOR_PRICE_DATABASE = {',
+    '["__dbversion"] = 9,',
+    `["PvP Horde"] = ${luaStringLiteral(realmDoc)},`,
+    '}',
+    '',
+  ].join('\r\n'), 'latin1');
+  const logs = [];
+  const { store } = ingest({ wowDir: wowDir9, dataDir: dataDir9, log: (m) => logs.push(m) });
+  assert.ok(store, 'a database from a version this app has never seen is not thrown away');
+  assert.equal(store.dbVersion, 9);
+  assert.equal(store.realms['PvP Horde'].count, 2);
+  assert.match(logs.join('\n'), /version 9[\s\S]*this app reads 8/);
+
+  const out = lookup(openStore(dataDir9), { itemIds: [15408] });
+  assert.equal(out.prices.length, 1, 'the prices answer anyway');
+  assert.equal(out.dbVersion, 9);
+  assert.match(out.versionNote, /version 9[\s\S]*version 8/);
+});
+
+test('a version whose records do not parse says exactly that, with both numbers', () => {
+  const wowDirBad = path.join(tmp, 'wow-v7');
+  const savedVarsBad = path.join(wowDirBad, 'WTF', 'Account', '348892360#1', 'SavedVariables');
+  const dataDirBad = path.join(tmp, 'data-v7');
+  fs.mkdirSync(savedVarsBad, { recursive: true });
+  fs.writeFileSync(path.join(savedVarsBad, 'Auctionator.lua'), [
+    'AUCTIONATOR_PRICE_DATABASE = {',
+    '["__dbversion"] = 7,',
+    `["PvP Horde"] = ${luaStringLiteral(Buffer.from('not a CBOR price document at all'))},`,
+    '}',
+    '',
+  ].join('\r\n'), 'latin1');
+  const logs = [];
+  assert.deepEqual(ingest({ wowDir: wowDirBad, dataDir: dataDirBad, log: (m) => logs.push(m) }),
+    { store: null, note: 'mismatch:7' });
+  assert.match(logs.join('\n'), /version 7.*this app reads 8.*none of it parsed/);
+  assert.deepEqual(openStore(dataDirBad), { pricesNote: 'mismatch:7' }, 'the MCP child reads the same reason');
+});
+
+test('a missing or unusable database names its situation to the tool', async () => {
+  // Each reason a store can be absent gets its own sentence, and they must not
+  // collapse into one another.
+  const answered = async (note) => (await contextServer({ id: 'q', context: {} }, { prices: { pricesNote: note } })
+    .call('get_prices', { query: 'Thorium' }));
+  assert.match(await answered('not-installed'), /Auctionator is not installed/);
+  assert.match(await answered('off'), /price database is switched off/);
+  assert.match(await answered('empty'), /has saved no prices yet/);
+  const mismatch = await answered('mismatch:9');
+  assert.match(mismatch, /version 9/);
+  assert.match(mismatch, /version 8/);
+  // With no note at all (no WoW folder to ask), the all-ones sentence remains.
+  assert.match(await contextServer({ id: 'q', context: {} }).call('get_prices', { query: 'Thorium' }),
+    /no price database on this computer/);
+
+  // The same reasons are visible in the index, not only in the tool's answer.
+  assert.match(await contextServer({ id: 'q', context: {} }, { prices: { pricesNote: 'off' } })
+    .call('get_context_index'), /price database is switched off/);
 });
 
 test('ingest writes a store the tool can answer from', () => {
@@ -218,7 +324,7 @@ test('ingest writes a store the tool can answer from', () => {
   // parseRealm call above is handed 2547 explicitly: with the real clock the records would age one
   // day every calendar day and their age would stop matching what the tests ask for.
   const now = new Date(2026, 11, 22, 12, 0, 0).getTime();
-  const store = ingest({ wowDir, dataDir, log: (m) => logs.push(m), now });
+  const { store } = ingest({ wowDir, dataDir, log: (m) => logs.push(m), now });
   assert.ok(store);
   assert.equal(store.v, 2);
   assert.equal(store.source, 'Auctionator.lua');
