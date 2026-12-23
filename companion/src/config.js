@@ -15,10 +15,11 @@ export const ADDON_SRC = path.resolve(ROOT, '..', 'addon', ADDON_NAME);
 // to migrate those installs.
 export const LEGACY_NAME = 'AzerothIA';
 
-// Where config.json, state.json, knowledge/ and logs live.
-// Dev: the companion folder. Packaged app: %APPDATA%\ForeverAICompanion on
-// Windows, ~/Library/Application Support/ForeverAICompanion on macOS (see app/main.js).
-export const env = { dataDir: ROOT };
+// Where config.json, state.json, knowledge/, the guide and logs live.
+// Dev: companion/.data. Packaged app: %APPDATA%\ForeverAICompanion on Windows,
+// ~/Library/Application Support/ForeverAICompanion on macOS (see app/main.js).
+export const DEV_DATA_DIR = path.join(ROOT, '.data');
+export const env = { dataDir: DEV_DATA_DIR };
 
 // %APPDATA% (Windows) or ~/Library/Application Support (macOS): the packaged
 // app's data folder and the silent voice's inbox live there.

@@ -1,8 +1,5 @@
 node_modules/
-companion/config.json
-companion/state.json
 companion/dist/
+companion/.data/
 *.log
-companion/context-cache.json
-companion/prices/
 .idea/
