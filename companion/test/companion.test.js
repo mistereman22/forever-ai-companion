@@ -93,6 +93,18 @@ test('cleanAnswer strips markdown and emoji for the WoW font', () => {
   assert.equal(cleanAnswer(raw), 'Ruta\nMinas de la Muerte  es tu mejor opción.\n- Ve a Páramos de Poniente (42, 72)\n\nSuerte');
 });
 
+test('cleanAnswer swaps characters the game font lacks for plain ones', () => {
+  // Typographic dashes, curly quotes, arrows and the ellipsis are squares in
+  // the game's font: every one gets its ASCII form.
+  const raw = 'Ruta — ve a “Minas”… luego “ve” al oeste → entrada (20–25), ‘rápido’';
+  assert.equal(cleanAnswer(raw), 'Ruta - ve a "Minas"... luego "ve" al oeste -> entrada (20-25), \'rápido\'');
+  // The item marks keep working, accents untouched.
+  assert.equal(cleanAnswer('{{item:9999|Espada — de fuego}} áéíóú'), '{{item:9999|Espada - de fuego}} áéíóú');
+  // The Unicode space family too: the model wrote coordinates glued with
+  // narrow no-break spaces, squares around every slash in the game.
+  assert.equal(cleanAnswer('near 69\u202F/\u202F11, at 68\u2009/\u200975 or 66.3\u00A0/\u00A077.3'), 'near 69 / 11, at 68 / 75 or 66.3 / 77.3');
+});
+
 test('subscription mode runs Claude Code as a plain chat model', () => {
   const args = claudeCodeArgs({ model: 'sonnet', effort: 'low' }, 'C:\\tmp\\sys.txt', false);
   const at = (flag) => args[args.indexOf(flag) + 1];

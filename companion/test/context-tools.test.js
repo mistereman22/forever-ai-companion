@@ -60,16 +60,20 @@ keywords: wailing caverns, wc, cuevos de los lamentos
 keywords: gnomeregan, gnomer
 - Level 29-38.`);
 
-test('tool defs: one per serving tool plus discovery and guide, all valid', () => {
+test('tool defs: one per serving tool plus discovery, guide and wiki, all valid', () => {
   assert.deepEqual([...TOOL_NAMES].sort(), [
     'get_bank', 'get_context_index', 'get_economy', 'get_gear', 'get_guide_topic', 'get_inventory',
     'get_pet', 'get_professions', 'get_quests', 'get_reputation', 'get_spells', 'get_travel',
+    'get_wiki_page', 'search_wiki',
   ]);
   for (const d of TOOL_DEFS) {
     assert.ok(d.name && d.description && d.summary, `${d.name}: name, description and summary`);
     assert.equal(d.parameters.type, 'object');
   }
-  assert.deepEqual(TOOL_DEFS.filter((d) => d.parameters.required).map((d) => d.name), ['get_guide_topic']);
+  assert.deepEqual(
+    TOOL_DEFS.filter((d) => d.parameters.required).map((d) => d.name).sort(),
+    ['get_guide_topic', 'get_wiki_page', 'search_wiki'],
+  );
   assert.deepEqual(anthropicTools().map((t) => t.name), TOOL_NAMES);
   assert.ok(anthropicTools()[0].input_schema.type === 'object');
   assert.deepEqual(openaiTools().map((t) => t.function.name), TOOL_NAMES);
@@ -215,6 +219,56 @@ test('unknown tools are named and cost nothing', async () => {
   const text = await s.call('get_not_a_tool');
   assert.match(text, /^\[Unknown tool: get_not_a_tool\. Available: /);
   assert.deepEqual(s.stats(), { calls: 0, bytes: 0 });
+});
+
+// The wiki tools go out over the network: a mocked fetch answers in the exact
+// shapes warcraft.wiki.gg returns (see wiki.test.js for the module itself).
+const SEARCH_BODY = {
+  query: { searchinfo: { totalhits: 1 }, search: [
+    { ns: 0, title: 'Wailing Caverns', pageid: 78912, wordcount: 2142, snippet: 'The <span class="searchmatch">Wailing</span> Caverns is in the Northern Barrens' },
+  ] },
+};
+const withWikiFetch = (routes, fn) => {
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    for (const [match, body] of Object.entries(routes)) {
+      if (String(url).includes(match)) return new Response(JSON.stringify(body), { status: 200 });
+    }
+    return new Response(JSON.stringify({ error: { code: 'unmatched', info: 'no route in the test mock' } }), { status: 200 });
+  };
+  return Promise.resolve()
+    .then(fn)
+    .finally(() => { globalThis.fetch = real; });
+};
+
+test('search_wiki: served through the data plane and counted like the other pulls', async () => {
+  const s = server();
+  await withWikiFetch({ 'list=search': SEARCH_BODY }, async () => {
+    const text = await s.call('search_wiki', { query: 'Wailing Caverns' });
+    assert.match(text, /^Pages matching "Wailing Caverns"/);
+    assert.ok(text.includes('Northern Barrens'));
+  });
+  assert.equal(s.stats().calls, 1);
+  assert.ok(s.stats().bytes > 0);
+});
+
+test('get_wiki_page: served through the data plane', async () => {
+  const s = server();
+  await withWikiFetch({ 'prop=wikitext': { parse: { title: 'Wailing Caverns', wikitext: "The '''Wailing Caverns''' are in the [[Northern Barrens]]." } } }, async () => {
+    const text = await s.call('get_wiki_page', { title: 'Wailing Caverns' });
+    assert.ok(text.startsWith('Wailing Caverns\n'));
+    assert.ok(text.includes('[[Northern Barrens]]'));
+  });
+  assert.equal(s.stats().calls, 1);
+});
+
+test('a wiki request that fails comes back as a tool error, never a throw', async () => {
+  const s = server();
+  await withWikiFetch({ 'list=search': { error: { code: 'readonly', info: 'Wikis are read-only today' } } }, async () => {
+    const text = await s.call('search_wiki', { query: 'anything' });
+    assert.equal(text, '[Tool error: Wikis are read-only today]');
+  });
+  assert.equal(s.stats().calls, 1, 'failed pulls still count: they were asked for');
 });
 
 test('every pull serves data, and the log keeps count', async () => {

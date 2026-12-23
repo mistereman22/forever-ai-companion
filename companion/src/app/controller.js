@@ -115,7 +115,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     }
     if (e.type === 'tool' || e.type === 'think') {
       const q = events.find((x) => x.id === e.id);
-      if (q) q.timeline = [...(q.timeline || []), e.type === 'tool' ? { kind: 'tool', tool: e.tool } : { kind: 'think', seconds: e.seconds }].slice(-40);
+      if (q) q.timeline = [...(q.timeline || []), e.type === 'tool' ? { kind: 'tool', tool: e.tool, args: e.args || {} } : { kind: 'think', seconds: e.seconds }].slice(-40);
       return;
     }
     events.push({ ...e, pending: true, time: new Date().toISOString() });

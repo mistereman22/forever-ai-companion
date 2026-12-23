@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { flattenPrompt } from './prompt.js';
-import { anthropicTools, openaiTools } from './context-tools.js';
+import { anthropicTools, openaiTools, TOOL_NAMES } from './context-tools.js';
 import { MCP_SERVER_NAME, contextMcpPayload, contextMcpSpawn } from './mcp.js';
 import { findClaudeCode, spawnArgs } from './claude-code.js';
 import { err, t } from './i18n.js';
@@ -73,8 +73,15 @@ export const TOOL_ROUNDS_MAX = 8;
 // `toolMessages(results)` shapes the answered calls back into provider
 // messages; `execute` serves one call (null = no tools to serve). The loop
 // owns the round cap and tracks usage plus the model's last words, for when
-// the final response has none.
-export async function runToolLoop({ send, toolMessages, execute, messages, onThink }) {
+// the final response has none. A 'done' with no text (some reasoning servers
+// end the turn without writing the answer right after tool results) does not
+// end the loop: the model is asked again over the same conversation, tools
+// included — its follow-up tool calls are served like any other; only the
+// round-cap forced round drops them. A `silentNudge` message (the
+// OpenAI-compatible path passes one) is appended to the conversation on the
+// first silent round: a plain user message that breaks the model out of
+// repeating the same unusable reply.
+export async function runToolLoop({ send, toolMessages, execute, messages, onThink, silentNudge }) {
   let usage = null;
   let lastText = '';
   const note = (step) => {
@@ -93,20 +100,26 @@ export async function runToolLoop({ send, toolMessages, execute, messages, onThi
   let pauses = 0;
   let rounds = 0;
   let served = 0;
-  while (step.stop === 'pause' || (execute && step.stop === 'tool_use')) {
+  let nudged = false;
+  while (step.stop === 'pause' || (execute && (step.stop === 'tool_use' || (step.stop === 'done' && !step.text)))) {
     if (step.stop === 'pause') {
       if (++pauses > 3) break;
       convo = [...convo, step.resume];
-    } else {
+    } else if (step.stop === 'tool_use') {
       const results = [];
       for (const call of step.toolCalls) {
         results.push({ id: call.id || `tool_${served++}`, text: await execute(call.name, call.args) });
       }
       if (!results.length) break;
       convo = [...convo, step.resume, ...toolMessages(results)];
+    } else if (silentNudge && !nudged) {
+      convo = [...convo, silentNudge];
+      nudged = true;
     }
+    // done with no text: nothing else to append — the conversation still ends
+    // with the tool results (or the question, or the nudge).
     if (++rounds >= TOOL_ROUNDS_MAX) {
-      if (step.stop !== 'tool_use') break;
+      if (step.text) break;
       step = await round(convo, { noTools: true });
       note(step);
       break;
@@ -199,6 +212,11 @@ async function anthropic(cfg, system, messages, req, dataPlane = null, deps = {}
   if (out.step.raw.stop_reason === 'refusal') {
     throw err('refused');
   }
+  // A reasoning-only final response (the output budget ran out mid-thought,
+  // or the model had nothing to say after the pulls) carries no answer: noText,
+  // the same failure the OpenAI-compatible path raises, so the whole question
+  // retries instead of reaching the player as an empty or "[...]" answer.
+  if (!out.text) throw err('noText');
   if (out.step.raw.stop_reason === 'max_tokens') return { text: `${out.text} [...]`, model: out.step.raw.model, usage: out.usage };
   return { text: out.text, model: out.step.raw.model, usage: out.usage };
 }
@@ -239,6 +257,43 @@ function parseToolArgs(raw) {
     return {};
   }
 }
+
+// Harmony models (gpt-oss) behind simple routers leak their channel tokens
+// into the tool name and lose the "get_" head ("quests<|channel|>json" for
+// get_quests): strip the tokens, then accept the bare tail of a real tool
+// name. Well-behaved servers send exact names and never hit the fallback.
+const SPECIAL_TOKEN = /<\|[^|>]*\|>/g;
+
+function repairToolName(name) {
+  const raw = String(name || '');
+  // The intended name is whatever came before the first leaked token; only
+  // fall back to stripping tokens when the leak led the field.
+  const head = raw.split(/<\|/)[0].trim();
+  const clean = (head || raw.replace(SPECIAL_TOKEN, '')).trim();
+  if (!clean || TOOL_NAMES.includes(clean)) return clean;
+  return TOOL_NAMES.find((t) => t.endsWith(`_${clean}`)) || clean;
+}
+
+// Content: some routers drop the Harmony final channel and answer null
+// content with the answer sitting in the reasoning trace; dig it out — the
+// text after the last "<|channel|>final", cut at the stream end markers.
+function rescueFinalChannel(content, reasoning) {
+  if (content != null && content !== '') return content;
+  if (typeof reasoning !== 'string' || !/<\|channel\|>\s*final/.test(reasoning)) return content;
+  const tail = reasoning.split(/<\|channel\|>\s*final/).pop() || '';
+  const clean = tail.split(/<\|(?:end|return|call)\|>/)[0].replace(SPECIAL_TOKEN, '').trim();
+  return clean || content;
+}
+
+// The silent-round nudge (see runToolLoop): OpenAI-compatible servers
+// sometimes drop a tool call or answer null content, and re-sending the same
+// conversation just gets the same broken reply. A plain user message breaks
+// the loop — and teaches the escape that fixes the dropped-call cases.
+// Anthropic turns are structured and never mangle this way: no nudge there.
+const SILENT_NUDGE = {
+  role: 'user',
+  content: 'Your last reply came back empty and could not be used. Answer the question now in plain text with what you have found, or call a tool again with valid JSON arguments (escape any quotation marks inside strings with a backslash).',
+};
 
 async function openaiCompatible(cfg, system, messages, req, dataPlane = null, deps = {}) {
   const c = cfg.openai;
@@ -292,17 +347,30 @@ async function openaiCompatible(cfg, system, messages, req, dataPlane = null, de
     };
     const json = await sendRaw(body);
     const msg = json.choices?.[0]?.message;
-    const rawCalls = Array.isArray(msg?.tool_calls) ? msg.tool_calls : [];
+    // Tool calls in the shapes servers and routers actually send: the standard
+    // array, a single object, or the legacy function_call — and entries with
+    // the name flat instead of wrapped in "function". This matters because
+    // finish_reason can say "tool_calls" while the payload sits in one of
+    // these shapes (or nowhere): unparsed, the turn looks silent and the
+    // question dies after its rounds.
+    let rawCalls = Array.isArray(msg?.tool_calls) ? msg.tool_calls : [];
+    if (!rawCalls.length && msg?.tool_calls && typeof msg.tool_calls === 'object') rawCalls = [msg.tool_calls];
+    if (!rawCalls.length && msg?.function_call && typeof msg.function_call === 'object') rawCalls = [msg.function_call];
     // A server that omits the call ids gets stable ones here, so the replayed
     // assistant message and the tool results always pair up.
-    const calls = rawCalls.map((call) => ({
-      id: call.id || `call_${callSeq++}`,
-      name: String(call.function?.name || ''),
-      args: parseToolArgs(call.function?.arguments),
-    }));
+    const calls = rawCalls
+      .map((call) => {
+        const fn = call?.function && typeof call.function === 'object' ? call.function : call;
+        return {
+          id: call.id || `call_${callSeq++}`,
+          name: repairToolName(fn.name),
+          args: parseToolArgs(fn.arguments),
+        };
+      })
+      .filter((call) => call.name);
     return {
       stop: calls.length ? 'tool_use' : 'done',
-      text: msg?.content,
+      text: rescueFinalChannel(msg?.content, msg?.reasoning_content),
       usage: openaiUsage(json.usage),
       toolCalls: calls,
       resume: {
@@ -317,8 +385,14 @@ async function openaiCompatible(cfg, system, messages, req, dataPlane = null, de
     };
   };
   const toolMessages = (results) => results.map((r) => ({ role: 'tool', tool_call_id: r.id, content: r.text }));
-  const { step, text, usage } = await runToolLoop({ send, toolMessages, execute: dataPlane ? (name, args) => dataPlane.call(name, args) : null, messages, onThink: deps.onThink });
-  if (!text) throw err('noText');
+  const { step, text, usage } = await runToolLoop({ send, toolMessages, execute: dataPlane ? (name, args) => dataPlane.call(name, args) : null, messages, onThink: deps.onThink, silentNudge: SILENT_NUDGE });
+  if (!text) {
+    // Why the model said nothing matters: "length" means the output budget
+    // cut it mid-reasoning (raise max tokens), "stop" means it ended its turn
+    // without writing the answer. The response carries the reason.
+    const reason = step?.raw?.choices?.[0]?.finish_reason || 'unknown';
+    throw err('noText', { reason });
+  }
   return { text, model: step.raw.model || c.model, usage };
 }
 

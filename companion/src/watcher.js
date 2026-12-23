@@ -89,7 +89,7 @@ export async function handleRequest(req, {
   if (dataPlane) {
     const serve = dataPlane.call.bind(dataPlane);
     dataPlane.call = (name, args) => {
-      onEvent({ type: 'tool', id: req.id, tool: name });
+      onEvent({ type: 'tool', id: req.id, tool: name, args: args || {} });
       return serve(name, args);
     };
   }
