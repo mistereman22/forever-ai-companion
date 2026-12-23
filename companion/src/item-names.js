@@ -282,6 +282,7 @@ export function installItemNames({ wowDir, locale = 'enUS' } = {}) {
 export function describe(report) {
   if (!report) return 'not read';
   const parts = [`${(report.names ?? 0).toLocaleString('en-US')} item names`];
+  if (report.fileDataId) parts.push(`item table ${report.fileDataId} via ${report.fileDataIdSource}`);
   if (report.build) parts.push(`build ${report.build}`);
   if (report.baseNames) parts.push(`${report.baseNames.toLocaleString('en-US')} from the game files`);
   if (report.hotfixNames) parts.push(`${report.hotfixNames.toLocaleString('en-US')} from ${report.hotfixRows.toLocaleString('en-US')} hotfix rows`);
