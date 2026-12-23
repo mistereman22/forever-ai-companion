@@ -1,16 +1,14 @@
-// A decode-only CBOR reader (RFC 8949): integers, byte and text strings,
-// arrays, maps, tags and floats. Written by hand like the other formats here
-// (grid.js draws and reads its own frames) so the app keeps one runtime
+// A decode-only CBOR reader (RFC 8949): integers, byte and text strings, arrays, maps, tags and
+// floats. Written by hand, like the other format readers here, so the app keeps one runtime
 // dependency.
 //
-// It only ever reads a file another addon wrote, so every length, count and
-// depth is bounded and every step is checked for progress: a truncated, edited
-// or newer-format file must fail with an error in milliseconds instead of
-// allocating or recursing for minutes.
+// It only ever reads a file another addon wrote, so every length, count and depth is bounded and
+// every step is checked for progress: a truncated, edited or newer-format file must fail with an
+// error in milliseconds instead of allocating or recursing for minutes.
 const DEFAULTS = { maxNodes: 4_000_000, maxDepth: 32, maxEntries: 300_000 };
 
-// CBOR map keys are JS strings here: byte strings decoded as latin1 (they hold
-// item ids and day numbers), numbers and booleans as their text.
+// CBOR map keys are JS strings here: byte strings decoded as latin1 (they hold item ids and day
+// numbers), numbers and booleans as their text.
 function keyString(key) {
   if (Buffer.isBuffer(key)) return key.toString('latin1');
   return typeof key === 'string' ? key : String(key);
@@ -25,9 +23,8 @@ export function cborReader(buf, opts = {}) {
     if (at + n > buf.length) throw new Error(`CBOR ends inside a value at ${where} of ${buf.length}`);
   };
 
-  // The argument that follows a major-type byte: up to 23 inline, then in 1,
-  // 2, 4 or 8 more bytes. -1 is the indefinite length (additional info 31),
-  // which only strings and containers may use.
+  // The argument after a major-type byte: up to 23 inline, then in 1, 2, 4 or 8 more bytes. -1 is
+  // the indefinite length (additional info 31), valid only for strings and containers.
   function arg(major) {
     const ai = buf[at - 1] & 31;
     if (ai < 24) return ai;
@@ -50,11 +47,9 @@ export function cborReader(buf, opts = {}) {
     return n;
   }
 
-  // Byte strings come back as bytes: their keys are ASCII, but a value may also
-  // be a document of its own for the caller to decode. An indefinite one is a
-  // run of chunks of the same major type, each with its own header, closed by a
-  // break: the header is read here, because arg() expects to be called just
-  // after one.
+  // Byte strings come back as bytes: keys are ASCII, but a value may also be a document of its
+  // own for the caller to decode. An indefinite one is chunks of the same major type, each with a
+  // header, closed by a break; the header is read here because arg() expects to be called after one.
   function string(major) {
     const n = arg(major);
     if (n !== -1) {
@@ -82,8 +77,7 @@ export function cborReader(buf, opts = {}) {
     return major === 3 ? joined.toString('utf8') : joined;
   }
 
-  // An array holds n items, a map n pairs: one iteration reads one item or one
-  // pair, never two of each.
+  // An array holds n items, a map n pairs: one iteration reads one item or one pair, never two.
   function container(major, depth) {
     const n = arg(major);
     if (n !== -1 && n > maxEntries) throw new Error(`container of ${n} over the ${maxEntries} limit at ${at}`);
@@ -104,9 +98,8 @@ export function cborReader(buf, opts = {}) {
     return out;
   }
 
-  // A tag wraps one value. Only the bignum tags mean anything here: prices fit
-  // in a number, and anything larger is not a price. The rest pass through with
-  // their content, which is what a reader of plain data wants.
+  // A tag wraps one value. Only the bignum tags mean anything here: prices fit in a number, and
+  // anything larger is not a price. The rest pass through with their content.
   function tagged(depth) {
     const tag = arg(6);
     const inner = value(depth + 1);
@@ -169,8 +162,8 @@ export function cborReader(buf, opts = {}) {
   };
 }
 
-// Decodes the value starting at `at`. Returns { value, at } with the offset
-// after it, so a caller that dislikes one record can go on from there.
+// Decodes the value at `at`. Returns { value, at } with the offset after it, so a caller that
+// dislikes one record can go on from there.
 export function decodeCbor(buf, at = 0, opts = {}) {
   const reader = cborReader(buf, opts);
   reader.seek(at);
@@ -178,12 +171,9 @@ export function decodeCbor(buf, at = 0, opts = {}) {
   return { value, at: reader.tell() };
 }
 
-// The header of the array or map at `at`, without reading what is inside: how
-// many entries it claims and where the first one starts. A reader that walks a
-// large map one entry at a time, so that one unreadable entry cannot cost the
-// rest, still has to know how many entries it is walking and must not stop at
-// the first key it does not recognise. Indefinite containers report Infinity,
-// which is where the caller's progress guard takes over.
+// The header of the array or map at `at`, without reading inside: entry count claimed and where the
+// first starts — for a reader walking a large map entry by entry so one bad entry cannot cost the
+// rest. Indefinite containers report Infinity; the caller's progress guard takes over there.
 export function containerInfo(buf, at = 0) {
   const first = buf[at];
   if (first === undefined) throw new Error('CBOR ends before a container header');

@@ -1,12 +1,10 @@
-// Salsa20/20 with a 128-bit key, the way CASC stores it, and nothing else: this is only ever used
-// to open the encrypted frames of one game's data files, on this computer, from bytes the player
-// already owns.
+// Salsa20/20 with a 128-bit key, the way CASC stores it: only ever used to open the encrypted
+// frames of one game's data files, from bytes the player already owns.
 //
 // Two things are easy to get wrong and both were, once: the sigma constants differ between the
-// 128- and 256-bit keys ("expand 16-byte k" against "expand 32-byte k"), and the second half of
-// each double round steps through the state by one, not by four. The published vectors in
-// selfTest() below are the same ones the CASC readers' own suite uses, so neither can be wrong
-// without the tests saying so.
+// 128- and 256-bit keys, and the second half of each double round steps through the state by
+// one, not by four. The published vectors in selfTest() are the ones the CASC readers' own suite
+// uses, so neither can be wrong without the tests saying so.
 
 const SIGMA128 = [0x61707865, 0x3120646e, 0x79622d36, 0x6b206574]; // "expa" "nd 1" "6-by" "te k"
 
@@ -58,7 +56,7 @@ export function salsa20(key, nonce, counter, data) {
 }
 
 // How CASC turns a frame's IV into a nonce: the IV zero-padded to eight bytes, with the frame's
-// index XORed into the bytes that were present. The index matters: the same key and IV decrypt
+// index XORed into the bytes that were present. The index matters: same key and IV decrypt
 // differently in frame 3 than in frame 4.
 export function cascNonce(iv, frameIndex) {
   const n = Buffer.alloc(8);

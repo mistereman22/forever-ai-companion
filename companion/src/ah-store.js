@@ -1,22 +1,15 @@
-// The auction house prices the player's other price addon already collected.
-//
 // Auctionator keeps a price database per ruleset and faction in
 //   WTF\Account\<ACCOUNT>\SavedVariables\Auctionator.lua
-// as one CBOR document per realm (C_EncodingUtil:SerializeCBOR, with LibCBOR
-// as its fallback; see its Source/Variables/Main.lua). Each record holds the
-// last seen minimum buyout and, per day, the lowest and highest low price and
-// the quantity available. We read that file, keep what the AI needs in a JSON
-// store next to the context cache, and serve it with the get_prices tool: no
-// bytes travel through the game for it, and it costs nothing when the addon is
-// not installed.
+// as one CBOR document per realm (C_EncodingUtil:SerializeCBOR, LibCBOR fallback; see its
+// Source/Variables/Main.lua). Each record holds the last seen minimum buyout and, per day, the
+// lowest and highest low price and the quantity available. We read that file, keep what the AI
+// needs in a JSON store next to the context cache, and serve it with get_prices. The file belongs
+// to the player and is only ever read, never written.
 //
-// One record per key, and one key per auction suffix, so an item is usually twenty
-// records and the store keeps all twenty as entries. Nothing is merged, averaged or
-// picked between them: the first version folded them into one price per item, printed
-// a suffix's name beside the family's number, and told the player a 2g pauldron cost
-// 1g. See lookup for what an answer looks like now.
-//
-// The file belongs to the player and is only ever read, never written.
+// Gear is keyed per auction suffix, so one item is usually ~20 records. The first version folded
+// them into one price per item and quoted a 2g pauldron at 1g, one suffix's name beside the
+// family's aggregate — so nothing is ever merged, averaged or picked between records again: an
+// answer is every entry the addon holds, each with its own price, quantity and age (see lookup).
 import fs from 'node:fs';
 import path from 'node:path';
 import { containerInfo, decodeCbor } from './cbor.js';
@@ -30,24 +23,21 @@ const DAY_SECONDS = 86400;
 // Auctionator's SCAN_DAY_0: local midnight of Jan 1 2020. Prices are stored by
 // day number, not by timestamp, so the same day the player sees in game.
 const DAY_0 = Math.floor(new Date(2020, 0, 1, 0, 0, 0).getTime() / 1000);
-// Re-read the addon's file at most this often (its own date only changes on a
-// reload or logout, so anything tighter is wasted).
+// Re-read the addon's file at most this often; its own date only changes on a reload or logout.
 const RECHECK_MS = 5 * 60 * 1000;
 const NAME_FLUSH_MS = 60 * 1000;
 // A realm with more records than this is not a real market. Bounded so a file
 // that is not what it claims to cannot keep the app busy or fill memory.
 const MAX_RECORDS = 200_000;
-// The addon's file is a couple of megabytes. Something far bigger is not that
-// file, and reading it all into memory would become the app's problem.
+// The addon's file is a couple of megabytes; far bigger is not that file, and reading it all
+// into memory would become the app's problem.
 const MAX_SOURCE_BYTES = 48 * 1024 * 1024;
 
 export const scanDay = (epochSeconds = Date.now() / 1000) => Math.floor((epochSeconds - DAY_0) / DAY_SECONDS);
 
-// "2547" -> the day it stands for, in YYYY-MM-DD. DAY_0 is local midnight, because
-// it is the addon's own SCAN_DAY_0 (Constants/Main.lua:14), and the addon renders
-// a day with date() in local time (Database/Mixin.lua:170). So the day is read
-// back in local time too: toISOString() would move it a day for anyone who is not
-// on Greenwich mean time.
+// "2547" -> the day it stands for, in YYYY-MM-DD. DAY_0 is local midnight because it is the
+// addon's own SCAN_DAY_0 (Constants/Main.lua:14), which the addon renders with local date()
+// (Database/Mixin.lua:170); toISOString() would move the day outside Greenwich.
 export const dayDate = (day) => {
   const d = new Date((DAY_0 + Number(day) * DAY_SECONDS) * 1000);
   const two = (n) => String(n).padStart(2, '0');
@@ -56,8 +46,7 @@ export const dayDate = (day) => {
 
 // Same shape the addon sends money in (Collect.lua's money()).
 export const money = (copper) => {
-  // Nothing at all is not zero: a missing price written as "0g 0s 0c" is a wrong
-  // number, and the model repeats it back to the player.
+  // Missing is not zero: a price rendered as "0g 0s 0c" when there is none is a wrong number the model repeats.
   const c = typeof copper === 'number' ? Math.round(copper)
     : typeof copper === 'string' && copper.trim() ? Math.round(Number(copper)) : NaN;
   if (!Number.isFinite(c) || c < 0) return null;
@@ -66,8 +55,8 @@ export const money = (copper) => {
 
 // --- the addon's file -------------------------------------------------------
 
-// Every Auctionator.lua the account left behind, newest first. The account one
-// holds the price database; the per-character ones are usually empty stubs.
+// Every Auctionator.lua the account left behind, newest first. The account one holds the price
+// database; per-character ones are usually empty stubs.
 export function sourceFiles(wowDir) {
   const found = [];
   for (const dir of savedVariablesDirs(wowDir)) {
@@ -80,11 +69,9 @@ export function sourceFiles(wowDir) {
   return found.sort((a, b) => b.mtimeMs - a.mtimeMs || b.size - a.size);
 }
 
-// The suffix number in "gr:<itemId>:<n>" indexes the addon's own label list, a
-// plain Lua array of strings in Data_Forever/Suffixes.lua. The tool needs it to
-// say "of the Bear" instead of "7". A Lua array starts at 1, so label n is the
-// entry at n - 1. Without the file the entries are still usable: they just
-// carry the number ("suffix 7") instead of the words.
+// The suffix number in "gr:<itemId>:<n>" indexes a 1-based Lua array of labels in
+// Data_Forever/Suffixes.lua: label n is entry n - 1. Without the file, entries still work as
+// "suffix 7" instead of "of the Bear".
 export function readSuffixLabels(wowDir) {
   if (!wowDir) return [];
   const addon = path.join(wowDir, 'Interface', 'AddOns', 'Auctionator');
@@ -108,9 +95,8 @@ export function readSuffixLabels(wowDir) {
   return [];
 }
 
-// The bytes of a Lua string literal, with WoW's escapes resolved to the exact
-// bytes the game wrote. Escapes are read as Lua reads them: up to three
-// digits, greedy, so what comes out is what Auctionator handed WoW.
+// The bytes of a Lua string literal, WoW's escapes resolved to the exact bytes the game wrote:
+// escapes read as Lua reads them (up to three digits, greedy), so output is what Auctionator handed WoW.
 function luaString(text, quoteAt) {
   const out = [];
   for (let i = quoteAt + 1; i < text.length; i++) {
@@ -139,13 +125,11 @@ function luaString(text, quoteAt) {
 // The globals we want, read out of the file as text. Only the price database
 // is binary; the rest is plain `["key"] = value`.
 export function readSource(file) {
-  // One newline up front, so a global that starts at the very first byte of the
-  // file is found the same way as one in the middle of it.
+  // One newline up front, so a global starting at the very first byte is found like one mid-file.
   const text = `\n${fs.readFileSync(file, 'latin1')}`;
   const out = { file, dbVersion: null, realms: [], vendors: {}, scannedAt: null, priceDatabaseOff: false };
-  // WoW writes these files with Windows line endings. The end of a global is
-  // the next one, searched for after this global's own header: starting at the
-  // header's second character would find this header again.
+  // WoW writes CRLF. A global ends at the next newline, searched after its own header: searching
+  // from the header's second character would find this header again.
   const region = (name) => {
     const from = new RegExp(`\r?\n${name} = \{`).exec(text);
     if (!from) return null;
@@ -186,18 +170,15 @@ export function readSource(file) {
 
 // --- the realm document -----------------------------------------------------
 
-// Two key shapes, straight out of the addon's own DBKeyFromLink.lua: gear is
-// stored under "gr:<itemId>:<suffix>", where the suffix number indexes the label
-// list in Data_Forever/Suffixes.lua ("of the Bear"), and everything else under
-// the bare item id. Gear is written under both keys at once, so one item is
-// usually several records. Two other keys, "version" and "suffixes", are the
-// map's own bookkeeping and hold no prices.
+// Two key shapes, from the addon's own DBKeyFromLink.lua: gear under "gr:<itemId>:<suffix>" (the
+// suffix indexes the label list in Data_Forever/Suffixes.lua) AND under the bare item id, so one
+// item is usually several records; everything else lives under the bare id. "version" and
+// "suffixes" are the map's bookkeeping and hold no prices.
 const GR_KEY = /^gr:(\d+):(\d+)$/;
 const ID_KEY = /^\d+$/;
 
-// A key is a short string and a record is four small day maps. Anything needing
-// more room than this is not a record, and the reader says so at once instead of
-// following a length the file cannot back up.
+// A key is a short string and a record is four small day maps: anything needing more room is not
+// one, and the reader says so at once instead of following a length the file cannot back up.
 const KEY_BUDGET = { maxDepth: 2, maxEntries: 64 };
 const RECORD_BUDGET = { maxDepth: 6, maxEntries: 4000 };
 // How far to look for the next entry once one has failed to read.
@@ -205,9 +186,8 @@ const RESYNC_WINDOW = 65536;
 
 const asText = (value) => (Buffer.isBuffer(value) ? value.toString('latin1') : String(value));
 
-// Where the entries resume after a failed read: the next byte that opens a string
-// which reads as a key and is followed by something that reads as a record. Only
-// reached when the walk went wrong, which on the addon's own file it does not.
+// Where the entries resume after a failed read: the next byte opening a string that reads as a key
+// followed by something that reads as a record. Only reached when the walk went wrong.
 function resync(buf, from) {
   const limit = Math.min(buf.length, from + RESYNC_WINDOW);
   for (let i = from; i < limit; i++) {
@@ -229,12 +209,9 @@ function resync(buf, from) {
 const dayMap = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
 const daysOf = (...maps) => Object.keys(Object.assign({}, ...maps)).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
 
-// One record: { l, h, a, m } -> one price entry: the price, how many were on sale the
-// day it last saw them, and how many days ago that was. The day-by-day maps are read
-// only to find that last day and are then left behind. They used to be kept and
-// merged across an item's records, and that is where a "24 up" came from that was
-// never on screen: it summed twenty suffixes into one phantom listing count. A record
-// now says only what its own key says, because the addon keys gear per suffix.
+// One record: { l, h, a, m } -> one price entry: the price, how many were on sale the day it last
+// saw them, and how many days ago. The day maps are read only to find that last day: keeping and
+// merging them across an item's records used to sum twenty suffixes into one phantom "24 up".
 function record(raw, today) {
   // Some versions keep a record as a CBOR document of its own inside the map.
   if (Buffer.isBuffer(raw)) {
@@ -257,12 +234,8 @@ function record(raw, today) {
   };
 }
 
-// Folds one record into its item's list of entries. Gear is written under the bare id
-// AND under "gr:<id>:<suffix>", so one item is usually twenty records. They are kept
-// as twenty entries: the price of "of the Tiger" and the addon's own summary for the
-// item as a whole are two different facts, and picking one of them to be "the price"
-// is what made a 2g pauldron come back as 1g. Nothing is chosen, averaged or merged
-// here any more.
+// Folds one record into its item's list of entries as written: the summary and a suffix's price
+// are two different facts (file header: nothing is chosen, averaged or merged here).
 function addRecord(found, itemId, suffix, one) {
   let at = found.get(itemId);
   if (!at) found.set(itemId, (at = []));
@@ -277,20 +250,17 @@ function addRecord(found, itemId, suffix, one) {
   at.push(entry);
 }
 
-// The item's entries, cheapest first, the addon's own summary for the item (the bare
-// id, suffix null) taking its place in that order like any other price. An item's
-// entries are never cut in part: the caller drops whole items, so the cheapest and the
-// dearest a player can buy are always both there.
+// The item's entries, cheapest first; the addon's own summary (the bare id, suffix null) takes
+// its place in that order like any other price. Items are dropped whole, never part of one.
 function flatten(list) {
   if (!list.length) return null;
   return { entries: list.slice().sort((a, b) => a.price - b.price) };
 }
 
-// Decodes a realm document into { itemId: { entries: [record, …] } }. The map says how
-// many entries it holds, so the walk runs that many times rather than stopping at the
-// first key it does not recognise: an unknown key costs one entry, not the file. A
-// record that fails to read is counted and the walk resumes at the next one, because a
-// partial market is worth far more than none.
+// Decodes a realm document into { itemId: { entries: [record, …] } }. The map says how many
+// entries it holds, so the walk runs that many times and an unknown key costs one entry, not the
+// file; a failed record is counted and the walk resumes at the next — a partial market is worth
+// far more than none.
 export function parseRealm(bytes, today = scanDay()) {
   const found = new Map();
   let parsed = 0;
@@ -345,8 +315,8 @@ const storeFile = (dataDir) => path.join(storeDir(dataDir), 'auction-house.json'
 const namesFile = (dataDir) => path.join(storeDir(dataDir), 'item-names.json');
 const noteFile = (dataDir) => path.join(storeDir(dataDir), 'note.json');
 
-// Why there is no store, left next to it so the MCP child, which only has the
-// data folder, gives get_prices the same reason the app had.
+// Why there is no store, left next to it so the MCP child, which only has the data folder,
+// gives get_prices the same reason the app had.
 function writeNote(dataDir, note) {
   writeFileAtomic(noteFile(dataDir), JSON.stringify({ note, at: new Date().toISOString() }));
 }
@@ -371,10 +341,9 @@ function writeFileAtomic(file, content) {
   fs.renameSync(tmp, file);
 }
 
-// Builds the store from the addon's file. Returns { store } when one was built;
-// otherwise { store: null, note }, where note names the situation for get_prices:
-// "not-installed", "off", "mismatch:<version>" (nothing parsed) or "empty"
-// (installed with nothing saved). See pricesNoteText.
+// Builds the store from the addon's file. Returns { store } when one was built; otherwise
+// { store: null, note }, where note names the situation for get_prices: "not-installed", "off",
+// "mismatch:<version>" (nothing parsed) or "empty". See pricesNoteText.
 export function ingest({ wowDir, dataDir, log = () => {}, now = Date.now() }) {
   const sources = sourceFiles(wowDir);
   let failure = sources.length ? null : { note: 'not-installed' };
@@ -391,11 +360,10 @@ export function ingest({ wowDir, dataDir, log = () => {}, now = Date.now() }) {
   return { store: null, note };
 }
 
-// One SavedVariables file: the account's holds the price database, the
-// per-character ones are usually stubs with nothing in them. A database written
-// by another Auctionator version is still parsed: the CBOR walk resyncs past
-// records it does not read, and the store carries the observed dbVersion so the
-// answer can say the versions differ. Only when nothing parses is it a failure.
+// One SavedVariables file: the account's holds the price database, per-character ones are usually
+// stubs. A database from another Auctionator version is still parsed (the CBOR walk resyncs, and
+// the store carries the observed dbVersion so answers say the versions differ); a failure is only
+// when nothing parses.
 function ingestFile(source, { wowDir, dataDir, log = () => {}, now }) {
   const read = readSource(source.file);
   if (read.dbVersion === null && !read.realms.length) return { store: null };
@@ -428,13 +396,11 @@ function ingestFile(source, { wowDir, dataDir, log = () => {}, now }) {
   const store = {
     v: 2,
     source: path.basename(source.file),
-    // Rounded once, here, so the store and the cache below disagree about
-    // nothing: this number is compared against the file's own mtime.
+    // Rounded once, here: this number is compared against the file's own mtime.
     sourceMtimeMs: Math.round(source.mtimeMs),
     importedAt: new Date(now).toISOString(),
     scannedAt: read.scannedAt ? dayDate(scanDay(read.scannedAt)) : null,
-    // Only set when it differs from PRICE_DB_VERSION: answers built from this
-    // store then carry the mismatch note (see lookup).
+    // Only set when it differs from PRICE_DB_VERSION: answers then carry the mismatch note.
     ...(mismatch ? { dbVersion: read.dbVersion } : {}),
     suffixes: readSuffixLabels(wowDir),
     realms,
@@ -450,27 +416,22 @@ function ingestFile(source, { wowDir, dataDir, log = () => {}, now }) {
 
 let cache = { store: null, note: null, checked: 0 };
 
-// The store for this question. The addon only writes its file on a reload or a
-// logout, so the folder walk and the re-read run on a timer: inside that window,
-// and as long as the file the store came from is untouched, a question costs a
-// dictionary lookup and no file reads at all. When there is no store, the answer
-// is { pricesNote } naming why (see pricesNoteText). Never throws: an unreadable
-// file means no extra data, not a failed question.
+// The store for this question. The addon only writes its file on a reload or logout, so the
+// re-read runs on a timer: inside that window, while the source file is untouched, a question costs
+// a dictionary lookup and no file reads. No store: { pricesNote } names why (see pricesNoteText).
+// Never throws: an unreadable file means no extra data, not a failed question.
 export function loadPrices({ wowDir, dataDir, log = () => {}, now = Date.now() }) {
   try {
     if (!wowDir) return null;
-    // The window holds for a missing store too: re-walking SavedVariables and
-    // rewriting the note on every question would be silly when the answer is
-    // the same for five minutes.
+    // The window holds for a missing store too: re-walking SavedVariables and rewriting the
+    // note on every question is waste when the answer is the same for five minutes.
     if ((cache.store || cache.note) && now - cache.checked < RECHECK_MS) {
       return cache.store ? withNames(cache.store, dataDir) : { pricesNote: cache.note };
     }
     cache.checked = now;
     const sources = sourceFiles(wowDir);
-    // The store names the file it came from. As long as that file is still there
-    // with the same date, the store on disk and the one in memory are both
-    // current, and the per-character SavedVariables stubs that sit next to it
-    // changing their dates costs a stat and nothing else.
+    // The store names the file it came from: while that file is still there with the same
+    // date, the store is current, and per-character stubs changing their dates cost a stat.
     const current = cache.store && sources.some((one) =>
       Math.round(one.mtimeMs) === cache.store.sourceMtimeMs && path.basename(one.file) === cache.store.source);
     if (current) return withNames(cache.store, dataDir);
@@ -491,10 +452,9 @@ export function loadPrices({ wowDir, dataDir, log = () => {}, now = Date.now() }
   }
 }
 
-// The store this app wrote, or null. A store from another version of this app is
-// treated as absent rather than guessed at: v1 kept one price per item with the
-// suffixes folded into it, and half-reading that would recreate the bug that shape
-// caused. Version 2 keeps one entry per record the addon wrote.
+// The store this app wrote, or null. A store from another app version is treated as absent, not
+// guessed at: v1 kept one price per item with the suffixes folded into it, v2 keeps one entry
+// per record the addon wrote.
 export function readStore(dataDir) {
   try {
     const store = JSON.parse(fs.readFileSync(storeFile(dataDir), 'utf8'));
@@ -504,10 +464,8 @@ export function readStore(dataDir) {
   }
 }
 
-// The store this app wrote, with the item names it learned, from disk only: this
-// never touches the game's folder. The MCP child serves the same tool from the
-// same files (see mcp.js), which is why reading them is worth its own function.
-// Without a store it returns { pricesNote } when a reason was left behind.
+// The store on disk with the item names, from this app's data folder only; the MCP child serves
+// the same tool from the same files (see mcp.js). Without a store, { pricesNote } if a reason was left behind.
 export function openStore(dataDir) {
   // The note first: its very presence says the last ingest failed, so any
   // store still on disk behind it is stale and the app would not serve it.
@@ -517,8 +475,8 @@ export function openStore(dataDir) {
   return store ? withNames(store, dataDir) : null;
 }
 
-// The model-facing sentence for each reason a store can be missing (the notes
-// ingest leaves). Lives with the notes so both sides of the tool say the same.
+// The model-facing sentence for each reason a store can be missing (the notes ingest leaves).
+// Lives with the notes so both sides of the tool say the same.
 export function pricesNoteText(note) {
   if (note === 'not-installed') {
     return 'auction house prices: Auctionator is not installed on this computer, so there is no price database to read. The player can use Auctionator in game for live prices.';
@@ -527,20 +485,20 @@ export function pricesNoteText(note) {
     return "auction house prices: Auctionator's price database is switched off, so there is nothing to read here. The player can switch it back on in Auctionator's settings, or use it in game for live prices.";
   }
   if (note === 'empty') {
-    return 'auction house prices: Auctionator is installed but has saved no prices yet: its database is only written when the player reloads the interface or logs out. Ask them to browse something with Auctionator, reload the interface, then ask again.';
+    return 'auction house prices: Auctionator is installed but has saved no prices yet: its database is only written when the player reloads the interface or logs out. Ask them to browse something with Auctionator, reload, then ask again.';
   }
   if (typeof note === 'string' && note.startsWith('mismatch')) {
     const seen = note.split(':')[1] || '?';
     return `auction house prices: Auctionator's price database is version ${seen} and this app reads version ${PRICE_DB_VERSION}: none of it parsed. The player can use Auctionator in game for live prices.`;
   }
-  return 'auction house prices: no price database on this computer. Auctionator is not installed, its price database is switched off, or it has not saved since it was installed; its database is only written when the player reloads the interface or logs out. The player can use Auctionator in game for live prices.';
+  return 'auction house prices: no price database on this computer: Auctionator is not installed, its price database is switched off, or it has not saved since it was installed; it only writes on a reload or logout. The player can use Auctionator in game for live prices.';
 }
 
 // --- item names -------------------------------------------------------------
 
-// The addon's database is keyed by item id alone: the names come from what the
-// game showed us, and every question teaches us a few more. One dictionary for
-// every realm, remembered between runs.
+// The addon's database is keyed by item id alone. Names come from three places,
+// merged here: what each question carries (learned below, one item at a time),
+// what earlier questions showed, and this player's own install (installNames).
 let names = { map: null, dirty: false, flushed: 0 };
 
 function loadNames(dataDir) {
@@ -554,17 +512,8 @@ function loadNames(dataDir) {
   return names.map;
 }
 
-// --- the item names from the player's own install -----------------------------
-
-// The addon's database is numbers, and what the app learns from the player's own
-// questions arrives one item at a time: without a table behind it, an install on
-// its first day can give a price for 7,510 items and name none of them, which
-// reads as an empty auction house (that is exactly what happened, see the note in
-// lookup). The table is this player's own game: item-names.js reads the item table
-// out of their install and leaves it in this app's data folder, and that file is
-// what is read back here - never the game's folder itself, which is what keeps an
-// answer fast and the install untouched. A name the game showed this player still
-// wins over it, every time.
+// The install's own names, read by item-names.js and cached in this app's data folder; this
+// never touches the game's folder itself. A name the game showed this player still wins over it.
 const installNames = (dataDir) => readItemIndex(dataDir)?.names ?? {};
 
 const withNames = (store, dataDir) => ({ ...store, names: loadNames(dataDir), catalog: installNames(dataDir) });
@@ -573,17 +522,14 @@ export function nameCount(dataDir) {
   return Object.keys(loadNames(dataDir)).length;
 }
 
-// The {itemId: name} pairs in one question's data: the bags, the bank, the gear,
-// the links in the question, the auction house window, a quest's rewards. Pure,
-// so the tool can use the names this very question carries as well as the ones
-// remembered from earlier ones (see context-tools.js).
+// The {itemId: name} pairs in one question's data: bags, bank, gear, linked items, an open
+// auction house window, quest rewards. Pure, so the tool can use the names this very question
+// carries as well as remembered ones (see context-tools.js).
 export function contextNames(context) {
   return walk(context, 0);
 }
 
-// Any object in the question's data that pairs an item id with a name counts:
-// the bags, the bank, the gear, the links in the question, the auction house
-// window, a quest's rewards.
+// Any object in the question's data that pairs an item id with a clean name counts.
 export function rememberNames(context, { dataDir, now = Date.now() } = {}) {
   try {
     const map = loadNames(dataDir);
@@ -614,9 +560,8 @@ function walk(value, depth, into = new Map()) {
     for (const one of value) walk(one, depth + 1, into);
     return into;
   }
-  // Only an item id counts. `id` on its own is a quest, spell or achievement id
-  // in the quest and recipe data the same question carries, and mapping that to
-  // an item name would teach the app a wrong pairing.
+  // Only an item id counts: a bare `id` in the same question is a quest, spell or
+  // achievement id, and mapping that to an item name would teach a wrong pairing.
   const id = Number(value.itemId ?? value.itemID);
   const name = typeof value.name === 'string' ? cleanName(value.name) : null;
   if (Number.isInteger(id) && id > 0 && name && !into.has(id)) into.set(id, name);
@@ -643,21 +588,14 @@ export function pickRealm(store, wanted) {
 }
 // --- answering get_prices -----------------------------------------------------
 
-// An answer is a table for a model to read, not a price for this file to choose. There
-// is deliberately no headline price, average, trend or "cheapest recent variant" here
-// any more: the addon records gear once per random stat suffix, and every rule for
-// squeezing one number out of twenty records produced the same wrong answer - an item
-// named after one suffix and priced from its family's aggregate, with the six cheapest
-// suffixes printed as if they were the market. That is how a 2g pauldron was quoted at
-// 1g 0s 40c while the file held the 2g. So an answer is every entry the addon holds for
-// the items that matched, each with its own quantity and its own age, cheapest first,
-// and the model does the reading.
+// An answer is a table for a model to read, not a price for this file to choose: no headline
+// price, average, trend or "cheapest recent variant" — the file header says why. Every entry the
+// addon holds for the matched items, cheapest first.
 const MAX_ITEMS = 20;
 const DEFAULT_ITEMS = 10;
-// A broad word is big: "ring" matches 124 items, and twenty of the widest gear items
-// (a cloak has forty entries) would be tens of kilobytes of context in one answer. So
-// this cap drops whole items and never part of one: what the model is quoting is always
-// a complete item, and `matched` against `returned` says how much was left out.
+// A broad word is big, and wide gear items carry dozens of entries each, so this cap drops whole
+// items and never part of one: what the model quotes is always a complete item, and `matched`
+// against `returned` says how much was left out.
 const MAX_ENTRIES = 250;
 
 const cleanLimit = (value) => {
@@ -669,14 +607,10 @@ const seenText = (ageDays) => (ageDays === null || ageDays === undefined
   ? 'unknown when'
   : ageDays <= 0 ? 'today' : `${ageDays} day${ageDays === 1 ? '' : 's'} ago`);
 
-// The name this item gets in the answer, which is never a name carrying a stat suffix:
-// the entries below give every suffix its own line, and a suffixed name beside a price
-// from a different record is the mistake this whole shape exists to stop. Names arrive
-// from the player's screen, and what was on the screen was very often "Gryphon Mail
-// Pauldrons of the Tiger", so a trailing suffix label is split off here. It is left
-// alone when this player's own game calls this very id by that longer string: "Scroll
-// of Strength" is an item, not an item plus a suffix, and 47 of this install's names
-// read like that.
+// The name this item gets in the answer, never one carrying a stat suffix (see the file header).
+// Names often arrive as they were on screen — "Gryphon Mail Pauldrons of the Tiger" — so a trailing
+// suffix label is split off, unless this player's own game calls this very id by the longer string
+// ("Scroll of Strength" is an item, not an item plus a suffix).
 function itemName(raw, own, tails) {
   const name = typeof raw === 'string' ? raw.trim() : '';
   if (!name || name === own) return name;
@@ -687,9 +621,8 @@ function itemName(raw, own, tails) {
   return name;
 }
 
-// One item's rows. `suffix: null` is the addon's own summary for the item across all
-// its suffixes (its cheapest buyout and how many listings it counted); a named suffix
-// is one specific item. Two numbers in the addon's label list can share a label, so a
+// One item's rows. `suffix: null` is the addon's own summary for the item across all its
+// suffixes; a named suffix is one specific item. Two label-list numbers can share a label, so a
 // repeated label carries its number to keep two prices apart.
 function itemRow(id, item, name, labels, vendors) {
   const entries = Array.isArray(item.entries) ? item.entries : [];
@@ -715,9 +648,9 @@ function itemRow(id, item, name, labels, vendors) {
   return out;
 }
 
-// The tool's whole job in one function: take the store and the arguments, answer with
-// everything there is for the items that matched, and say what it could not do rather
-// than staying silent, because the model has to answer the player either way.
+// The tool's whole job in one function: answer with everything there is for the items that
+// matched, and say what it could not do rather than stay silent — the model must answer the
+// player either way.
 export function lookup(store, params = {}, options = {}) {
   const key = pickRealm(store, params.realm);
   const out = {
@@ -741,22 +674,16 @@ export function lookup(store, params = {}, options = {}) {
     return out;
   }
   const labels = Array.isArray(store.suffixes) ? store.suffixes : [];
-  // Three places a name can come from, best first: what this question carries with it
-  // (its bags, its shift-clicked links, an open auction house window: the item is on
-  // the screen this second), what this player has shown the app before, and this
-  // player's own game files. The last one is what lets a first-day install answer
-  // "what is Dreamfoil going for" instead of reporting an item it cannot name as an
-  // item nobody is buying, and it is the server's own name because it came out of this
-  // install. Every one of them is still a name for the item, never for one of its
-  // suffixes: see itemName.
+  // Three places a name can come from, best first: what this question carries (the item is on the
+  // screen this second), what this player has shown before, and this player's own game files (what
+  // lets a first-day install name items). Each names the item, never a suffix: see itemName.
   const fresh = params.known && typeof params.known === 'object' ? params.known : {};
   const learned = store.names || {};
   const book = options.catalog && typeof options.catalog === 'object'
     ? options.catalog
     : store.catalog && typeof store.catalog === 'object' ? store.catalog : {};
-  // A name is looked up hundreds of times in one answer - once to match, again to sort,
-  // again to print - and each one ends in a scan of the suffix labels, so the labels are
-  // prepared once per call and a name is worked out once per item and kept.
+  // A name is looked up hundreds of times per answer (match, sort, print), each ending in a
+  // scan of the suffix labels: prepare the labels once and memoize the name per item.
   const tails = labels.filter(Boolean).map((label) => ({ label, want: ` ${label}`.toLowerCase() }));
   const nameMemo = new Map();
   const nameOf = (id) => {
@@ -775,11 +702,9 @@ export function lookup(store, params = {}, options = {}) {
     .map((one) => Number(one)).filter((one) => Number.isSafeInteger(one) && one > 0);
   const q = normalizeText(String(params.query ?? '')).trim();
 
-  // Which items this answer is about: the ids the model passed, in that order, or
-  // everything whose name contains what it typed. One more way in, tried only when no
-  // name matched at all, for the commonest shape of question there is - the player
-  // repeating the whole tooltip, suffix included: the words they typed containing the
-  // item's name, as in "gryphon mail pauldrons of the tiger".
+  // Which items this answer is about: the ids passed, in order, or everything whose name
+  // contains what was typed. Tried only when no name matched at all: the words typed
+  // containing the item's name, for the player repeating a whole tooltip, suffix included.
   let matched = [];
   if (ids.length) {
     const misses = [];
@@ -787,8 +712,7 @@ export function lookup(store, params = {}, options = {}) {
       if (items[id]) matched.push({ id, rank: 0 });
       else misses.push(id);
     }
-    // Named ids: the ones this database has no record for are said out loud, so the
-    // model can tell the player that instead of offering a near miss.
+    // Named ids: ones this database has no record for are said out loud, not replaced by a near miss.
     if (misses.length) out.notInDatabase = misses.map((id) => (nameOf(id) ? `${id} (${nameOf(id)})` : String(id)));
   } else if (q) {
     for (const id of Object.keys(items)) {
@@ -798,9 +722,8 @@ export function lookup(store, params = {}, options = {}) {
       if (flat.includes(q)) matched.push({ id: Number(id), rank: 0 });
       else if (q.includes(flat)) matched.push({ id: Number(id), rank: 1 });
     }
-    // The name the player typed is the one they mean: a name that contains their words
-    // outranks their words containing the name, and inside each of those the shorter
-    // name wins, so "Gryphon Mail Pauldrons" comes before "Gryphon Mail Pauldrons of…".
+    // The name the player typed is the one they mean: a name containing their words outranks
+    // their words containing the name; within each, the shorter name wins.
     matched.sort((a, b) => a.rank - b.rank
       || normalizeText(nameOf(a.id)).length - normalizeText(nameOf(b.id)).length
       || nameOf(a.id).localeCompare(nameOf(b.id)));
@@ -809,42 +732,34 @@ export function lookup(store, params = {}, options = {}) {
     return out;
   }
 
-  // "The market has nothing" and "this app cannot read the name" are different
-  // sentences, and mixing them up is how a priced herb gets reported as unpriced. The
-  // first is a fact about the server; the second is a fact about us, and the player can
-  // fix it in five seconds by shift-clicking the item.
+  // "The market has nothing" and "this app cannot read the name" are different sentences and
+  // must stay different: the first is a fact about the server, the second a fact about us.
   out.matched = matched.length;
   if (!matched.length) {
-    // How many of the priced items a name could have found at all: the line between
-    // "nothing is called that" and "nothing could have been found".
+    // The line between "nothing is called that" and "nothing could have been found":
+    // how many priced items a name could have found at all.
     const named = Object.keys(items).reduce((n, id) => (nameOf(Number(id)) ? n + 1 : n), 0);
     const asked = String(params.query || '').slice(0, 60);
     out.note = params.query && !ids.length
       ? named
-        ? `Nothing priced in "${key}" is called anything like "${asked}". ${realm.count.toLocaleString('en-US')} items are priced there and ${named.toLocaleString('en-US')} of them by name; the rest are items this install could not name, so the item the player means may be one of those: that is not proof of an empty market. Try a shorter word, ask the player to shift-click it, or pass itemIds.`
-        : `No match for "${asked}", and this app cannot name any of the ${realm.count} priced items in "${key}": it could not read the item names out of this player's own game files and it has not been shown anything yet. That is a fault here, not an empty market. Ask the player to shift-click the item, or pass itemIds if the question already names one.`
+        ? `Nothing priced in "${key}" is called anything like "${asked}". ${realm.count.toLocaleString('en-US')} items are priced there, ${named.toLocaleString('en-US')} of them by name; the item the player means may be an unnamed one, so this is not proof of an empty market. Try a shorter word, ask them to shift-click the item, or pass itemIds.`
+        : `No match for "${asked}", and this app cannot name any of the ${realm.count} priced items in "${key}": it could not read the names from this player's own game files and has been shown nothing yet — a fault here, not an empty market. Ask them to shift-click the item, or pass itemIds.`
       : `Nothing in "${key}" matches those item ids: this database has no record for them (${realm.count.toLocaleString('en-US')} items priced, ${named.toLocaleString('en-US')} of them known by name).`;
-    // A player who only said the suffix ("what does of the Tiger go for") asked
-    // something this tool cannot answer, because an auction suffix is a stat line and
-    // not an item: on this realm 921 items have a priced "of the Tiger" version, and
-    // showing ten of them at random is worse than saying what is missing. So it says
-    // that, with the number, and how to ask again.
+    // An auction suffix is a stat line, not an item: naming only a suffix is unanswerable, so it
+    // says so with the count and how to ask again, rather than show ten random matches.
     if (q && !ids.length) {
       const suffixed = Object.keys(items).filter((id) => (items[id].entries ?? []).some((one) => one.suffix !== null
         && normalizeText(labels[one.suffix - 1] || '').trim().includes(q))).length;
       if (suffixed) {
-        out.note = `${out.note} ${suffixed.toLocaleString('en-US')} priced ${suffixed === 1 ? 'item has' : 'items have'} a suffix matching "${asked}", and a suffix is not an item: name the item too ("Gryphon Mail Pauldrons of the Tiger") and the answer will have that suffix's price among its entries.`;
+        out.note = `${out.note} ${suffixed.toLocaleString('en-US')} priced ${suffixed === 1 ? 'item has' : 'items have'} a suffix matching "${asked}", and a suffix is not an item: name the item too (e.g. "Gryphon Mail Pauldrons of the Tiger") to get that suffix's price among its entries.`;
       }
     }
     return out;
   }
 
-  // Items are taken whole, in the order the match above put them: the name match, then
-  // the shorter name, then the name itself, so searching "pauldrons" gives the same
-  // twenty items every time rather than a set that shuffles with the market. When a cap
-  // bites it drops the last whole items, so the cheapest and the dearest entry of any
-  // item the model is quoting are both always there - which is the failure that made a
-  // 4g suffix look like a 1g one.
+  // Items are taken whole, in match order, so a search gives the same items every time rather than
+  // a set that shuffles with the market; a cap drops the last whole items, so the cheapest and
+  // dearest entry of any quoted item are both always there.
   const shown = [];
   let entries = 0;
   for (const one of matched) {

@@ -513,7 +513,7 @@ test('a name it cannot match says what it could name, not "the market is empty"'
   // or an item nothing has named: the note says which of the two by counting what
   // could have matched.
   const note = lookup(store, { query: 'ZZZZnothing' }).note;
-  assert.match(note, /2 items are priced there and 2 of them by name/);
+  assert.match(note, /2 items are priced there, 2 of them by name/);
   assert.match(note, /not proof of an empty market/);
   assert.match(note, /Try a shorter word/);
 
@@ -523,7 +523,7 @@ test('a name it cannot match says what it could name, not "the market is empty"'
   const lost = lookup(blind, { query: 'Dreamfoil' });
   assert.equal(lost.prices.length, 0);
   assert.match(lost.note, /cannot name any of the 2 priced items/);
-  assert.match(lost.note, /could not read the item names out of this player's own game files/);
+  assert.match(lost.note, /could not read the names from this player's own game files/);
   assert.match(lost.note, /fault here, not an empty market/);
 });
 
@@ -545,7 +545,7 @@ test('the tool serves it, and says so when there is nothing', async () => {
   assert.match(index, /get_prices serves "PvP Horde" \(2 items\)/);
   const answer = await withStore.call('get_prices', { query: 'Gauntlets' });
   const [header, json] = answer.split('\n');
-  assert.match(header, /Auctionator's own database, last auction house scan 2026-12-22/);
+  assert.match(header, /Auctionator, last scan 2026-12-22/);
   assert.equal(JSON.parse(json).prices[0].name, 'Silver Hand Gauntlets');
   assert.equal(withStore.priceDataDir(), dataDir, 'the MCP child gets the folder, not the megabytes');
 

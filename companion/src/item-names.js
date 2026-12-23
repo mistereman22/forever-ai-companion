@@ -1,26 +1,19 @@
 // The item names this app answers with, read out of the player's own game install.
 //
-// Why it works this way: a private server's item space is its own, so a name table copied from
-// somewhere else is wrong for a good part of it - the one this app used to ship named 30,205 of its
-// 43,168 ids with numbers that do not exist on this server at all, while missing 6,455 names the
-// install does have. The install is the only authority there is, and it is already on the player's
-// disk: `ItemSparse.db2` in their archives is the table the game's own tooltips read, and the client's
-// hotfix cache holds every row the server has said about it since the build was patched.
-//
-// So this reads both, in that order, and says what it managed:
+// A private server's item space is its own, so a name table copied from somewhere else is wrong
+// for a good part of it; the install is the only authority. `ItemSparse.db2` in the player's
+// archives is the table the game's tooltips read, and the client's hotfix cache holds every row
+// the server has said about it since the build. This reads both, in that order:
 //
 //   base table  the install's archives, opened with the keys the install itself holds (see casc.js
 //               and hotfix.js: a key is used only once it has proven itself on a frame)
 //   hotfix      the rows the server pushed, whole-row replacement, tombstones respected
 //
-// What it never does is guess. Every name it returns satisfies a byte model that holds for every row
-// of the real table, the table is only trusted when its own header says it is the item table, and a
-// read that came out short is reported as short rather than passed on as "this server has no names".
-// The last part matters: an empty name list and a market with nothing in it look the same to a model
-// unless the difference is said out loud.
-//
-// The result is cached as JSON in this app's own data folder, so the several seconds it takes to
-// walk the install happen once per patch or hotfix push and never on the way to an answer.
+// What it never does is guess: every name returned satisfies the byte model below; the table is
+// trusted only when its own header says it is the item table; and a short read is reported as
+// short, never passed on as "this server has no names" — an empty name list and an empty market
+// look the same to a model unless the difference is said out loud. The multi-second walk is
+// cached as JSON in this app's data folder: once per patch or push, never on the way to an answer.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -28,39 +21,35 @@ import { cacheStamp, gameDataDir, openInstall } from './casc.js';
 import { cacheFile, candidateKeys, merge, readCache } from './hotfix.js';
 import { readTable, rowBytes } from './wdc5.js';
 
-// ItemSparse: the table a tooltip's name line comes from. Both numbers are this fork's own and both
-// were verified three ways on a real install - the file behind the id decodes to a WDC5 table whose
-// header carries this tableHash, every one of its rows satisfies the byte model below, and the same
-// tableHash is what the client's hotfix cache files its item pushes under. A name is only ever
-// returned from a table that matches, so a wrong id here means no names, not wrong names. The id is
-// the fallback: the install's own manifest name hashes are tried first (see readItemTable).
+// ItemSparse: the table a tooltip's name line comes from. Both numbers are this fork's own,
+// verified on a real install (the file decodes to a WDC5 table with this tableHash, its rows
+// satisfy the byte model below, and the hotfix cache files item pushes under the same hash). A
+// name is only returned from a matching table, so a wrong id here means no names, not wrong
+// names. The id is the fallback: the install's manifest name hashes are tried first.
 export const ITEM_SPARSE = { fileDataId: 1572924, tableHash: 0x919BE54E };
 
 const INDEX_VERSION = 1;
-// A table with fewer named rows than this was not read as a whole: the real one has ~19,400 rows and
-// ~26,300 with the hotfix overlay, so this catches "half a manifest", "wrong file" and "the archive
-// folder was on a drive that had gone to sleep" without rejecting a legitimately partial read.
+// A table with fewer named rows than this was not read as a whole: well below a full read, above
+// any partial one. Catches "half a manifest", "wrong file" and "the archive folder was on a
+// sleeping drive" without rejecting a legitimately partial read.
 const MIN_ROWS = 5_000;
-// How many of the rows that were read have to satisfy the byte model. On the real table this is 100%;
-// the slack is for the odd row a fork adds between now and the next time this is measured.
+// How many of the rows read must satisfy the byte model. On the real table this is 100%; the
+// slack is for the odd row a fork adds between measurements.
 const MIN_NAMED_RATE = 0.99;
 // A row's tail: after the name's terminating NUL the real rows carry 302 bytes, plus up to 3 of
-// alignment padding. Measured over 19,395 base rows and 9,783 hotfix payloads, where no row fell
-// outside it. A row that does not fit is not a name this app will invent.
+// alignment padding; no real row falls outside it. A row that does not fit is not named.
 const TAIL_MIN = 302;
 const TAIL_MAX = 305;
 
-// Where the index lives: next to the price store this app already writes, under its own name - the
-// one called item-names.json is the different thing the app learns from the player's questions.
+// Where the index lives: next to the price store, under its own name - the file called
+// item-names.json is the different thing the app learns from the player's questions.
 export const indexFile = (dataDir) => path.join(dataDir, 'prices', 'install-item-names.json');
 
 // --- what counts as an item name -------------------------------------------------------------
 
-// Names reach the model through the tool, so they come out of the tool as plain single-line text
-// of a sane length and nothing else - whether the game sent them, the player showed them, or this
-// module read them out of the install. The last of those is the reason the rule lives here: the
-// bytes of a table row have to pass the same test as a shift-clicked link before they are allowed
-// next to a price.
+// Names reach the model through the tool, so they come out as plain single-line text of a sane
+// length — whether the game sent them, the player showed them, or this module read a table row:
+// a row's bytes pass the same test as a shift-clicked link before they may sit next to a price.
 export const cleanName = (name) => {
   const one = String(name).replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim();
   if (one.length < 2 || one.length > 80 || /^\d+$/.test(one)) return null;
@@ -69,19 +58,15 @@ export const cleanName = (name) => {
 
 // --- one row's name ---------------------------------------------------------------------------
 
-// The name in one ItemSparse row, or null when the bytes are not the shape the real rows always are.
-//
-// The rows of this table are sparse, so a row is its own run of bytes, and every one of them is the
-// same shape:
+// The name in one ItemSparse row, or null when the bytes are not the shape the real rows always
+// are. The table is sparse, so every row is its own run of bytes with this shape:
 //
 //   [description, a C string][3 zero bytes][name, a C string][302 bytes of the rest of the columns]
 //   [0-3 bytes of padding]
 //
-// Which is a lot to rely on, and it is not relied on blindly: the description's terminator, the
-// three zeros that follow it, and a tail of the length the real rows have all have to be there, and
-// the name still has to pass the same rule a name the game sent would pass (see cleanName). Getting
-// this wrong on one row would print the wrong item next to a real price, which is worse than
-// printing nothing, so a row that does not fit the shape is counted and left unnamed.
+// Every part of it must be there — the terminator, the three zeros, a tail of the right length —
+// and the name must pass cleanName. Getting this wrong on one row prints the wrong item next to a
+// real price, worse than printing nothing, so a row that does not fit is counted and left unnamed.
 export function itemRowName(bytes) {
   if (!bytes || bytes.length < TAIL_MIN) return null;
   const desc = bytes.indexOf(0);
@@ -98,9 +83,9 @@ export function itemRowName(bytes) {
 
 // --- the install, read ------------------------------------------------------------------------
 
-// The hotfix cache's file, read twice when the first read came out half-written: the client is
-// running while this happens and rewrites the file when it logs in or a push lands. `EBUSY` and a
-// half read are both normal here and are reported, never mistaken for an empty cache.
+// The hotfix cache's file, read twice when the first read came out half-written: the client runs
+// while this happens and rewrites on login or push. `EBUSY` and a half read are normal here and
+// are reported, never mistaken for an empty cache.
 function readHotfixCache(file) {
   let first;
   try {
@@ -121,27 +106,24 @@ function readHotfixCache(file) {
   };
 }
 
-// The names a WowForever install hashes ItemSparse under. The manifest hashes the upper-cased
-// backslashed path (see hash64.js), so case and slash written here do not matter; both spellings
-// are tried because the second costs nothing and guessing wrong on it only means falling back
-// to the pinned id.
+// The names a WowForever install hashes ItemSparse under (the manifest hashes the upper-cased
+// backslashed path, see hash64.js, so case and slash here do not matter). Both spellings are tried;
+// guessing wrong only means falling back to the pinned id.
 const ITEM_SPARSE_NAMES = ['dbfilesclient/itemsparse.db2', 'dbfilesclient/item-sparse.db2'];
 
-// The item table, looked for where the install itself says it is: the FileDataIDs its manifest's
-// name hashes give, in manifest order, then the pinned id. The tableHash gate is unchanged and
-// still the only thing that names a table the item table, so a discovery that finds the wrong
-// record - or nothing, on an install whose blocks carry no name hashes - can cost extra candidate
-// reads but never a wrong table. Returns `{ file, table, fileDataId, fileDataIdSource, notes }`
-// or `{ error }` naming every candidate it tried, discovered and pinned alike.
+// The item table, looked for where the install says it is: the FileDataIDs its manifest's name
+// hashes give, in manifest order, then the pinned id. The tableHash gate is the only thing that
+// names a table the item table, so a wrong discovery — or none — costs extra candidate reads but
+// never a wrong table. Returns `{ file, table, fileDataId, fileDataIdSource, notes }` or
+// `{ error }` naming every candidate tried.
 export function readItemTable(install) {
   const discovered = [];
   for (const name of ITEM_SPARSE_NAMES) {
     for (const id of install.discover(name)) if (!discovered.includes(id)) discovered.push(id);
   }
   const candidates = [...new Set([...discovered, ITEM_SPARSE.fileDataId])];
-  // Whether the pin is still in the manifest at all, asked of the manifest rather than waited for
-  // the loop to find out: a successful discovery never tries the pin, and "the patch renumbered
-  // the table" is worth saying even when the discovery worked.
+  // Whether the pin is still in the manifest at all: a successful discovery never tries the
+  // pin, and "the patch renumbered the table" is worth saying even when discovery worked.
   const pinAbsent = discovered.length > 0 && !install.entries(ITEM_SPARSE.fileDataId).length;
   const reasons = [];
   const mismatched = [];
@@ -238,10 +220,9 @@ export function installItemNames({ wowDir, locale = 'enUS' } = {}) {
   report.holes = file.holes.length;
   report.keyNames = file.keyNames.length;
   report.keysMissing = file.missing.length;
-  // Frames nobody opened are a gap in the table, not a failure: the rows in them stay missing and
-  // the hotfix overlay is what usually covers them. They are still said out loud, because "names for
-  // 4,388 items" and "names for the whole table" are different answers - and because a closed frame
-  // that the overlay does not cover is one item the model will have to describe by number.
+  // Frames nobody opened are a gap, not a failure: their rows stay missing and the hotfix overlay
+  // usually covers them. Still said out loud: "names for some of the table" and "names for the
+  // whole table" are different answers, and an uncovered closed frame is an item named by number only.
   if (file.missing.length) {
     report.notes.push(`${file.missing.length} of ${file.keyNames.length} key names had no candidate on this computer, so ${file.holes.length} of ${file.frames} frames stayed closed`);
   }
@@ -274,17 +255,16 @@ export function installItemNames({ wowDir, locale = 'enUS' } = {}) {
     names.set(id, hit.name);
     report.hotfixNames++;
   }
-  // An id the server deleted is deleted from the answer too, unless a later push put it back -
-  // which is what a rename looks like in this cache, so `live` wins over `removed`.
+  // An id the server deleted is deleted from the answer too, unless a later push put it back —
+  // a rename looks like that in this cache, so `live` wins over `removed`.
   let withdrawn = 0;
   for (const id of merged.removed) {
     if (merged.live.has(id)) continue;
     if (names.delete(id)) withdrawn++;
   }
   report.names = names.size;
-  // Names the server took back: an item that was in the build's own table and is not on the server
-  // any more. Worth counting, because it is the difference between "this app could not read a name"
-  // and "this item does not exist here", which is a question players ask.
+  // Worth counting: the difference between "this app could not read a name" and "this item does
+  // not exist here", which is a question players ask.
   report.withdrawn = withdrawn;
 
   // The gate: a read that came out short is not passed on as the truth about this server.
@@ -314,10 +294,8 @@ export function describe(report) {
 // --- the cached index -------------------------------------------------------------------------
 
 // The cached index, or null. Written by this module, read by the price tool: the tool never walks
-// the game's folder itself, which is what keeps an answer fast and the install untouched.
-//
-// Remembered between calls until the file underneath it changes, because the price tool asks for
-// this on the way to every answer and eight hundred kilobytes of JSON parsed per question is a poor
+// the game's folder itself. Remembered between calls until the file underneath it changes — the
+// price tool asks on the way to every answer, and ~800 KB of JSON parsed per question is a poor
 // way to spend the time the player is waiting.
 let cache = { file: '', stamp: '', json: null };
 export function readItemIndex(dataDir) {
@@ -342,10 +320,9 @@ export function readItemIndex(dataDir) {
   return json;
 }
 
-// What would make the cached index out of date: the install's own files. Two stamps, both cheap -
-// the newest build configuration under `Data/config` (a patch writes one) and the client's hotfix
-// cache (every push and every login rewrites it). Between those two there is no way for the answer
-// to change that this does not notice.
+// What would make the cached index out of date: two cheap stamps — the newest build configuration
+// under `Data/config` (a patch writes one) and the hotfix cache (every push and login rewrites
+// it). Between those two there is no way for the answer to change unnoticed.
 function installStamp(wowDir) {
   const dataDir = gameDataDir(wowDir);
   const hot = cacheFile(wowDir);
@@ -356,14 +333,14 @@ function installStamp(wowDir) {
       hotStamp = `${Math.round(s.mtimeMs)}-${s.size}`;
     } catch { /* absent is the honest answer */ }
   }
-  // The path is part of the key: two installs on two drives can have files of the same size and age,
-  // and an index built for one is not an index for the other.
+  // The path is part of the key: two installs on two drives can have files of the same size and
+  // age, and an index built for one is not an index for the other.
   return { dataDir, key: `${dataDir ?? 'none'}|${cacheStamp(dataDir)}|${hotStamp}`, hotfixLocale: hot?.locale ?? null };
 }
 
-// The names to answer with, from the cache when it still matches the install and from the install
-// when it does not. Only a full, verified read is ever written to the cache, and a failed read keeps
-// the cache: an install on a drive that is asleep is not a reason to forget every name.
+// The names to answer with: from the cache when it still matches the install, from the install
+// when it does not. Only a full, verified read is ever written, and a failed read keeps the
+// existing cache.
 export function itemNameIndex({ wowDir, dataDir, log = () => {}, force = false, now = Date.now() } = {}) {
   const stamp = installStamp(wowDir);
   const cached = readItemIndex(dataDir);
@@ -408,18 +385,15 @@ export function itemNameIndex({ wowDir, dataDir, log = () => {}, force = false, 
 
 // The index, kept current while nothing is waiting on it.
 //
-// A read walks this player's install: a second and a half and a hundred-odd megabytes, which is not a
-// thing to do on the way to an answer. So the question path only ever reads the file this leaves
-// behind (`readItemIndex`), and the walk happens here, on the app's own time. An install that has not
-// changed costs two folder stats (see `installStamp`), which is why the tick can be regular; the first
-// wait is so a fresh install has names before the player asks anything, and ten minutes is how long a
-// patch or a login can go unnoticed.
+// A read is a slow, hundred-megabyte-scale walk of the install, so the question path only reads
+// the file this leaves behind (`readItemIndex`); an unchanged install costs two folder stats
+// (`installStamp`). The first wait gives a fresh install names before anyone asks; ten minutes is
+// how long a patch or login can go unnoticed.
 export function startIndexRefresh({
   wowDir, dataDir, log = () => {}, isBusy = () => false,
   firstMs = 4_000, everyMs = 10 * 60 * 1000,
 } = {}) {
-  // Saying the same thing every tick is noise, not information: an install that is not there stays
-  // not there, and the first saying is the one worth reading.
+  // Repeating the same message every tick is noise: the first saying is the one worth reading.
   let said = '';
   const say = (message) => {
     if (message === said) return;
@@ -431,17 +405,15 @@ export function startIndexRefresh({
     try {
       return itemNameIndex({ wowDir, dataDir, log: say });
     } catch (e) {
-      // A read that throws is a read that did not happen: nothing is written, the index that is
-      // already there stays where it is, and the price tool keeps naming items from what the game
-      // sends. The next tick tries again.
+      // A read that throws is a read that did not happen: nothing is written, the existing index
+      // stays, and the next tick tries again.
       say(`item names: ${e.message}`);
       return null;
     }
   };
   const first = setTimeout(refresh, firstMs);
   const timer = setInterval(refresh, everyMs);
-  // Neither holds the process open: this is housekeeping, and an app with nothing else to do is
-  // allowed to stop.
+  // Housekeeping: neither holds the process open.
   first.unref?.();
   timer.unref?.();
   return { refresh, stop: () => { clearTimeout(first); clearInterval(timer); } };

@@ -1,28 +1,25 @@
-// A structural reader for WDC5 table files (the `.db2` the game stores its databases in), and
-// nothing else: it answers "which rows does this table have and where are their bytes", which is
-// all the item name index needs.
+// A structural reader for WDC5 table files (the `.db2` the game stores its databases in): it
+// answers "which rows does this table have and where are their bytes", nothing else.
 //
-// It is a port of the layout in wowdev/DBCD's WDC5Reader with two differences, both of them this
-// fork's own and both found by measuring an install rather than by reading documentation:
+// A port of the layout in wowdev/DBCD's WDC5Reader with two differences, both this fork's own,
+// both found by measuring an install rather than reading documentation:
 //
 //   * the header carries a 128-byte schema name ("WOWSTATIC_1_60_1_71619") between the magic and
-//     the counts, so every field after it sits 128 bytes further along than the standard layout says;
-//   * a section the client was never given a key for arrives zero-filled. Its ids are in a locked
+//     the counts, so every field after it sits 128 bytes further along than the standard layout;
+//   * a section the client was never given a key for arrives zero-filled: its ids are in a locked
 //     id list and its rows cannot be recovered locally, so they are counted and left alone.
 //
-// Nothing here needs the schema definitions that change every build, because a sparse table's rows
-// are variable-length byte ranges and the row positions come out of the file's own structure: the
-// header, the field and column metas, the pallet and common data, the locked id lists, then one
-// record region per section with its trailing tables in file order. Which is also why the parse
-// checks itself: a section's records must end exactly on its own `offsetRecordsEndOffset`, so a
-// misread header fails loudly instead of producing plausible garbage.
+// No schema definitions are needed: positions come out of the file's own structure (header, field
+// and column metas, pallet and common data, locked id lists, one record region per section with
+// its trailing tables in file order). So the parse checks itself: a section's records must end
+// exactly on its own `offsetRecordsEndOffset` — a misread header fails loudly, not as garbage.
 
 export const FLAG_SPARSE = 0x1;
 export const FLAG_SECONDARY_KEY = 0x2;
 export const FLAG_INDEX = 0x4;
 
-// A byte reader with the widths the header uses. Everything in a table file is little-endian, and a
-// read that would pass the end of the buffer is an error rather than a short answer.
+// A byte reader with the widths the header uses. Everything in a table file is little-endian, and
+// a read past the end of the buffer is an error, not a short answer.
 class Cursor {
   constructor(buf, pos = 0) { this.buf = buf; this.pos = pos; }
   need(n) {
@@ -45,8 +42,8 @@ const isZeroBytes = (b) => b.every((one) => one === 0);
 const isZeroInts = (v) => v.every((one) => one === 0);
 
 // Reads a table's structure and the position of every row. Throws when the buffer is not a sparse
-// WDC5 table: this app's only use for a table is its item names, and a table it cannot read has to
-// be a loud failure, because quietly reporting no rows would read as a server with no items on it.
+// WDC5 table: the only use here is item names, and a quiet "no rows" would read as a server with
+// no items on it.
 export function readTable(buffer, { label = 'table' } = {}) {
   if (buffer.length < 204) throw new Error(`${label}: ${buffer.length} bytes is shorter than a WDC5 header`);
   if (buffer.toString('latin1', 0, 4) !== 'WDC5') {
@@ -77,9 +74,8 @@ export function readTable(buffer, { label = 'table' } = {}) {
   const commonDataSize = c.i32();
   const palletDataSize = c.i32();
   const sectionsCount = c.i32();
-  // The header's own count covers the 24-byte column metas and not the 4-byte field metas that come
-  // first, which is worth getting right: it is the one number in the header that says how many
-  // columns this build's table has, and everything after it is stepped over by that count.
+  // The header's count covers the 24-byte column metas, not the 4-byte field metas first — the one
+  // header number saying how many columns this build has, and everything after steps by it.
   if (columnMetaDataSize !== t.fieldCount * 24) {
     throw new Error(`${label}: column metadata says ${columnMetaDataSize} bytes for ${t.fieldCount} columns, which is not ${t.fieldCount * 24}`);
   }
@@ -119,9 +115,8 @@ export function readTable(buffer, { label = 'table' } = {}) {
     });
   }
 
-  // The columns' side tables, skipped by their own declared sizes: this app reads rows, not fields,
-  // so decoding the pallets and common values would be work for nothing. They still have to be
-  // stepped over exactly, or every section after them is read from the wrong byte.
+  // The columns' side tables, skipped by their own declared sizes (rows are read here, not
+  // fields); skipped exactly, or every section after them reads from the wrong byte.
   for (const cm of t.columnMeta) {
     if (cm.compressionType === 3 || cm.compressionType === 4) c.need(cm.additionalDataSize);
   }
@@ -146,19 +141,18 @@ export function readTable(buffer, { label = 'table' } = {}) {
   }
   t.secondaryKey = (t.flags & FLAG_SECONDARY_KEY) !== 0;
   readSections(t);
-  // The arithmetic has to close: every row the header counts is either a row this reader returned or
-  // a row in a section whose key the client never got. Anything else means the header and the
-  // sections disagree, and a table where they disagree is not a table this app can name anything from.
+  // The arithmetic has to close, or the header and the sections disagree and nothing can be
+  // named from this table:
+  //   rows read + rows locked behind a key the client never got == declared recordCount.
   if (t.rows.length + t.lockedRecords !== t.recordCount) {
     throw new Error(`${label}: ${t.recordCount} rows declared, ${t.rows.length} read and ${t.lockedRecords} locked behind a key the client does not have`);
   }
   return t;
 }
 
-// One section's records and the tables that follow them, in file order, with the row positions out
-// of the sparse offset map. A row's `from` and `to` are offsets into its own section's bytes, which
-// is what they are in the file: the offset map's own numbers are absolute, so a row can be taken
-// straight out of the table without knowing which section it came from.
+// One section's records and the tables that follow them, in file order, with row positions out of
+// the sparse offset map. A row's `from`/`to` are offsets into its own section's bytes, as they are
+// in the file; the map's numbers are absolute, so a row comes straight out of the table.
 function readSections(t) {
   const { buffer } = t;
   t.rows = [];
@@ -170,14 +164,14 @@ function readSections(t) {
     if (s.fileOffset < 0 || s.offsetRecordsEndOffset < s.fileOffset || s.offsetRecordsEndOffset > buffer.length) {
       throw new Error(`${t.label}: section ${s.index} claims bytes ${s.fileOffset}..${s.offsetRecordsEndOffset} of a ${buffer.length}-byte file`);
     }
-    // Eight zero bytes of slack, the way the bit readers upstream do it: reading a wide field at
-    // the very end of a row is allowed to look past the last byte that means something.
+    // Eight zero bytes of slack, the way the upstream bit readers do it: reading a wide field at
+    // the very end of a row may look past the last byte that means something.
     const data = Buffer.alloc(s.offsetRecordsEndOffset - s.fileOffset + 8);
     buffer.copy(data, 0, s.fileOffset, s.offsetRecordsEndOffset);
     s.data = data;
 
-    // A zero-filled section whose trailing tables are zero too is a section the client has no key
-    // for. Its ids are in the locked list above and its rows are not recoverable here.
+    // A zero-filled section with zero trailing tables is one the client has no key for: its ids
+    // are in the locked list above and its rows are not recoverable here.
     if (s.tactKeyLookup !== 0n && isZeroBytes(data)) {
       let completelyZero = true;
       if (s.indexDataSize > 0 || s.copyTableCount > 0) completelyZero = buffer.readUInt32LE(s.offsetRecordsEndOffset) === 0;
@@ -201,9 +195,8 @@ function readSections(t) {
 
     let indexData = [];
     for (let i = 0; i < s.indexDataSize / 4; i++) indexData.push(i32());
-    // A section with an all-zero index is one whose ids were withheld with its rows: the table's own
-    // min id and the records before it are the only ids there are, and they are exactly the ones the
-    // client uses.
+    // An all-zero index is one whose ids were withheld with its rows: the table's own min id and
+    // the records before it are the only ids there, and exactly the ones the client uses.
     const synthesised = indexData.length > 0 && isZeroInts(indexData);
     if (synthesised) indexData = indexData.map((_, i) => t.minId + previousRecordCount + i);
 
@@ -215,9 +208,9 @@ function readSections(t) {
       sparseEntries.push({ offset: at.readUInt32LE(0), size: at.readUInt16LE(4) });
     }
 
-    // The ids sit after the offset map when the table is keyed by something other than its own id,
-    // and before the parent lookups when it is not. Picking the wrong side silently pairs every
-    // name with the wrong number, so both orders are kept, in the order the format defines them.
+    // Ids sit after the offset map when the table is keyed by something other than its own id,
+    // and before the parent lookups when it is not. The wrong side silently pairs every name with
+    // the wrong number, so both orders are kept, in the order the format defines them.
     const readIds = () => {
       const ids = [];
       for (let i = 0; i < s.offsetMapIdCount; i++) ids.push(i32());
@@ -237,9 +230,8 @@ function readSections(t) {
     }
     if (s.offsetMapIdCount > 0 && !t.secondaryKey) indexData = readIds();
 
-    // A sparse row starts where the previous one stopped. The offset map's sizes are the row's
-    // length in bytes, so accumulating them is also how the reader notices a row that would run
-    // past its own section.
+    // A sparse row starts where the previous one stopped; the offset map's sizes are the row's
+    // byte lengths, so accumulating them is also how a row running past its own section is caught.
     let at = 0;
     for (let i = 0; i < s.numRecords; i++) {
       const entry = sparseEntries[i];
@@ -262,8 +254,8 @@ function readSections(t) {
   t.recordCountRead = t.rows.length;
 }
 
-// The bytes of one row: every byte the table says belongs to it, nothing else. Returns null for a
-// row the buffer cannot supply, so the caller counts it rather than reading a truncated name.
+// The bytes of one row, exactly as much as the table says belongs to it. Null for a row the
+// buffer cannot supply, so the caller counts it rather than reading a truncated name.
 export function rowBytes(t, row) {
   const s = t.sections[row.section];
   if (!s?.data || row.from < 0 || row.to > s.data.length || row.to < row.from) return null;

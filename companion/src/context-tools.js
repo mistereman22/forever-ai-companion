@@ -109,7 +109,7 @@ export const TOOL_DEFS = [
   {
     name: 'get_prices',
     summary: 'every auction house price the player\'s own price addon recorded, per item and per auction suffix',
-    description: 'Every price the player\'s price addon (Auctionator) recorded on this computer, not only the items the game just showed. Ask by name ("Thorium Ring", "Gryphon Mail Pauldrons of the Tiger") or by itemIds. The answer is the matching items - up to 10, up to 20 with limit - and for each one EVERY entry the addon holds: an entry with "suffix": null is the addon\'s own summary of the item as a whole, and an entry with a name ("of the Tiger") is that one specific item. Each entry has its own price, quantity and how many days ago it was seen, cheapest first, and each item carries its vendor price. There is no average, price history or trend: quote the entries. When the player named a suffix, quote that entry; when they asked generally, say what it runs from and to rather than giving one number. Naming a suffix in the query still returns the item with all of its entries. Two things this never means: "nothing priced is called that" is NOT "nobody is paying for it" (its note says how many of the priced items it can name at all), and an entry seen five days ago is not an empty market. `matched` against `returned` says when items were left out, and `notInDatabase` which ids have no record at all. It answers for one realm (ruleset and faction) at a time and says which one it used.',
+    description: 'Auctionator prices on this computer; one realm per answer, named. Ask by name ("Thorium Ring") or itemIds. Each matched item returns EVERY entry held: one per auction suffix plus a "suffix": null item summary, each with price, quantity and age, cheapest first, plus the vendor price. No averages, history or trends: quote the entries or their spread. Naming a suffix in the query still returns all the item\'s entries. "Nothing is named that" is NOT "nobody is buying"; an entry days old is not an empty market. `matched` vs `returned` flags dropped items; `notInDatabase` ids with no record.',
     parameters: {
       type: 'object',
       properties: {
@@ -264,14 +264,13 @@ export function contextServer(req, { topics = null, prices = null, priceDataDir 
     }
     const absent = Object.keys(toolOf).filter((s) => sections[s] === undefined);
     if (absent.length) lines.push(`Not available right now (the game did not provide them): ${absent.join(', ')}.`);
-    // The auction house store is not a section from the game: it comes from the
-    // player's own price addon, so it is there or it is not, whatever the game
-    // sent with this question.
+    // The auction house store is not a section from the game: it comes from the player's
+    // own price addon, so it is there or it is not, whatever the game sent.
     if (snapshot.prices) {
       const where = Object.entries(snapshot.prices.realms)
         .map(([key, one]) => `"${key}" (${one.count} items)`).join(', ');
       lines.push(`auction house prices: get_prices serves ${where}` +
-        `${snapshot.prices.scannedAt ? `; the addon last scanned the auction house on ${snapshot.prices.scannedAt}` : ''}.`);
+        `${snapshot.prices.scannedAt ? `, last scanned ${snapshot.prices.scannedAt}` : ''}.`);
     } else {
       lines.push(snapshot.pricesNote
         ? pricesNoteText(snapshot.pricesNote)
@@ -349,24 +348,20 @@ export function contextServer(req, { topics = null, prices = null, priceDataDir 
     })}`;
   }
 
-  // The auction house store, read once per question by the app and handed over as
-  // data. The query itself is pure and lives with the store's shape, in
-  // ah-store.js, so this stays a thin answer: a line about how fresh it is and the
-  // rows. When there is no store, the note that came with it names which
-  // situation this is (see ah-store.js's pricesNoteText).
+  // The auction house store arrives as data, read once per question by the app; the query is
+  // pure and lives in ah-store.js. No store: the note names which situation this is
+  // (see ah-store.js's pricesNoteText).
   function servePrices(args) {
     if (!snapshot.prices) return pricesNoteText(snapshot.pricesNote);
-    // Names this question carries are as good as remembered ones: if the player is
-    // standing at the auction house with Dreamfoil on the screen, that is an id and
-    // a name the tool can use this second.
+    // Names this question carries are as good as remembered ones: the item on screen
+    // is an id and a name the tool can use this second.
     const known = Object.fromEntries(contextNames(snapshot.sections));
     const out = lookupPrices(snapshot.prices, { ...(args || {}), known });
-    // Only the scan day: the moment this app read the file is its own business and
-    // a UTC timestamp next to a local date reads as a contradiction.
+    // Only the scan day: a UTC timestamp next to a local date reads as a contradiction.
     const when = snapshot.prices.scannedAt
-      ? `last auction house scan ${snapshot.prices.scannedAt}`
+      ? `last scan ${snapshot.prices.scannedAt}`
       : 'no scan date recorded';
-    return `auction house prices (from Auctionator's own database, ${when})\n${JSON.stringify(out)}`;
+    return `auction house prices (Auctionator, ${when})\n${JSON.stringify(out)}`;
   }
 
   function serveTopic(query) {

@@ -1,34 +1,31 @@
-// The client's own hotfix cache: `<flavour>/Cache/ADB/<locale>/DBCache.bin`.
-//
-// Every hotfix the server has pushed to this player accumulates here, in one file per locale that
-// the client writes and never trims. It is what makes this app's answer better than the game files
-// alone: a private server fixes item names by pushing rows, not by patching the client, so the
-// archive holds the base table and this cache holds what the server has since said about it.
+// The client's own hotfix cache: `<flavour>/Cache/ADB/<locale>/DBCache.bin`. Every hotfix the
+// server has pushed accumulates here, one never-trimmed file per locale: a private server fixes
+// item names by pushing rows, not patching the client, so the archives hold the base table and
+// this cache holds what the server has since said about it.
 //
 //   file record : "XFTH" | u32 version | u32 build | 32-byte verification block
 //   data record : "XFTH" | u32 kind | u32 pushId | u32 uniqueId | u32 tableHash
 //                 | u32 recordId | u32 dataSize | u32 status | payload[dataSize]
 //
-// Verified on a real install: walking 32 + dataSize bytes from record to record lands on the next
-// magic for all 111,800 records and stops exactly at end-of-file; `tableHash` is the same value the
-// base WDC5 table carries in its own header, which is how a row is matched to its table without any
-// name for the table; and `recordId` matches the row ids of that table.
+// Verified on a real install: walking 32 + dataSize bytes record to record lands on the next magic
+// and stops exactly at end-of-file; `tableHash` is the same value the base WDC5 table carries in
+// its header, which is how a row is matched to its table without any name for the table; and
+// `recordId` matches that table's row ids.
 import fs from 'node:fs';
 import path from 'node:path';
 
 const MAGIC = 'XFTH';
 const HEADER = 32;
-// The client keeps writing while the app reads, and a locale's cache is a few megabytes. Something
-// far bigger is not that file.
+// The client keeps writing while the app reads, and a locale's cache is a few megabytes; far
+// bigger is not that file.
 const MAX_CACHE_BYTES = 128 * 1048576;
 
-// Status of a hotfix record, from the same enum the client's own cache uses: only `VALID` rows
-// expose data, `REMOVED` deletes the row the base table has, and `INVALID` / `NOT_PUBLIC` rows are
-// in the cache but not live for this player.
+// Hotfix record status, from the client's own enum: only `VALID` rows expose data, `REMOVED`
+// deletes the base table's row, `INVALID`/`NOT_PUBLIC` are in the cache but not live for this player.
 export const STATUS = { VALID: 1, REMOVED: 2, INVALID: 3, NOT_PUBLIC: 4 };
 
-// The cache for one locale, or the first one that exists: a player who has only ever logged in with
-// one locale has one folder, and which locale folder exists says nothing about which one is right.
+// The cache for one locale, or the first that exists: which locale folder exists says nothing
+// about which one is right.
 export function cacheFile(wowDir, locale = 'enUS') {
   const root = path.join(wowDir, 'Cache', 'ADB');
   let names;
@@ -39,9 +36,9 @@ export function cacheFile(wowDir, locale = 'enUS') {
   return { file: path.join(root, chosen, 'DBCache.bin'), locale: chosen, others: withData.filter((one) => one !== chosen) };
 }
 
-// The records of a cache file, in the order they sit in it. `end` says how the walk finished, and
-// anything but 'complete' means the file is not trustworthy: it was being rewritten while it was
-// read, which is normal and worth a retry, not an empty cache.
+// The records of a cache file, in file order. `end` says how the walk finished; anything but
+// 'complete' means the file is not trustworthy — it was being rewritten mid-read, which is normal
+// and worth a retry, not an empty cache.
 export function readEntries(buffer) {
   if (buffer.length < 44 || buffer.toString('latin1', 0, 4) !== MAGIC) throw new Error('not an ADB hotfix cache');
   const version = buffer.readUInt32LE(4);
@@ -49,8 +46,8 @@ export function readEntries(buffer) {
   const out = [];
   let at = 12 + 32; // the first record carries the verification block in place of a payload
   while (at < buffer.length) {
-    // A record's 32-byte head has to be there in full before any of it means anything: the client
-    // writes this file while the app reads it, and meeting a cut in the middle of a head is normal.
+    // A record's 32-byte head must be there in full before any of it means anything: the client
+    // writes while the app reads, and a cut mid-head is normal.
     if (at + HEADER > buffer.length) return { version, build, out, readTo: at, end: 'truncated' };
     if (buffer.toString('latin1', at, at + 4) !== MAGIC) return { version, build, out, readTo: at, end: 'framing' };
     const size = buffer.readUInt32LE(at + 24);
@@ -84,9 +81,9 @@ export function readCache(file) {
   }
 }
 
-// The live rows of one table. Whole-row replacement, ascending pushId so a later push wins, and a
-// tombstone takes the id out of the view. Rows that are not live come back separately, because "the
-// server never mentioned this item" and "the server hid this item" are different answers to report.
+// The live rows of one table: whole-row replacement, ascending pushId so a later push wins, a
+// tombstone takes the id out of the view. Non-live rows come back separately: "never mentioned"
+// and "hidden" are different answers to report.
 export function merge(entries, tableHash) {
   const live = new Map();
   const removed = new Set();
@@ -102,14 +99,13 @@ export function merge(entries, tableHash) {
   return { live, removed, hidden, total: mine.length };
 }
 
-// Every key this install can offer: the hotfix cache stores rows of a table whose whole payload is a
-// 16-byte TACT key, so the keys that unlock a player's own game files are already on their disk,
-// put there by the client. Which is what lets this app read the item table without shipping key
-// material or fetching it from anywhere.
+// Every key this install can offer: the cache stores rows whose whole payload is a 16-byte TACT
+// key, so the keys unlocking the player's own game files are already on their disk — no key
+// material is shipped or fetched.
 //
 // A candidate is only ever *used* after it proves itself on a frame the container describes (see
-// casc.js: the right key is the one whose output inflates to exactly the length the frame asks
-// for), so a wrong guess here cannot produce data, let alone wrong data.
+// casc.js: the right key inflates to exactly the length the frame asks for), so a wrong guess
+// here cannot produce data, let alone wrong data.
 export function candidateKeys(entries) {
   const seen = new Map();
   for (const e of entries) {

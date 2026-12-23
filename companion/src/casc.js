@@ -1,11 +1,9 @@
-// Reading the player's own game data files: the little that is needed to go from a folder on their
-// disk to the bytes of one named file inside the install's archives.
+// Reading the player's own game data files: from a folder on their disk to the bytes of one named
+// file inside the install's archives. The same walk the game client does, in its order:
 //
-// What this does is the same walk the game client does, in the order it does it:
-//
-//   1. the Build Configuration the launcher cached in <install>/Data/config/<a>/<b>/<hash>. It is
-//      plain text and it names the two things nothing else on disk tells you: the root file's CKey
-//      and the encoding file's CKey and EKey.
+//   1. the Build Configuration the launcher cached in <install>/Data/config/<a>/<b>/<hash>. Plain
+//      text, and it names the two things nothing else on disk tells you: the root file's CKey and
+//      the encoding file's CKey and EKey.
 //   2. the encoding file, which maps a content key (CKey) to the encrypted key (EKey) that the
 //      archive indexes are filed under.
 //   3. the root file's manifest (MFST), which maps a FileDataID to its CKeys, with the flags that
@@ -14,10 +12,10 @@
 //   5. the archive entry itself: a 30-byte header and then a BLTE container of frames, each frame
 //      stored raw ('N'), deflated ('Z'), or encrypted ('E').
 //
-// Nothing here reaches the network, nothing is written to the game's folder, and the only keys used
-// are the ones the install already holds (see hotfix.js): an encrypted frame is opened with a
-// candidate key only after that key has proven itself by inflating to exactly the length the frame
-// says it should. A wrong key therefore cannot produce data, let alone wrong data.
+// Nothing reaches the network, nothing is written to the game's folder, and the only keys used are
+// the ones the install already holds (see hotfix.js): an encrypted frame is opened with a candidate
+// key only after that key has proven itself by inflating to exactly the length the frame says it
+// should. A wrong key therefore cannot produce data, let alone wrong data.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -26,19 +24,17 @@ import { salsa20, cascNonce, parseEncryptedChunk } from './salsa20.js';
 import { hashFileName } from './hash64.js';
 
 // The distance from the offset an .idx shard stores to the entry's own bytes. Proven on this
-// install: 3,389 of the 3,435 container starts read straight off the packs sat exactly here.
+// install: container starts sit exactly here.
 const ENTRY_HEADER = 30;
-// The biggest single file this reads. It is not the item table (7 MB) but the install's own encoding
-// file, which is 141 MB on this build and grows with the number of files the game has: every ckey and
-// ekey in the install is in it, and there is no way to read a page of it without reading the entry.
-// Far above this is not a file this code has seen, and allocating it would be the app's problem.
+// The biggest single file this reads: not the item table but the install's encoding file, which
+// holds every ckey and ekey and cannot be read page by page. Far above this is not a file this
+// code has seen; allocating it would be the app's problem.
 const MAX_ENTRY_BYTES = 512 * 1048576;
 
 // --- the build configuration the launcher cached -------------------------------------------------
 
 // Every Build Configuration the launcher left behind, newest build first. The folder holds more
-// than one after a patch, and the older one describes files the client no longer has, so the newest
-// is the one to follow - and the reason this is a list rather than a filename.
+// than one after a patch and the older ones describe files the client no longer has.
 export function buildConfigs(dataDir) {
   const root = path.join(dataDir, 'config');
   const out = [];
@@ -58,9 +54,8 @@ export function buildConfigs(dataDir) {
   return out.sort((x, y) => y.build - x.build);
 }
 
-// The two lines this app reads, as { ckey, ekey }. An `.ekey`-less line is possible and means the
-// file is stored unencrypted, which this code does not need to handle because both lines it wants
-// have one.
+// The two lines this app reads, as { ckey, ekey }. An `.ekey`-less line means the file is stored
+// unencrypted; both lines this wants have one.
 function configValues(text) {
   const one = (name) => {
     const m = new RegExp(`^${name} = ([0-9a-f]{32})(?: ([0-9a-f]{32}))?$`, 'mi').exec(text);
@@ -72,9 +67,8 @@ function configValues(text) {
 const dirs = (p) => { try { return fs.readdirSync(p, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => path.join(p, d.name)); } catch { return []; } };
 const files = (p) => { try { return fs.readdirSync(p, { withFileTypes: true }).filter((f) => f.isFile()).map((f) => path.join(p, f.name)); } catch { return []; } };
 
-// "Did the install's build change" for the price of a few stats and no reads: the newest build
-// configuration's own stamp. What build it is needs the file's contents, and that is only worth
-// reading once this says something moved.
+// "Did the install's build change" for a few stats and no reads: the newest build configuration's
+// stamp; its contents are only worth reading once this says something moved.
 export function cacheStamp(dataDir) {
   if (!dataDir) return 'none';
   let newest = null;
@@ -92,9 +86,8 @@ export function cacheStamp(dataDir) {
 
 // --- the encoding file: ckey to ekey -------------------------------------------------------------
 
-// An entry in the encoding file's ckey page index is the first key of the page followed by the
-// page's MD5, and the pages are sorted by that first key: a binary search finds the only page that
-// can hold a key, so nothing here has to build two million JavaScript map entries.
+// An encoding-file ckey page index entry is the page's first key plus the page's MD5; pages are
+// sorted by that key, so binary search finds the only page that can hold a key — no two-million-entry map.
 export class Encoding {
   constructor(buffer) {
     if (buffer.length < 22 || buffer.toString('latin1', 0, 2) !== 'EN') throw new Error('not an encoding file');
@@ -145,11 +138,11 @@ export class Encoding {
 
 // --- the archive indexes: ekey to a place in a pack ----------------------------------------------
 
-// Every archive folder of the install with the packs it reads from. `Data/data` holds the game,
-// `Data/ecache` the client's own encrypted cache, and `Data/wowf` this fork's extra content. Their
-// index shards differ in shape and all three shapes have to be understood: `data` and `ecache` store
-// a 9-byte prefix of the key, 5-byte locations and 4-byte sizes, while `wowf` stores the full
-// 16-byte key, 8-byte locations and 8-byte sizes - and has no packs of its own, reading from `data`.
+// Every archive folder of the install with the packs it reads from. `Data/data` is the game,
+// `Data/ecache` the client's encrypted cache, `Data/wowf` this fork's extra content. Shard shapes
+// differ and all three must be understood: `data`/`ecache` store a 9-byte key prefix, 5-byte
+// locations, 4-byte sizes; `wowf` stores the full 16-byte key, 8-byte locations and sizes, and has
+// no packs of its own, reading from `data`.
 function cascDirs(dataDir) {
   const out = [];
   for (const name of ['data', 'ecache', 'wowf']) {
@@ -165,9 +158,8 @@ function cascDirs(dataDir) {
   return { out, main };
 }
 
-// Where an EKey's bytes live. The shards are walked rather than indexed in memory: this runs a
-// handful of times per rebuild, and holding 1.2 million index records in a map to answer four
-// lookups would cost hundreds of megabytes for nothing.
+// Where an EKey's bytes live. Shards are walked, not indexed in memory: this runs a handful of
+// times per rebuild, and a map of over a million records for four lookups costs hundreds of MB.
 export function locationsFor(dataDir, ekey) {
   const { out, main } = cascDirs(dataDir);
   if (!out.length) return { error: 'no archive folders in this install', found: [] };
@@ -182,12 +174,12 @@ export function locationsFor(dataDir, ekey) {
       const stride = spec.key + spec.offset + spec.size;
       for (let i = 0x28; i + stride <= b.length; i += stride) {
         const key = b.toString('hex', i, i + spec.key);
-        // A short key in the shard is a prefix: the full key is unique across the shards, so every
-        // record whose prefix matches is a candidate and each is tried until one reads as a file.
+        // A short key in the shard is a prefix; full keys are unique across shards, so every
+        // prefix match is a candidate until one reads as a file.
         if (key !== ekey && !(spec.key < 16 && ekey.startsWith(key))) continue;
-        // The stored location is big-endian with the low `bits` bits as the offset inside the pack
-        // and the rest as the archive number. 64-bit arithmetic throughout: an int32 shift
-        // corrupts the archive number and lands on a different pack without complaining.
+        // The stored location is big-endian: the low `bits` bits are the offset inside the pack,
+        // the rest the archive number. 64-bit arithmetic throughout — an int32 shift corrupts the
+        // archive number and lands on a different pack without complaining.
         const raw = b.readBigUInt64BE(i + spec.key) >> BigInt((8 - spec.offset) * 8);
         const offset = Number(raw & BigInt((1 << spec.bits) - 1));
         const archive = Number((raw >> BigInt(spec.bits)) & BigInt((1 << (spec.offset * 8 - spec.bits)) - 1));
@@ -216,11 +208,10 @@ function containerInfo(read, at) {
   return { headerSize, frames, compressed, decompressed, spans };
 }
 
-// One frame, opened. `want` is what the container says the frame must decompress to, which is how
-// an encrypted frame's key is checked without being told what it is: the right key is the one whose
-// output inflates to exactly that length. Everything else is discarded, and a frame nobody opened is
-// reported rather than skipped in silence. `keys` is the caller's keyName -> key map, filled in as
-// pairs are proven.
+// One frame, opened. `want` is what the container says the frame must decompress to — how an
+// encrypted frame's key is checked without being told what it is: the right key inflates to
+// exactly that length. Unopened frames are reported, not skipped in silence. `keys` is the
+// caller's keyName -> key map, filled in as pairs are proven.
 function openFrame(raw, mode, want, index, candidates, keys) {
   if (mode === 'N') return raw.length === want + 1 ? raw.subarray(1) : null;
   if (mode === 'Z') {
@@ -230,8 +221,8 @@ function openFrame(raw, mode, want, index, candidates, keys) {
   let frame;
   try { frame = parseEncryptedChunk(raw.subarray(1)); } catch { return null; }
   if (frame.cipher !== 'S') return null;
-  // A frame names the key it wants, and one key serves many frames, so the pairing learned from an
-  // earlier frame is tried first: after the first hit that turns the search into one attempt.
+  // A frame names the key it wants and one key serves many frames, so a pairing learned earlier is
+  // tried first: after the first hit the search is one attempt.
   const known = keys.get(frame.keyName);
   for (const key of known ? [known, ...candidates] : candidates) {
     const inner = salsa20(key, cascNonce(frame.iv, index), 0, frame.data);
@@ -243,9 +234,9 @@ function openFrame(raw, mode, want, index, candidates, keys) {
   return null;
 }
 
-// The bytes of one entry, with holes left where a frame could not be opened: every offset in the
-// result keeps meaning what it means in the real file, so a partial read loses named rows rather
-// than shifting them. Which is the difference between "fewer names" and "wrong names".
+// The bytes of one entry, with holes left where a frame could not be opened: offsets keep their
+// meaning in the real file, so a partial read loses named rows rather than shifting them — fewer
+// names, not wrong names.
 export function readEntry(dataDir, ekey, candidates = [], { maxSize = MAX_ENTRY_BYTES } = {}) {
   const { found, error } = locationsFor(dataDir, ekey);
   if (error) return { error, buffer: null };
@@ -262,9 +253,8 @@ export function readEntry(dataDir, ekey, candidates = [], { maxSize = MAX_ENTRY_
         if (fs.readSync(fd, b, 0, bytes, loc.offset + ENTRY_HEADER + at) !== bytes) throw new Error('short read');
         return b;
       };
-      // Every index record whose key prefix matched is tried, and one that does not read as a
-      // container is passed over: a 9-byte prefix is shared by more than one entry's records, and
-      // only one of them is this file.
+      // Every index record whose key prefix matched is tried; one that does not read as a
+      // container is passed over — a 9-byte prefix is shared, and only one record is this file.
       const info = containerInfo(read, 0);
       if (info.headerSize + info.compressed > maxSize) throw new RangeError(`container of ${info.headerSize + info.compressed} bytes is not a game table`);
       const buffer = Buffer.alloc(info.decompressed);
@@ -275,9 +265,8 @@ export function readEntry(dataDir, ekey, candidates = [], { maxSize = MAX_ENTRY_
       for (let i = 0; i < info.frames; i++) {
         const size = info.spans.readUInt32BE(i * 24);
         const want = info.spans.readUInt32BE(i * 24 + 4);
-        // One frame at a time rather than the whole entry at once: the encoding file's frames are
-        // tens of megabytes each and holding the compressed copy beside the decompressed one doubles
-        // a peak that is already the largest this app spends.
+        // One frame at a time rather than the whole entry: the encoding file's frames are tens of
+        // megabytes each, and holding compressed beside decompressed doubles an already-maximal peak.
         const frame = read(info.headerSize + at, size);
         at += size;
         const mode = String.fromCharCode(frame[0] ?? 0);
@@ -302,14 +291,13 @@ export function readEntry(dataDir, ekey, candidates = [], { maxSize = MAX_ENTRY_
 
 // --- the root manifest: FileDataID to ckeys ------------------------------------------------------
 
-// A manifest block that stores no name hashes. Taking the other candidate bit (0x20000000) breaks
-// the walk at block 1, which is how this was pinned down.
+// A manifest block that stores no name hashes. (The other candidate bit, 0x20000000, breaks the
+// walk at block 1 — which is how this value was pinned down.)
 const MFST_NO_NAME_HASH = 0x10000000;
 
-// Walks the blocks and nothing else: the name hashes are only recorded by offset, never copied,
-// because most manifests are read for "which CKeys does FileDataID X have" and never for a name.
-// The walk is the verification: it either lands exactly on the end of the file with the record
-// counts the header promises or the manifest is not trusted.
+// Walks the blocks and nothing else: name hashes are only recorded by offset, never copied. The
+// walk is the verification — it must land exactly on the end of the file with the record counts
+// the header promises, or the manifest is not trusted.
 export function parseMfst(buffer) {
   if (buffer.length < 20 || buffer.readUInt32LE(0) !== 0x4d465354) throw new Error('not a file manifest');
   const headerSize = buffer.readUInt32LE(4);
@@ -335,8 +323,8 @@ export function parseMfst(buffer) {
     const named = !(contentFlags & MFST_NO_NAME_HASH);
     const namesAt = named ? p : null;
     if (named) p += 8 * numRecords;
-    // The block's own id range, in one pass: it is what lets a lookup skip every block that cannot
-    // hold the id it wants, and a manifest this size has no time for scanning it per query.
+    // The block's own id range, in one pass, so a lookup skips every block that cannot hold the
+    // id it wants.
     let first = null, last = null, id = -1;
     for (let i = 0; i < numRecords; i++) {
       id += buffer.readUInt32LE(idsAt + i * 4) + 1;
@@ -353,8 +341,8 @@ export function parseMfst(buffer) {
 }
 
 // Every manifest entry for one FileDataID: usually several copies of the same table, one per
-// locale, told apart by the locale flags of the block they came from. FileDataIDs are delta encoded
-// inside a block - id(i) = id(i-1) + delta + 1, counting from -1 - so the walk starts at -1.
+// locale, told apart by their blocks' locale flags. FileDataIDs are delta encoded inside a block:
+// id(i) = id(i-1) + delta + 1, counting from -1.
 export function entriesForId(mfst, buffer, wanted) {
   const out = [];
   for (const block of mfst.blocks) {
@@ -372,12 +360,10 @@ export function entriesForId(mfst, buffer, wanted) {
   return out;
 }
 
-// The FileDataIDs a name hashes to, found by walking the manifest's own name-hash slots: the
-// install's listfile, read off its own disk. Walked rather than indexed, like entriesForId - a
-// name lookup happens a couple of times per rebuild, and the id's delta walk has to run over the
-// block anyway to place a matched slot. Deduped, in manifest order. A name nobody hashed (or an
-// install whose blocks all carry MFST_NO_NAME_HASH) returns the empty list, which is the signal
-// to fall back to a pinned id, not an error.
+// The FileDataIDs a name hashes to, by walking the manifest's own name-hash slots (the install's
+// listfile, off its own disk). Walked rather than indexed, like entriesForId; deduped, in manifest
+// order. An empty list (nobody hashed that name, or blocks all carry MFST_NO_NAME_HASH) is the
+// signal to fall back to a pinned id, not an error.
 export function fileDataIdsForName(mfst, buffer, name) {
   const wanted = BigInt(`0x${hashFileName(name)}`);
   const out = [];
@@ -387,8 +373,8 @@ export function fileDataIdsForName(mfst, buffer, name) {
     let id = -1;
     for (let i = 0; i < block.numRecords; i++) {
       id += buffer.readUInt32LE(block.idsAt + i * 4) + 1;
-      // The manifest stores the hash value itself, little-endian, which is what reading the eight
-      // bytes of a hash slot as a number compares directly against hashFileName's hex value.
+      // The manifest stores the hash itself, little-endian, so a hash slot read as a number
+      // compares directly against hashFileName's value.
       if (buffer.readBigUInt64LE(block.namesAt + i * 8) !== wanted) continue;
       if (!seen.has(id)) { seen.add(id); out.push(id); }
     }
@@ -398,10 +384,9 @@ export function fileDataIdsForName(mfst, buffer, name) {
 
 // --- the chain: this folder to the bytes of a file -----------------------------------------------
 
-// The install's data folder, seen from its flavour folder. The archives live next to the flavour
-// folder rather than inside it (`...\World of Warcraft\Data`, not `...\_forever_\Data`), but that is
-// a layout, not a rule, so this walks up until it finds a folder with build configurations in it and
-// takes that as the install.
+// The install's data folder, seen from its flavour folder: archives live next to the flavour
+// folder, not inside it, but that is a layout not a rule — walk up until a folder has build
+// configurations in it and take that as the install.
 export function gameDataDir(wowDir) {
   if (!wowDir) return null;
   for (let d = path.resolve(wowDir), i = 0; i < 4; i++) {
@@ -414,15 +399,13 @@ export function gameDataDir(wowDir) {
   return null;
 }
 
-// The locale bit for enUS, which is the copy of a table this app wants and the one every WowForever
-// install carries. Any other copy is better than nothing, so a caller that finds no enUS row falls
-// back to the rest.
+// The enUS locale bit: the copy of a table this app wants, and the one every WowForever install
+// carries. Any other copy is better than nothing, so callers fall back to the rest.
 export const LOCALE_ENUS = 0x2;
 
-// The chain, opened: build configuration -> encoding -> root manifest, ready to be asked for the
-// bytes of a FileDataID. Returns `{ error }` rather than throwing, because "this install cannot be
-// read" is an answer the app has to be able to say out loud, and every step of it fails in its own
-// way.
+// The chain, opened: build configuration -> encoding -> root manifest, ready for a FileDataID.
+// Returns `{ error }` rather than throwing: "this install cannot be read" is an answer the app has
+// to say out loud, and every step fails in its own way.
 export function openInstall(dataDir, { keys = [], localeFlag = LOCALE_ENUS } = {}) {
   if (!dataDir) return { error: 'no game data folder: this does not look like a WoW Forever install' };
   const configs = buildConfigs(dataDir);
@@ -440,9 +423,9 @@ export function openInstall(dataDir, { keys = [], localeFlag = LOCALE_ENUS } = {
   if (!manifestRead.buffer) return { error: `cannot read the root file: ${manifestRead.error}` };
   let mfst;
   try { mfst = parseMfst(manifestRead.buffer); } catch (e) { return { error: `the root file is not a manifest: ${e.message}` }; }
-  // The walk landing on the end of the file with the promised record count is the only proof that
-  // the manifest was understood. Half a manifest would answer "this file does not exist" for files
-  // that do, so an incomplete one is not used at all.
+  // The walk landing on the end with the promised record count is the only proof the manifest was
+  // understood; half a manifest would answer "this file does not exist" for files that do, so an
+  // incomplete one is never used.
   if (!mfst.complete) {
     return { error: `the manifest walk found ${mfst.records} of ${mfst.totalFiles} files and ended at byte ${mfst.endAt ?? '?'} of ${manifestRead.buffer.length}` };
   }
@@ -455,14 +438,12 @@ export function openInstall(dataDir, { keys = [], localeFlag = LOCALE_ENUS } = {
     frames: { encoding: encodingRead.frames, manifest: manifestRead.frames },
     entries: (id) => entriesForId(mfst, buffer, id),
 
-    // The FileDataIDs the manifest's name hashes give for a client path, in either case and with
-    // either slash. `[]` means this install says nothing about the name, which is an answer, not
-    // a failure: see fileDataIdsForName.
+    // The FileDataIDs the manifest's name hashes give for a client path, either case, either
+    // slash. `[]` means the install says nothing about the name: an answer, not a failure.
     discover: (name) => fileDataIdsForName(mfst, buffer, name),
 
-    // The bytes of the file behind one FileDataID, preferring this locale's copy. A file that is in
-    // the manifest but not in any archive, or whose frames nobody opened, comes back as an error
-    // with the reason; a file whose frames only partly opened comes back with its holes listed.
+    // The bytes of the file behind one FileDataID, preferring this locale's copy. Missing or
+    // unopenable: an error with the reason; partly opened: returned with its holes listed.
     file(id, { label = `FileDataID ${id}` } = {}) {
       const all = entriesForId(mfst, buffer, id);
       if (!all.length) return { error: `${label} is not in this install's manifest` };

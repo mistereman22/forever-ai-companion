@@ -7,16 +7,14 @@
 //                          hashed, then (pc << 32) | pb.
 //   src/jenkins/lookup3.c  hashlittle2, with pc = pb = 0, over the little-endian words.
 //
-// So the hash is of the UPPER-CASED, BACKSLASHED path; `hashFileName` takes a path in any case
-// with either slash and normalizes it the same way. Cross-checked against cascette-rs's published
-// vectors (the empty name and Interface\Icons\INV_Misc_QuestionMark.blp) and against two other
-// ports of the same CascLib function (zyaga/wow-forever-japanese, WiseOwl.Casc), all reading real
-// manifests. A wrong hash here finds nothing and costs nothing: callers keep their pinned ids.
-// The manifest files store this value little-endian; hex here is most-significant byte first.
+// Cross-checked against cascette-rs's published vectors and two other ports of the same CascLib
+// function (zyaga/wow-forever-japanese, WiseOwl.Casc), all reading real manifests. A wrong hash
+// finds nothing and costs nothing: callers keep their pinned ids. The manifest stores this value
+// little-endian; hex here is most-significant byte first.
 const rot = (x, k) => ((x << k) | (x >>> (32 - k))) >>> 0;
 
-// The 256-byte AsciiToUpperTable_BkSlash, as a function: a-z to A-Z, '/' to '\', everything
-// else itself. Byte-wise, so it matches the C table exactly on any input.
+// The 256-byte AsciiToUpperTable_BkSlash as a function: a-z to A-Z, '/' to '\', everything else
+// itself; byte-wise, so it matches the C table exactly.
 function normalize(name) {
   const bytes = Buffer.from(String(name), 'utf8');
   for (let i = 0; i < bytes.length; i++) {
@@ -27,9 +25,9 @@ function normalize(name) {
   return bytes;
 }
 
-// lookup3's hashlittle2(key, length, &pc, &pb) with pc = pb = 0, little-endian reads, returned
-// as its { pc, pb } halves. The C's tail switch falls through a zero-padded last block, which is
-// the same thing as hashing the remainder out of a 12-byte zero-filled copy of it.
+// lookup3's hashlittle2(key, length, &pc, &pb) with pc = pb = 0, little-endian reads, returned as
+// { pc, pb }. The C tail switch falls through a zero-padded last block — same as hashing the
+// remainder out of a 12-byte zero-filled copy.
 function hashLittle2(data) {
   let a = (0xdeadbeef + data.length) >>> 0;
   let b = a;

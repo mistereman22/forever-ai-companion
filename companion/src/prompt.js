@@ -56,8 +56,9 @@ const DATA_INTRO = `Every question comes with a JSON of the character's state, r
 const DATA_INTRO_TOOLS = `The question comes with a JSON of the character's state, read from the game at that moment, but it only carries the core sections (identity, level, position, open windows, linked items, target, group, effects...). The heavier sections listed below (gear, inventory, bank, quests, spells, recipes...) arrive through the character data tools instead: before answering anything that touches them, pull the sections you need rather than assuming they are in the JSON. Sections:`;
 
 // get_prices is a tool, not a section of the JSON: only listed with the tools on.
+// The tool description carries the detail; this is just the pointer.
 const PRICES_DOC = `
-- get_prices: the auction house market as a whole, read from the player's own Auctionator price database on this computer: per item, one entry per auction suffix plus the addon's own summary entry, each with its price, its quantity and how many days ago it was seen, plus the vendor prices, per realm (ruleset and faction); the answer names which realm it used. It keeps no averages and no price history: quote the entries it returns. Use it when the game is not showing the item right now - an item they are not carrying, a vendor price, the market as a whole.`;
+- get_prices: auction house prices from the player's own Auctionator database: per item, one entry per auction suffix plus a summary entry, each with price, quantity and age, plus vendor prices, per realm (the answer names which). No averages or price history, so quote the entries; use it when the item is not on screen.`;
 
 const DATA = (tools) => `## The data you receive
 ${tools ? DATA_INTRO_TOOLS : DATA_INTRO}
