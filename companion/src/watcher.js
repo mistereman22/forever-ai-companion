@@ -15,6 +15,7 @@ import { guideFreshness } from './guide.js';
 import { ask, askWithRetries, canSearch, supportsContextTools } from './providers.js';
 import { contextServer } from './context-tools.js';
 import { loadPrices, rememberNames } from './ah-store.js';
+import { startIndexRefresh } from './item-names.js';
 import { loadSession, rememberTurn } from './session.js';
 import { loadState, saveState } from './state.js';
 import { loadContextCache, resolveContext, saveContextCache } from './context-cache.js';
@@ -196,15 +197,23 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
 
   // One request at a time, whatever the source.
   let queue = Promise.resolve();
+  let busy = false;
   const enqueue = (req) => {
+    busy = true;
     queue = queue
       .then(() => handleRequest(req, {
         cfg, paths, state, system, log, onEvent, contextCache, saveCache: saveContextCache, probeMonitor,
         topics: guides?.topics?.() ?? null,
       }))
-      .catch((e) => log(`Error: ${e.message}`));
+      .catch((e) => log(`Error: ${e.message}`))
+      .finally(() => { busy = false; });
     return queue;
   };
+
+  // The item names, refreshed while the app is idle: a read walks this player's install and writes
+  // the index the price tool reads (see item-names.js), so it is not done while a question is on its
+  // way through. The install will still be here in ten minutes; the answer will not.
+  const itemNames = startIndexRefresh({ wowDir: paths.wowDir, dataDir: env.dataDir, log, isBusy: () => busy });
 
   // A request we saw but could not read: tell the addon so the question
   // shows an error instead of "thinking..." forever.
@@ -303,6 +312,7 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
   return {
     stop: () => {
       clearInterval(timer);
+      itemNames.stop();
       if (reader) reader.stop();
       probeMonitor.stop();
       voice.stop();

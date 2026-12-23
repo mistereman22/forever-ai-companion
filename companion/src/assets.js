@@ -57,13 +57,3 @@ export function foreverGuide(file = 'wow-forever.md') {
     return '';
   }
 }
-
-// The item id -> name table the price tool reads (data/item-catalog.txt, built
-// by scripts/build-item-catalog.mjs). Missing text costs names, not questions.
-export function itemCatalogText() {
-  try {
-    return fs.readFileSync(path.join(ROOT, 'data', 'item-catalog.txt'), 'utf8');
-  } catch {
-    return '';
-  }
-}

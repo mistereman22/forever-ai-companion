@@ -7,9 +7,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  cleanName, dayDate, ingest, itemNameCatalog, loadPrices, lookup, money, openStore, parseItemCatalog, parseRealm, readSource,
+  dayDate, ingest, loadPrices, lookup, money, openStore, parseRealm, readSource,
   readSuffixLabels, rememberNames, scanDay, flushNames,
 } from '../src/ah-store.js';
+import { cleanName, indexFile } from '../src/item-names.js';
 import { contextServer } from '../src/context-tools.js';
 
 // --- a small CBOR writer, so the fixtures are bytes, not hopes ---------------
@@ -190,7 +191,11 @@ test('a stub file, an off switch and a wrong version all say so', () => {
 
 test('ingest writes a store the tool can answer from', () => {
   const logs = [];
-  const store = ingest({ wowDir, dataDir, log: (m) => logs.push(m) });
+  // Pinned to the day the fixture's records are dated (2547 = 2026-12-22), the same way every
+  // parseRealm call above is handed 2547 explicitly: with the real clock the records would age one
+  // day every calendar day and their age would stop matching what the tests ask for.
+  const now = new Date(2026, 11, 22, 12, 0, 0).getTime();
+  const store = ingest({ wowDir, dataDir, log: (m) => logs.push(m), now });
   assert.ok(store);
   assert.equal(store.v, 1);
   assert.equal(store.source, 'Auctionator.lua');
@@ -245,20 +250,30 @@ test('prices answer by name, by id, and by what is missing', () => {
   assert.match(lookup(store, { query: 'Thorium', maxAgeDays: 0 }).staleNote, /last 0 days/);
 });
 
-test('a fresh install names items from the table that ships with the app', () => {
-  const store = openStore(dataDir);
-  // The two items in this fixture are ordinary classic ids, so the shipped table
-  // knows them even on an install that has never been shown anything: which is the
-  // whole point of the file. Here the app is pretending to be that install.
-  const fresh = { ...store, names: {} };
-  const byCatalog = lookup(fresh, { query: 'scorpid' });
-  assert.equal(byCatalog.prices.length, 1);
-  assert.equal(byCatalog.prices[0].id, 15408);
-  assert.equal(byCatalog.prices[0].name, 'Heavy Scorpid Scale', "the shipped table's own name");
+test('a fresh install names items from the index it read off this player\'s install', () => {
+  // The seam the app uses: item-names.js reads the game's own item table, leaves it in
+  // this app's data folder, and the price tool reads it back from there. Written here as
+  // JSON, because what is under test is the reading - test/item-names.test.js is the one
+  // that reads it out of a game.
+  const book = { 15408: 'Heavy Scorpid Scale', 14950: 'Silver Hand Gauntlets' };
+  const file = indexFile(dataDir);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify({ v: 1, build: 71619, names: book }));
 
-  // What the player was shown wins over the table, item by item: this install was
+  const store = openStore(dataDir);
+  assert.deepEqual({ ...store.catalog }, book, 'openStore brings the install index with it');
+
+  // The two items this fixture prices are ordinary classic ids, so an install that
+  // has never been shown anything still names them - which is the whole point.
+  const fresh = { ...store, names: {} };
+  const byIndex = lookup(fresh, { query: 'scorpid' });
+  assert.equal(byIndex.prices.length, 1);
+  assert.equal(byIndex.prices[0].id, 15408);
+  assert.equal(byIndex.prices[0].name, 'Heavy Scorpid Scale', "the install's own name for that id");
+
+  // What the player was shown wins over the install, item by item: this install was
   // told 15408 is "Thorium Bar", and that is the name it answers with and searches
-  // by, even though the table calls that id something else.
+  // by, even though its own game files call that id something else.
   const learned = lookup(store, { query: 'thorium' });
   assert.equal(learned.prices.length, 1);
   assert.equal(learned.prices[0].name, 'Thorium Bar');
@@ -267,13 +282,17 @@ test('a fresh install names items from the table that ships with the app', () =>
   // And the item in this very question beats both: it is on the screen now.
   const onScreen = lookup(fresh, { itemIds: [15408], known: { 15408: 'Obsidian Bar' } });
   assert.equal(onScreen.prices[0].name, 'Obsidian Bar');
+
+  // An index that is not there is not a broken question: fewer names, and it says so.
+  fs.rmSync(file);
+  assert.deepEqual({ ...openStore(dataDir).catalog }, {}, 'no index file, no book, no complaint');
 });
 
 test('a name it cannot match says what it could name, not "the market is empty"', () => {
   const store = openStore(dataDir);
-  // The catalog is loaded and covers every priced item here, so a miss is a
-  // spelling problem or an item the table does not carry: the note says which of
-  // the two by counting what could have matched.
+  // Every priced item here has a name by now, so a miss is a spelling problem
+  // or an item nothing has named: the note says which of the two by counting what
+  // could have matched.
   const note = lookup(store, { query: 'ZZZZnothing' }).note;
   assert.match(note, /2 items are priced there and 2 of them by name/);
   assert.match(note, /not proof of an empty market/);
@@ -281,34 +300,12 @@ test('a name it cannot match says what it could name, not "the market is empty"'
 
   // The other case, the one that started all this: nothing can be named at all.
   // Then the app says the fault is its own and never mentions the market.
-  const blind = { ...store, names: {} };
-  const lost = lookup(blind, { query: 'Dreamfoil' }, { catalog: {} });
+  const blind = { ...store, names: {}, catalog: {} };
+  const lost = lookup(blind, { query: 'Dreamfoil' });
   assert.equal(lost.prices.length, 0);
   assert.match(lost.note, /cannot name any of the 2 priced items/);
-  assert.match(lost.note, /shipped item name table did not load/);
+  assert.match(lost.note, /could not read the item names out of this player's own game files/);
   assert.match(lost.note, /fault here, not an empty market/);
-});
-
-test('the shipped item name catalog is real, parsed and usable', () => {
-  const book = itemNameCatalog();
-  const ids = Object.keys(book).length;
-  assert.ok(ids > 40_000, `${ids} ids: the whole classic item space, not a stub`);
-  assert.equal(book[13463], 'Dreamfoil', 'the herb whose price was read as "no data"');
-  assert.equal(book[25], 'Worn Shortsword');
-  assert.ok(Object.keys(book).every((id) => /^\d+$/.test(id)), 'comment lines never become items');
-  assert.ok(Object.values(book).every((name) => cleanName(name) === name), 'every name passes the tool\'s own rule');
-});
-
-test('the catalog reads the same with the line endings git hands out', () => {
-  // This repository is cloned with core.autocrlf on: the file a developer checks
-  // out is not the file in git. An id whose name ends in \r would be a name with
-  // an invisible character in it, in every answer the app gives.
-  const lf = parseItemCatalog('# comment\n25\tWorn Shortsword\n13463\tDreamfoil\n');
-  const crlf = parseItemCatalog('# comment\r\n25\tWorn Shortsword\r\n13463\tDreamfoil\r\n');
-  assert.deepEqual({ ...crlf }, { ...lf });
-  assert.deepEqual(Object.keys(parseItemCatalog('')).length, 0, 'no text, no names');
-  assert.deepEqual({ ...parseItemCatalog('25\tWorn Shortsword\nnope\tno id here\n0\tZero\nabc\tJunk\n') },
-    { 25: 'Worn Shortsword' }, 'a line that is not an item is dropped, not guessed at');
 });
 
 test('an average comes with the days it was taken over', () => {

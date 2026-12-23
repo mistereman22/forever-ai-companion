@@ -4,7 +4,7 @@
 import path from 'node:path';
 import { build } from 'esbuild';
 import { ROOT } from '../src/config.js';
-import { GUIDE_FILES, addonFiles, appIconIco, appIconPng, foreverGuide, itemCatalogText, knowledgeReadme, sampleContext, trayCsSource, ttsEngineSource, uiHtml } from '../src/assets.js';
+import { GUIDE_FILES, addonFiles, appIconIco, appIconPng, foreverGuide, knowledgeReadme, sampleContext, trayCsSource, ttsEngineSource, uiHtml } from '../src/assets.js';
 
 export async function bundleApp(outfile) {
   // Replace src/assets.js with a module that has every file embedded.
@@ -23,9 +23,6 @@ export const trayCsSource = () => TRAY;
 export const GUIDE_FILES = ${JSON.stringify(GUIDE_FILES)};
 const GUIDES = ${JSON.stringify(Object.fromEntries(GUIDE_FILES.map((f) => [f, foreverGuide(f)])))};
 export const foreverGuide = (file = 'wow-forever.md') => GUIDES[file] || '';
-// The item id -> name catalog the price tool reads: one string, parsed once.
-const CATALOG = ${JSON.stringify(itemCatalogText())};
-export const itemCatalogText = () => CATALOG;
 export const ttsEngineSource = () => TTS;
 export const addonFiles = () => ({ ...ADDON });
 export const uiHtml = () => UI;

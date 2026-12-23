@@ -16,7 +16,7 @@ import path from 'node:path';
 import { containerInfo, decodeCbor } from './cbor.js';
 import { savedVariablesDirs } from './migrate.js';
 import { normalizeText } from './guide.js';
-import { itemCatalogText } from './assets.js';
+import { cleanName, readItemIndex } from './item-names.js';
 
 export const PRICE_DB_VERSION = 8;
 const SOURCE_FILE = 'Auctionator.lua';
@@ -34,15 +34,6 @@ const MAX_RECORDS = 200_000;
 // The addon's file is a couple of megabytes. Something far bigger is not that
 // file, and reading it all into memory would become the app's problem.
 const MAX_SOURCE_BYTES = 48 * 1024 * 1024;
-// Names reach the model through the tool, so they come from the game as plain
-// single-line text of a sane length and nothing else. The shipped catalog is
-// held to the same rule (scripts/build-item-catalog.mjs), so nothing that gets
-// through here can break the tool's text.
-export const cleanName = (name) => {
-  const one = String(name).replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim();
-  if (one.length < 2 || one.length > 80 || /^\d+$/.test(one)) return null;
-  return /[{|]/.test(one) ? null : one;
-};
 
 export const scanDay = (epochSeconds = Date.now() / 1000) => Math.floor((epochSeconds - DAY_0) / DAY_SECONDS);
 
@@ -493,48 +484,20 @@ function loadNames(dataDir) {
   return names.map;
 }
 
-// --- the item names that ship with the app ----------------------------------
+// --- the item names from the player's own install -----------------------------
 
 // The addon's database is numbers, and what the app learns from the player's own
-// questions arrives one item at a time: without this, an install on its first day
-// can give a price for 7,510 items and name none of them, which reads as an empty
-// auction house (that is exactly what happened, see the note in lookup).
-// data/item-catalog.txt is the id -> name table of the whole classic item space,
-// built by scripts/build-item-catalog.mjs and embedded in the built program the
-// way the guide and the icons are. It is a floor, never the last word: a name the
-// game showed this player wins over its line for that item, every time.
-let catalog = null;
+// questions arrives one item at a time: without a table behind it, an install on
+// its first day can give a price for 7,510 items and name none of them, which
+// reads as an empty auction house (that is exactly what happened, see the note in
+// lookup). The table is this player's own game: item-names.js reads the item table
+// out of their install and leaves it in this app's data folder, and that file is
+// what is read back here - never the game's folder itself, which is what keeps an
+// answer fast and the install untouched. A name the game showed this player still
+// wins over it, every time.
+const installNames = (dataDir) => readItemIndex(dataDir)?.names ?? {};
 
-// The file's own lines: an id, a tab, a name. A comment, a blank, or anything that
-// is not an item is skipped, and a CRLF checkout (this repository is cloned with
-// git's autocrlf on Windows) reads exactly like an LF one.
-export function parseItemCatalog(text) {
-  const map = Object.create(null);
-  for (const line of String(text || '').split(/\r?\n/)) {
-    if (!line || line.startsWith('#')) continue;
-    const tab = line.indexOf('\t');
-    if (tab < 1) continue;
-    const id = Number(line.slice(0, tab));
-    const name = cleanName(line.slice(tab + 1));
-    if (name && Number.isSafeInteger(id) && id > 0) map[id] = name;
-  }
-  return map;
-}
-
-export function itemNameCatalog() {
-  if (!catalog) {
-    try {
-      catalog = parseItemCatalog(itemCatalogText());
-    } catch {
-      // No catalog is not a broken question: the app just knows fewer names, and
-      // says so the way it says it for an item nobody has shown it yet.
-      catalog = Object.create(null);
-    }
-  }
-  return catalog;
-}
-
-const withNames = (store, dataDir) => ({ ...store, names: loadNames(dataDir) });
+const withNames = (store, dataDir) => ({ ...store, names: loadNames(dataDir), catalog: installNames(dataDir) });
 
 export function nameCount(dataDir) {
   return Object.keys(loadNames(dataDir)).length;
@@ -716,12 +679,15 @@ export function lookup(store, params = {}, options = {}) {
   // Three places a name can come from, best first: what this question carries
   // with it (its bags, its shift-clicked links, an open auction house window:
   // the item is on the screen this second), what this player has shown the app
-  // before, and the table that ships with the app. The last one is what lets a
+  // before, and this player's own game files. The last one is what lets a
   // first-day install answer "what is Dreamfoil going for" instead of reporting
-  // an item it cannot name as an item nobody is buying.
+  // an item it cannot name as an item nobody is buying, and it is the server's
+  // own name for the item because it came out of this install.
   const fresh = params.known && typeof params.known === 'object' ? params.known : {};
   const learned = store.names || {};
-  const book = options.catalog && typeof options.catalog === 'object' ? options.catalog : itemNameCatalog();
+  const book = options.catalog && typeof options.catalog === 'object'
+    ? options.catalog
+    : store.catalog && typeof store.catalog === 'object' ? store.catalog : {};
   const nameOf = (id) => fresh[id] ?? learned[id] ?? book[id];
   const vendors = store.vendors || {};
   const maxAge = cleanAge(params.maxAgeDays);
@@ -792,8 +758,8 @@ export function lookup(store, params = {}, options = {}) {
     const asked = String(params.query || '').slice(0, 60);
     out.note = params.query && !ids.length
       ? named
-        ? `Nothing priced in "${key}" is called anything like "${asked}". ${realm.count.toLocaleString('en-US')} items are priced there and ${named.toLocaleString('en-US')} of them by name; the rest are items nothing has named yet (this server's own), so the item the player means may be one of those: that is not proof of an empty market. Try a shorter word, ask the player to shift-click it, or pass itemIds.`
-        : `No match for "${asked}", and this app cannot name any of the ${realm.count} priced items in "${key}": its shipped item name table did not load and it has not been shown anything yet. That is a fault here, not an empty market. Ask the player to shift-click the item, or pass itemIds if the question already names one.`
+        ? `Nothing priced in "${key}" is called anything like "${asked}". ${realm.count.toLocaleString('en-US')} items are priced there and ${named.toLocaleString('en-US')} of them by name; the rest are items this install could not name, so the item the player means may be one of those: that is not proof of an empty market. Try a shorter word, ask the player to shift-click it, or pass itemIds.`
+        : `No match for "${asked}", and this app cannot name any of the ${realm.count} priced items in "${key}": it could not read the item names out of this player's own game files and it has not been shown anything yet. That is a fault here, not an empty market. Ask the player to shift-click the item, or pass itemIds if the question already names one.`
       : `Nothing in "${key}" matches${maxAge !== null ? ` prices from the last ${maxAge} day${maxAge === 1 ? '' : 's'}` : ''} (${realm.count} items priced, ${named.toLocaleString('en-US')} of them known by name).`;
     return out;
   }

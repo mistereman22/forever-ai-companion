@@ -440,8 +440,14 @@ companion/
   src/cbor.js               Reads CBOR (what a price addon writes); decode only
   src/ah-store.js           Auction house prices: reads the player's Auctionator
                             database, keeps a price store, answers get_prices
-  data/item-catalog.txt     Item id → name table: what a price is called on an app
-                            that has not been shown the item yet
+  src/item-names.js         Item id → name, read out of the player's own game: the item
+                            table and the server's pushed rows, cached beside the prices
+  src/casc.js               Reads the install's own archives: build config, encoding,
+                            manifest, entry bytes, and the keys the install has itself
+  src/wdc5.js               Reads the rows of a WDC5 table, as this fork writes them
+  src/hotfix.js             Reads the client's hotfix cache (Cache/ADB): every row the
+                            server pushed over the build, and the install's own keys
+  src/salsa20.js            The cipher those archives need (Salsa20, no dependencies)
   tts/ForeverAICompanionTts.cs  Silent voice engine (C#)
   tray/Tray.cs              Icon next to the clock (C#)
   src/mac-shell.js          macOS: talks to the app's native part (menu bar, window, dialogs)
@@ -454,8 +460,12 @@ companion/
   knowledge-builtin/        WoW Forever guide (base) and detailed topics
   scripts/build.js          Packages ForeverAICompanion.exe
   scripts/build-mac.js      Packages Forever AI Companion.app and its zip
-  scripts/build-item-catalog.mjs
-                            Rebuilds data/item-catalog.txt from public item lists
+  scripts/item-index-report.mjs
+                            Reads one game install and reports what it can name: the
+                            live check of the five modules above, on somebody's real game
+  scripts/ah-record-breakdown.mjs
+                            Reads one Auctionator.lua and counts what the price store
+                            made of it: item keys, suffix keys, records with nothing in
   test/                     Tests (they run the addon's real Lua)
 ```
 
