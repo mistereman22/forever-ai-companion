@@ -10,10 +10,14 @@ import path from 'node:path';
 import { ask, runToolLoop, TOOL_ROUNDS_MAX } from '../src/providers.js';
 import { contextServer } from '../src/context-tools.js';
 import { buildMessages, buildSystem } from '../src/prompt.js';
-import { loadConfig, wowPaths } from '../src/config.js';
+import { env, loadConfig, wowPaths } from '../src/config.js';
 import { install } from '../src/install.js';
 import { handleRequest } from '../src/watcher.js';
 import { t } from '../src/i18n.js';
+
+// handleRequest reads and writes price files under env.dataDir: without this the
+// tests below leave a fake "not installed" note in the app's real data folder.
+env.dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tool-loop-data-'));
 
 const toolReq = () => ({
   id: 'r1',
@@ -21,7 +25,6 @@ const toolReq = () => ({
   history: [{ q: 'hi', a: 'hello' }],
   context: {
     character: { name: 'Sharp', level: 24 },
-    auctionPrices: [{ name: 'Wool', itemId: 1234, price: '1s50c', seenAt: '2026-12-01 12:00' }],
     gear: [{ slot: 'MainHand', name: 'Sharp Sword' }],
     bank: { seenAt: '2026-12-01 12:00', items: [{ name: 'Wool', count: 40 }] },
   },
@@ -58,7 +61,7 @@ function scriptedAnthropic(script) {
 
 test('anthropic: happy path — pull a section, answer, usage summed over turns', async () => {
   const client = scriptedAnthropic([
-    { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'get_economy', input: {} }], usage: usage(100, 0, 5), model: 'm1' },
+    { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'get_bank', input: {} }], usage: usage(100, 0, 5), model: 'm1' },
     { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Wool sells at 1s50c.' }], usage: usage(200, 100, 7), model: 'm2' },
   ]);
   const dp = contextServer(toolReq());
@@ -68,7 +71,7 @@ test('anthropic: happy path — pull a section, answer, usage summed over turns'
   assert.deepEqual(out.usage, { input: 400, cached: 100, output: 12 });
 
   const first = client.calls[0];
-  assert.ok(first.tools.map((x) => x.name).includes('get_economy'));
+  assert.ok(first.tools.map((x) => x.name).includes('get_bank'));
   assert.match(first.system[0].text, /## Character data tools/);
   assert.match(first.system[0].text, /get_guide_topic/);
   assert.equal(first.system[0].cache_control.type, 'ephemeral');
@@ -76,12 +79,12 @@ test('anthropic: happy path — pull a section, answer, usage summed over turns'
   const second = client.calls[1];
   assert.equal(second.messages.length, 3);
   assert.equal(second.messages[1].role, 'assistant');
-  assert.deepEqual(second.messages[1].content[0], { type: 'tool_use', id: 't1', name: 'get_economy', input: {} });
+  assert.deepEqual(second.messages[1].content[0], { type: 'tool_use', id: 't1', name: 'get_bank', input: {} });
   assert.equal(second.messages[2].role, 'user');
   const result = second.messages[2].content[0];
   assert.equal(result.type, 'tool_result');
   assert.equal(result.tool_use_id, 't1');
-  assert.match(result.content, /^auctionPrices: last opened \d+ days ago\n\{"/);
+  assert.match(result.content, /^bank: last opened \d+ days ago\n\{"/);
   assert.equal(dp.stats().calls, 1);
 });
 
@@ -250,7 +253,7 @@ test('openai-compatible: a tool loop with usage accumulated', async () => {
   const bodies = [];
   const replies = [
     // The question: one tool call.
-    { choices: [{ message: { tool_calls: [{ id: 'c1', type: 'function', function: { name: 'get_economy', arguments: '{}' } }] } }], usage: { prompt_tokens: 100, completion_tokens: 5, total_tokens: 105 } },
+    { choices: [{ message: { tool_calls: [{ id: 'c1', type: 'function', function: { name: 'get_bank', arguments: '{}' } }] } }], usage: { prompt_tokens: 100, completion_tokens: 5, total_tokens: 105 } },
     // After the tool result: the answer.
     { choices: [{ message: { content: 'Sell it in Stormwind.' } }], usage: { prompt_tokens: 150, completion_tokens: 8, total_tokens: 158 } },
   ];
@@ -264,12 +267,12 @@ test('openai-compatible: a tool loop with usage accumulated', async () => {
     const out = await ask(openaiCfg('https://a.test/v1'), 'SYS', [{ role: 'user', content: 'Q' }], toolReq(), contextServer(toolReq()));
     assert.equal(out.text, 'Sell it in Stormwind.');
     assert.deepEqual(out.usage, { input: 250, cached: 0, output: 13 }, 'usage from both loop turns');
-    assert.ok(bodies[0].tools.map((x) => x.function.name).includes('get_economy'));
+    assert.ok(bodies[0].tools.map((x) => x.function.name).includes('get_bank'));
     assert.match(bodies[0].messages[0].content, /## Character data tools/);
     const toolTurn = bodies[1].messages.at(-1);
     assert.equal(toolTurn.role, 'tool');
     assert.equal(toolTurn.tool_call_id, 'c1');
-    assert.match(toolTurn.content, /^auctionPrices: last opened \d+ days ago\n\{"/);
+    assert.match(toolTurn.content, /^bank: last opened \d+ days ago\n\{"/);
 
     // Second question of the session: the tools come again.
     await ask(openaiCfg('https://a.test/v1'), 'SYS', [{ role: 'user', content: 'Q2' }], toolReq(), contextServer(toolReq()));
@@ -358,7 +361,7 @@ test('openai-compatible: calls without ids pair up, only wire fields replay (plu
   const bodies = [];
   const replies = [
     // An id-less tool call plus a reasoning trace some servers attach.
-    { choices: [{ message: { content: null, reasoning_content: 'thinking...', tool_calls: [{ type: 'function', function: { name: 'get_economy', arguments: '{}' } }] } }], usage: { prompt_tokens: 10, completion_tokens: 2, total_tokens: 12 } },
+    { choices: [{ message: { content: null, reasoning_content: 'thinking...', tool_calls: [{ type: 'function', function: { name: 'get_bank', arguments: '{}' } }] } }], usage: { prompt_tokens: 10, completion_tokens: 2, total_tokens: 12 } },
     { choices: [{ message: { content: 'Wool sells at 1s50c.' } }], usage: { prompt_tokens: 15, completion_tokens: 3, total_tokens: 18 } },
   ];
   let n = 0;
@@ -374,7 +377,7 @@ test('openai-compatible: calls without ids pair up, only wire fields replay (plu
     assert.equal(assistant.role, 'assistant');
     assert.equal(assistant.content, null);
     assert.equal(assistant.reasoning_content, 'thinking...', 'the reasoning trace comes back so the model does not re-think');
-    assert.deepEqual(assistant.tool_calls, [{ id: 'call_0', type: 'function', function: { name: 'get_economy', arguments: '{}' } }], 'a missing id gets a stable one');
+    assert.deepEqual(assistant.tool_calls, [{ id: 'call_0', type: 'function', function: { name: 'get_bank', arguments: '{}' } }], 'a missing id gets a stable one');
     assert.equal(bodies[1].messages[3].tool_call_id, 'call_0', 'the tool result answers the generated id');
   } finally {
     globalThis.fetch = realFetch;
@@ -392,7 +395,7 @@ test('end to end: a request with the data tools on forks the context and the mod
 
   const bodies = [];
   const replies = [
-    { choices: [{ message: { tool_calls: [{ id: 'c1', type: 'function', function: { name: 'get_economy', arguments: '{}' } }] } }], usage: { prompt_tokens: 50, completion_tokens: 5, total_tokens: 55 } },
+    { choices: [{ message: { tool_calls: [{ id: 'c1', type: 'function', function: { name: 'get_bank', arguments: '{}' } }] } }], usage: { prompt_tokens: 50, completion_tokens: 5, total_tokens: 55 } },
     { choices: [{ message: { content: 'Wool sells for about 1s50c.' } }], usage: { prompt_tokens: 80, completion_tokens: 6, total_tokens: 86 } },
   ];
   let step = 0;
@@ -415,7 +418,7 @@ test('end to end: a request with the data tools on forks the context and the mod
     context: {
       character: { name: 'Sharp', class: 'Hunter', level: 24 },
       position: { zone: 'Stormwind' },
-      auctionPrices: [{ name: 'Wool', itemId: 1234, price: '1s50c', seenAt: '2026-12-01 12:00' }],
+      bank: { seenAt: '2026-12-01 12:00', items: [{ name: 'Wool', count: 40 }] },
     },
     history: [],
   };
@@ -433,18 +436,18 @@ test('end to end: a request with the data tools on forks the context and the mod
     assert.equal(events[1].type, 'think', 'each model round reports its duration');
     assert.equal(events[1].id, 'e2e-1');
     assert.ok(events[1].seconds >= 0);
-    assert.deepEqual(events[2], { type: 'tool', id: 'e2e-1', tool: 'get_economy' }, 'each pull is reported as it happens');
+    assert.deepEqual(events[2], { type: 'tool', id: 'e2e-1', tool: 'get_bank' }, 'each pull is reported as it happens');
     assert.equal(events[3].type, 'think');
     assert.equal(events[4].type, 'answer');
 
     const firstReal = bodies[0];
     const userJson = firstReal.messages.at(-1).content;
     assert.ok(userJson.includes('"character"') && userJson.includes('"position"'));
-    assert.ok(!userJson.includes('"auctionPrices"'));
+    assert.ok(!userJson.includes('"bank"'));
     assert.match(firstReal.messages[0].content, /## Character data tools/);
     const toolTurn = bodies[1].messages.at(-1);
     assert.equal(toolTurn.role, 'tool');
-    assert.match(toolTurn.content, /^auctionPrices: last opened \d+ days ago\n\{"auctionPrices":/);
+    assert.match(toolTurn.content, /^bank: last opened \d+ days ago\n\{"bank":/);
 
     const inbox = fs.readFileSync(path.join(wowPaths(dir).slotDir(1), 'Inbox.lua'), 'utf8');
     assert.ok(inbox.includes('Wool sells for about 1s50c.'));

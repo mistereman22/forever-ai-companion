@@ -180,7 +180,7 @@ local TRIMS = {
   end,
   function(ctx)
     ctx.spells, ctx.currencies, ctx.reputations = nil, nil, nil
-    ctx.actionBars, ctx.spellsNotOnBars, ctx.stable, ctx.auctionPrices = nil, nil, nil, nil
+    ctx.actionBars, ctx.spellsNotOnBars, ctx.stable = nil, nil, nil
   end,
   function(ctx) ctx.quests = without(ctx.quests, { "goal", "nextStep" }) end,
   -- The inline conversation goes late: follow-ups need it ("the weapon I
@@ -315,35 +315,6 @@ function Core:RememberBeastTraining(kind)
   b.seenAt = date("%Y-%m-%d %H:%M")
   self:CharData().beastTraining = b
   return true
-end
-
--- Auction prices seen, per realm and faction (each has its own auction house):
--- itemId -> { name, unit = cheapest buyout per item in copper, seenAt }.
-local MAX_PRICES = 1000
-function Core:Prices()
-  if not ns.db then return nil end
-  local key = (GetRealmName and GetRealmName() or "?") .. "-" .. (UnitFactionGroup and UnitFactionGroup("player") or "?")
-  ns.db.prices = ns.db.prices or {}
-  ns.db.prices[key] = ns.db.prices[key] or {}
-  return ns.db.prices[key]
-end
-
-function Core:RememberPrices()
-  local prices = self:Prices()
-  if not prices then return end
-  local seenAt = date("%Y-%m-%d %H:%M")
-  for _, p in ipairs(ns.Collect:AuctionPrices() or {}) do
-    if p.itemId and p.unit and p.unit > 0 and p.name then
-      prices[p.itemId] = { name = p.name, unit = math.floor(p.unit), seenAt = seenAt }
-    end
-  end
-  -- Keep the most recent ones.
-  local ids = {}
-  for id in pairs(prices) do ids[#ids + 1] = id end
-  if #ids > MAX_PRICES then
-    table.sort(ids, function(a, b) return prices[a].seenAt > prices[b].seenAt end)
-    for i = MAX_PRICES + 1, #ids do prices[ids[i]] = nil end
-  end
 end
 
 function Core:RememberStable()
@@ -577,10 +548,7 @@ for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "BANKFRAME_OPENED", "BANKFR
                      "PLAYERBANKSLOTS_CHANGED", "TAXIMAP_OPENED", "QUEST_TURNED_IN",
                      "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE",
                      "CRAFT_SHOW", "CRAFT_UPDATE", "TRAINER_SHOW", "TRAINER_UPDATE",
-                     "PET_STABLE_SHOW", "PET_STABLE_UPDATE",
-                     "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_RESULTS_ADDED",
-                     "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED",
-                     "AUCTION_ITEM_LIST_UPDATE" }) do
+                     "PET_STABLE_SHOW", "PET_STABLE_UPDATE" }) do
   pcall(events.RegisterEvent, events, e)
 end
 
@@ -589,10 +557,6 @@ end
 local RECIPE_EVENTS = {
   TRADE_SKILL_SHOW = "trade", TRADE_SKILL_UPDATE = "trade", TRADE_SKILL_LIST_UPDATE = "trade",
   CRAFT_SHOW = "craft", CRAFT_UPDATE = "craft", TRAINER_SHOW = "trainer", TRAINER_UPDATE = "trainer",
-  -- Auction results on screen: remember their prices.
-  AUCTION_HOUSE_BROWSE_RESULTS_UPDATED = "prices", AUCTION_HOUSE_BROWSE_RESULTS_ADDED = "prices",
-  COMMODITY_SEARCH_RESULTS_UPDATED = "prices", ITEM_SEARCH_RESULTS_UPDATED = "prices",
-  AUCTION_ITEM_LIST_UPDATE = "prices",
 }
 local recipesPending = {}
 local function rememberRecipesSoon(kind)
@@ -600,9 +564,7 @@ local function rememberRecipesSoon(kind)
   recipesPending[kind] = true
   C_Timer.After(0.5, function()
     recipesPending[kind] = nil
-    if kind == "prices" then
-      pcall(Core.RememberPrices, Core)
-    elseif kind == "trainer" then
+    if kind == "trainer" then
       pcall(Core.RememberBeastTraining, Core)
     elseif kind == "craft" then
       -- A classic craft window is either enchanting or Beast Training.

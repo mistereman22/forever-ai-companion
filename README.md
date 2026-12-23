@@ -65,7 +65,7 @@ With every question the AI receives, without you having to explain anything:
 - your **quests** with progress, rewards and the real coordinates of where to do them;
 - your **target** (family, whether it counts for a quest, its tooltip), recent error messages and deaths;
 - **professions**, reputations, dungeon lockouts and group;
-- the **items you link** in the question, the **window you have open** (a quest, a vendor, a trainer, Beast Training, the flight map, the auction house, loot), your **recipes** and the **auction prices** you have seen for the items you own.
+- the **items you link** in the question, the **window you have open** (a quest, a vendor, a trainer, Beast Training, the flight map, the auction house, loot) and your **recipes**.
 
 So you can ask things like *"What should I do now?"*, *"Is this ring better?"* or *"Which dungeon should I run?"* and get an answer for **your** character.
 
@@ -146,7 +146,7 @@ Coming from version 1.5.0 or earlier, the app and the addon move to new folder n
 - **Ask about a specific item**: while typing, shift-click an item (in your bags, a vendor, a quest reward…) to put it in the question, like in the chat box: *"Is [this ring] better than mine?"*. The AI gets its full stats, and the link stays clickable in your message.
 - **Clickable items in the answers**: when the assistant names an item from your gear, bags, bank, quest rewards or an open vendor, it shows up as a real item link. Hover it for the tooltip, click to open it, shift-click to paste it in the chat or ctrl-click to try it on. Items that aren't in your data (for example, dungeon loot) are written as plain text.
 - **Ask about what's open**: with a quest, vendor, trainer, Beast Training, flight map, auction house or loot window open, the AI sees it, and a new chat suggests questions about that window. Try *"Should I accept this quest?"*, *"Which reward should I pick?"*, *"What should I buy here?"*, *"What should I teach my pet?"* or *"What from my bags should I sell here?"*.
-- **Auction prices**: every price you see at the auction house is remembered (per realm and faction), so later the AI can tell you what your items are worth even with the auction house closed.
+- **Auction prices**: if you use **Auctionator**, the app reads the price database that addon already saves (it never writes to it) and answers for the whole realm: for gear it gives every auction suffix its own price, so *"what's my pauldron of the Tiger worth"* gets the Tiger's price, not the cheapest pauldron's.
 - **Professions**: open each profession window once and the addon remembers your recipes, so you can ask *"What can I craft with what I have?"* or *"Which recipe should I make to level up?"*.
 - **Is the app ready?** The line under the chat title tells you. Green: the app is open and ready. Red: questions won't be answered yet, and it says why (the app is closed or not responding, no AI is chosen, or your AI needs you to sign in). Hover it for what to do.
 - **Tokens used**: next to each answer's time you see how many tokens it used (*"18.2k tokens"*), and under the text box, below **Send**, the whole chat's total. Hover them for the detail: tokens read (your data, the guide and what it looked up; the part from the cache counts much less) and written. It's what your plan or API key is measured in. The dashboard's recent questions show it too.
@@ -437,6 +437,19 @@ companion/
   src/antigravity.js        Antigravity CLI: install, sign-in and running it
   src/tts-voice.js          Installs the silent voice
   src/migrate.js            Moves installs from the project's previous name
+  src/cbor.js               Reads CBOR (what a price addon writes); decode only
+  src/ah-store.js           Auction house prices: reads the player's Auctionator
+                            database, keeps a price store, answers get_prices
+  src/item-names.js         Item id → name, read out of the player's own game: the item
+                            table and the server's pushed rows, cached beside the prices
+  src/casc.js               Reads the install's own archives: build config, encoding,
+                            manifest, entry bytes, and the keys the install has itself
+  src/hash64.js             The manifest's name hash: Jenkins hashlittle2 of a path,
+                            upper-cased and backslashed, as CascLib and the game do it
+  src/wdc5.js               Reads the rows of a WDC5 table, as this fork writes them
+  src/hotfix.js             Reads the client's hotfix cache (Cache/ADB): every row the
+                            server pushed over the build, and the install's own keys
+  src/salsa20.js            The cipher those archives need (Salsa20, no dependencies)
   tts/ForeverAICompanionTts.cs  Silent voice engine (C#)
   tray/Tray.cs              Icon next to the clock (C#)
   src/mac-shell.js          macOS: talks to the app's native part (menu bar, window, dialogs)
@@ -449,6 +462,12 @@ companion/
   knowledge-builtin/        WoW Forever guide (base) and detailed topics
   scripts/build.js          Packages ForeverAICompanion.exe
   scripts/build-mac.js      Packages Forever AI Companion.app and its zip
+  scripts/item-index-report.mjs
+                            Reads one game install and reports what it can name: the
+                            live check of the five modules above, on somebody's real game
+  scripts/ah-record-breakdown.mjs
+                            Reads one Auctionator.lua and counts what the price store
+                            made of it: item keys, suffix keys, records with nothing in
   test/                     Tests (they run the addon's real Lua)
 ```
 

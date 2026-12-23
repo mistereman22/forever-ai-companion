@@ -1,6 +1,9 @@
 // Serves character data as tools, so the model pulls what a question needs
-// instead of the app inlining everything. Stateless: no config, keys or I/O.
+// instead of the app inlining everything. Stateless: no config, keys or I/O. The
+// auction house store it can serve arrives as data from the caller; the query
+// over it is pure too, and lives with the store's shape in ah-store.js.
 import { coreContext, guideSection } from './prompt.js';
+import { contextNames, lookup as lookupPrices, pricesNoteText } from './ah-store.js';
 import { normalizeText, rankTopicSections, topicSections } from './guide.js';
 
 // Every section the addon can send is either inline (CORE_SECTIONS in
@@ -14,7 +17,6 @@ export const TOOL_SECTIONS = {
   get_professions: ['professions', 'knownRecipes'],
   get_reputation: ['reputations', 'currencies', 'lockouts'],
   get_pet: ['pet', 'beastTraining', 'stable'],
-  get_economy: ['auctionPrices'],
   get_travel: ['knownFlightPaths'],
 };
 
@@ -99,22 +101,25 @@ export const TOOL_DEFS = [
     parameters: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
-    name: 'get_economy',
-    summary: 'auction house prices seen for their items',
-    description: 'The cheapest auction house buyout per item the addon saw while the player browsed the auction house (for items in bags or bank), each with the moment its price was seen. A long list can be narrowed with "filter".',
-    parameters: {
-      type: 'object',
-      properties: {
-        filter: { type: 'string', description: 'Optional: only entries whose name contains this text, e.g. "ore"' },
-      },
-      additionalProperties: false,
-    },
-  },
-  {
     name: 'get_travel',
     summary: 'the flight points the player has learned',
     description: 'The flight points the player has learned: only the ones seen on a flight map since the addon was installed, so the list may be incomplete, and names may repeat in two languages if the client language changed.',
     parameters: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'get_prices',
+    summary: 'every auction house price the player\'s own price addon recorded, per item and per auction suffix',
+    description: 'Auctionator prices on this computer; one realm per answer, named. Ask by name ("Thorium Ring") or itemIds. Each matched item returns EVERY entry held: one per auction suffix plus a "suffix": null item summary, each with price, quantity and age, cheapest first, plus the vendor price. No averages, history or trends: quote the entries or their spread. Naming a suffix in the query still returns all the item\'s entries. "Nothing is named that" is NOT "nobody is buying"; an entry days old is not an empty market. `matched` vs `returned` flags dropped items; `notInDatabase` ids with no record.',
+    parameters: {
+      type: 'object',
+      properties: {
+        itemIds: { type: 'array', items: { type: 'integer' }, description: 'Optional: these item ids, in this order' },
+        query: { type: 'string', description: 'Optional: items whose name contains this text, e.g. "Flask of Supreme Mana", "Thorium" or "pauldrons of the Tiger"' },
+        realm: { type: 'string', description: 'Optional: which price list to use, e.g. "PvP Horde". Defaults to the largest one; the answer says which was used' },
+        limit: { type: 'integer', description: 'Optional: how many items to return in full (default 10, up to 20). Every entry of a returned item is always there' },
+      },
+      additionalProperties: false,
+    },
   },
   {
     name: 'get_guide_topic',
@@ -200,7 +205,7 @@ const listJoin = (names) => names.length <= 1
 
 // Sections that accept the optional "filter": a normalized (accents and
 // punctuation stripped, case-insensitive) substring match on each entry's name.
-const FILTERABLE = new Set(['inventory', 'bank', 'auctionPrices']);
+const FILTERABLE = new Set(['inventory', 'bank']);
 
 const nameMatches = (entry, q) => {
   const n = entry && typeof entry === 'object' ? entry.name : null;
@@ -208,8 +213,8 @@ const nameMatches = (entry, q) => {
 };
 
 // Handles the shapes these sections come in: a plain list of entries with a
-// name (inventory, and auctionPrices: the addon caps it at 40) and
-// { seenAt, items } (bank). Any other keyed object is filtered entry by entry.
+// name (inventory) and { seenAt, items } (bank). Any other keyed object is
+// filtered entry by entry.
 function applyNameFilter(value, q) {
   if (Array.isArray(value)) {
     const kept = value.filter((e) => nameMatches(e, q));
@@ -227,9 +232,17 @@ function applyNameFilter(value, q) {
 }
 
 // The data plane for one question. `topics` is the parsed topics guide
-// ({ meta, body }) for get_guide_topic; `now` only for tests.
-export function contextServer(req, { topics = null, now = new Date() } = {}) {
-  const snapshot = buildSnapshot(req);
+// ({ meta, body }) for get_guide_topic; `prices` is the auction house store read
+// from disk (see ah-store.js's loadPrices / openStore) or { pricesNote } naming
+// why there is none; `priceDataDir` the folder to read it from again in the MCP
+// child; `now` only for tests.
+export function contextServer(req, { topics = null, prices = null, priceDataDir = null, now = new Date() } = {}) {
+  const store = prices && Object.keys(prices?.realms || {}).length ? prices : null;
+  const snapshot = {
+    ...buildSnapshot(req),
+    prices: store,
+    pricesNote: !store && typeof prices?.pricesNote === 'string' ? prices.pricesNote : null,
+  };
   const state = { calls: 0, bytes: 0 };
 
   const toolOf = {};
@@ -251,6 +264,18 @@ export function contextServer(req, { topics = null, now = new Date() } = {}) {
     }
     const absent = Object.keys(toolOf).filter((s) => sections[s] === undefined);
     if (absent.length) lines.push(`Not available right now (the game did not provide them): ${absent.join(', ')}.`);
+    // The auction house store is not a section from the game: it comes from the player's
+    // own price addon, so it is there or it is not, whatever the game sent.
+    if (snapshot.prices) {
+      const where = Object.entries(snapshot.prices.realms)
+        .map(([key, one]) => `"${key}" (${one.count} items)`).join(', ');
+      lines.push(`auction house prices: get_prices serves ${where}` +
+        `${snapshot.prices.scannedAt ? `, last scanned ${snapshot.prices.scannedAt}` : ''}.`);
+    } else {
+      lines.push(snapshot.pricesNote
+        ? pricesNoteText(snapshot.pricesNote)
+        : 'auction house prices: get_prices has no data on this computer (no Auctionator price database was found).');
+    }
     return `Sections you can pull with the other tools, with size and freshness:\n${lines.join('\n')}`;
   }
 
@@ -323,6 +348,22 @@ export function contextServer(req, { topics = null, now = new Date() } = {}) {
     })}`;
   }
 
+  // The auction house store arrives as data, read once per question by the app; the query is
+  // pure and lives in ah-store.js. No store: the note names which situation this is
+  // (see ah-store.js's pricesNoteText).
+  function servePrices(args) {
+    if (!snapshot.prices) return pricesNoteText(snapshot.pricesNote);
+    // Names this question carries are as good as remembered ones: the item on screen
+    // is an id and a name the tool can use this second.
+    const known = Object.fromEntries(contextNames(snapshot.sections));
+    const out = lookupPrices(snapshot.prices, { ...(args || {}), known });
+    // Only the scan day: a UTC timestamp next to a local date reads as a contradiction.
+    const when = snapshot.prices.scannedAt
+      ? `last scan ${snapshot.prices.scannedAt}`
+      : 'no scan date recorded';
+    return `auction house prices (Auctionator, ${when})\n${JSON.stringify(out)}`;
+  }
+
   function serveTopic(query) {
     if (!topics) return 'guide topic: the WoW Forever topics guide is not available right now.';
     const q = String(query || '').trim();
@@ -341,11 +382,13 @@ export function contextServer(req, { topics = null, now = new Date() } = {}) {
     if (name === 'get_context_index') return serveIndex();
     if (name === 'get_guide_topic') return serveTopic(args?.topic);
     if (name === 'get_professions') return serveProfessions(args);
+    if (name === 'get_prices') return servePrices(args);
     return serveSections(TOOL_SECTIONS[name], args);
   }
 
   async function call(name, args = {}) {
-    const known = name === 'get_context_index' || name === 'get_guide_topic' || Boolean(TOOL_SECTIONS[name]);
+    const known = name === 'get_context_index' || name === 'get_guide_topic' ||
+      name === 'get_prices' || Boolean(TOOL_SECTIONS[name]);
     if (!known) {
       return `[Unknown tool: ${name}. Available: ${TOOL_NAMES.join(', ')}.]`;
     }
@@ -364,8 +407,12 @@ export function contextServer(req, { topics = null, now = new Date() } = {}) {
     snapshot,
     systemSection: () => SYSTEM_SECTION,
     // The parsed topics guide (or null): the MCP server child serves the same
-    // data plane from a serialized snapshot (see mcp.js).
+    // data plane from a serialized snapshot (see mcp.js). The auction house store
+    // rides as a folder to read it from, not as the items themselves: it is a few
+    // megabytes and the frame has no room for it.
     topics: () => topics,
+    prices: () => snapshot.prices,
+    priceDataDir: () => priceDataDir,
     call,
     stats: () => ({ calls: state.calls, bytes: state.bytes }),
   };

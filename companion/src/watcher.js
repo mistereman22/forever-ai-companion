@@ -6,7 +6,7 @@
 //  - from screenshots in WoW's Screenshots folder (older addon versions).
 import fs from 'node:fs';
 import path from 'node:path';
-import { PROACTIVE_KINDS, wowPaths } from './config.js';
+import { PROACTIVE_KINDS, env, wowPaths } from './config.js';
 import { decodeImage } from './image.js';
 import { GridUnreadableError, decodeGrid } from './grid.js';
 import { publishInbox, resetSignals, ringSignal } from './inbox.js';
@@ -14,6 +14,8 @@ import { buildMessages, buildSystem, cleanAnswer, loadKnowledge, plainAnswer, pl
 import { guideFreshness } from './guide.js';
 import { ask, askWithRetries, canSearch, supportsContextTools } from './providers.js';
 import { contextServer } from './context-tools.js';
+import { loadPrices, rememberNames } from './ah-store.js';
+import { startIndexRefresh } from './item-names.js';
 import { loadSession, rememberTurn } from './session.js';
 import { loadState, saveState } from './state.js';
 import { loadContextCache, resolveContext, saveContextCache } from './context-cache.js';
@@ -85,7 +87,12 @@ export async function handleRequest(req, {
   // tools; proactive tips keep the full context inline. Built after
   // resolveContext, so the snapshot holds the complete rehydrated context.
   const gated = !req.proactive && !req.probeStart && !req.probe && supportsContextTools(cfg);
-  const dataPlane = gated ? contextServer(req, { topics }) : null;
+  // The price database the player's other addon keeps knows items by number only.
+  // Every question carries names, so each one teaches the app a few more, whatever
+  // provider it is answered by.
+  if (req.context) rememberNames(req.context, { dataDir: env.dataDir });
+  const prices = gated ? loadPrices({ wowDir: paths.wowDir, dataDir: env.dataDir, log }) : null;
+  const dataPlane = gated ? contextServer(req, { topics, prices, priceDataDir: env.dataDir }) : null;
   if (dataPlane) {
     const serve = dataPlane.call.bind(dataPlane);
     dataPlane.call = (name, args) => {
@@ -190,15 +197,26 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
 
   // One request at a time, whatever the source.
   let queue = Promise.resolve();
+  // A counter, not a flag: with two requests queued, the first one's end would clear a
+  // boolean while the second is still being answered, and the index refresh below would
+  // start its walk mid-question.
+  let pending = 0;
   const enqueue = (req) => {
+    pending++;
     queue = queue
       .then(() => handleRequest(req, {
         cfg, paths, state, system, log, onEvent, contextCache, saveCache: saveContextCache, probeMonitor,
         topics: guides?.topics?.() ?? null,
       }))
-      .catch((e) => log(`Error: ${e.message}`));
+      .catch((e) => log(`Error: ${e.message}`))
+      .finally(() => { pending--; });
     return queue;
   };
+
+  // The item names, refreshed while the app is idle: a read walks this player's install and writes
+  // the index the price tool reads (see item-names.js), so it is not done while a question is on its
+  // way through. The install will still be here in ten minutes; the answer will not.
+  const itemNames = startIndexRefresh({ wowDir: paths.wowDir, dataDir: env.dataDir, log, isBusy: () => pending > 0 });
 
   // A request we saw but could not read: tell the addon so the question
   // shows an error instead of "thinking..." forever.
@@ -297,6 +315,7 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
   return {
     stop: () => {
       clearInterval(timer);
+      itemNames.stop();
       if (reader) reader.stop();
       probeMonitor.stop();
       voice.stop();
