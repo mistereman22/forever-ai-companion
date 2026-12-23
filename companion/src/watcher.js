@@ -197,23 +197,26 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
 
   // One request at a time, whatever the source.
   let queue = Promise.resolve();
-  let busy = false;
+  // A counter, not a flag: with two requests queued, the first one's end would clear a
+  // boolean while the second is still being answered, and the index refresh below would
+  // start its walk mid-question.
+  let pending = 0;
   const enqueue = (req) => {
-    busy = true;
+    pending++;
     queue = queue
       .then(() => handleRequest(req, {
         cfg, paths, state, system, log, onEvent, contextCache, saveCache: saveContextCache, probeMonitor,
         topics: guides?.topics?.() ?? null,
       }))
       .catch((e) => log(`Error: ${e.message}`))
-      .finally(() => { busy = false; });
+      .finally(() => { pending--; });
     return queue;
   };
 
   // The item names, refreshed while the app is idle: a read walks this player's install and writes
   // the index the price tool reads (see item-names.js), so it is not done while a question is on its
   // way through. The install will still be here in ten minutes; the answer will not.
-  const itemNames = startIndexRefresh({ wowDir: paths.wowDir, dataDir: env.dataDir, log, isBusy: () => busy });
+  const itemNames = startIndexRefresh({ wowDir: paths.wowDir, dataDir: env.dataDir, log, isBusy: () => pending > 0 });
 
   // A request we saw but could not read: tell the addon so the question
   // shows an error instead of "thinking..." forever.
