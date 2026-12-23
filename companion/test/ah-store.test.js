@@ -245,6 +245,34 @@ test('prices answer by name, by id, and by what is missing', () => {
   assert.match(lookup(store, { query: 'Thorium', maxAgeDays: 0 }).staleNote, /last 0 days/);
 });
 
+test('an item it cannot name is never reported as an item with no price', () => {
+  const store = openStore(dataDir);
+  // The price list holds both herbs; the app has simply never been shown them.
+  const blind = { ...store, names: {} };
+  const note = lookup(blind, { query: 'Dreamfoil' }).note;
+  assert.match(note, /knows the name of none of the \d+ priced items/);
+  assert.match(note, /NOT a sign of an empty market/);
+  assert.equal(lookup(blind, { query: 'Dreamfoil' }).prices.length, 0);
+
+  // The same question with the item in it (a bag, a link, an open auction house
+  // window) resolves immediately: the id was never the problem.
+  const named = lookup(store, { query: 'Gauntlets', known: { 14950: 'Silver Hand Gauntlets' } });
+  assert.equal(named.prices.length, 1);
+  assert.equal(named.prices[0].id, 14950);
+
+  // And a name it does know, that nothing matches, says to try an id.
+  assert.match(lookup(store, { query: 'ZZZZnothing' }).note, /Try a shorter word, or the item id/);
+});
+
+test('an average comes with the days it was taken over', () => {
+  const row = lookup(openStore(dataDir), { itemIds: [15408] }).prices[0];
+  assert.equal(row.historyDays, 2, 'the addon has written two days');
+  assert.equal(row.averageOf, '2 days');
+  // 920 and 1228 copper on the two days it has.
+  assert.equal(row.average, money((920 + 1228) / 2));
+  assert.equal(row.price, '0g 12s 28c', 'the standing price is still its own number');
+});
+
 test('the tool serves it, and says so when there is nothing', async () => {
   const withStore = contextServer({ id: 'q1', context: {} }, { prices: openStore(dataDir), priceDataDir: dataDir });
   const index = await withStore.call('get_context_index');
@@ -258,6 +286,16 @@ test('the tool serves it, and says so when there is nothing', async () => {
   const empty = contextServer({ id: 'q2', context: {} }, {});
   assert.match(await empty.call('get_prices', { query: 'anything' }), /no price database on this computer/);
   assert.match(await empty.call('get_context_index'), /get_prices has no data on this computer/);
+
+  // Names the question itself carries reach the tool without waiting for anything
+  // to be remembered: this is the item on screen, so it is an id right now.
+  const blind = { ...openStore(dataDir), names: {} };
+  const fromScreen = contextServer(
+    { id: 'q3', context: { inventory: [{ itemId: 15408, name: 'Thorium Bar', count: 4 }] } },
+    { prices: blind },
+  );
+  const answer2 = await fromScreen.call('get_prices', { query: 'Thorium' });
+  assert.equal(JSON.parse(answer2.split('\n')[1]).prices[0].id, 15408);
 });
 
 test('suffix labels come from the addon\'s data, and are optional', () => {

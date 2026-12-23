@@ -496,13 +496,21 @@ export function nameCount(dataDir) {
   return Object.keys(loadNames(dataDir)).length;
 }
 
+// The {itemId: name} pairs in one question's data: the bags, the bank, the gear,
+// the links in the question, the auction house window, a quest's rewards. Pure,
+// so the tool can use the names this very question carries as well as the ones
+// remembered from earlier ones (see context-tools.js).
+export function contextNames(context) {
+  return walk(context, 0);
+}
+
 // Any object in the question's data that pairs an item id with a name counts:
 // the bags, the bank, the gear, the links in the question, the auction house
 // window, a quest's rewards.
 export function rememberNames(context, { dataDir, now = Date.now() } = {}) {
   try {
     const map = loadNames(dataDir);
-    const seen = walk(context, 0);
+    const seen = contextNames(context);
     let changed = 0;
     for (const [id, name] of seen) {
       if (map[id] !== name) { map[id] = name; changed++; }
@@ -616,8 +624,20 @@ function priceRow(id, one, name, { labels, vendors, days }) {
   if (vendors?.[id]) out.vendorPrice = money(vendors[id]);
   const suffixes = suffixPrices(one.variants, labels);
   if (suffixes) out.suffixPrices = suffixes;
-  const points = (one.hist || []).slice(-days);
-  if (points.length > 1) out.history = points.map((p) => `${p.day} ${money(p.low)}${p.qty ? ` (${p.qty} up)` : ''}`);
+  // The mean over the days we actually have, and how many that was. "What is the
+  // four day average" is answerable on the second day the addon has written, as
+  // long as the answer says it is a two day mean: what the model must not do is
+  // call a missing day a missing market.
+  const points = one.hist || [];
+  const over = points.slice(-days).filter((p) => p.low > 0);
+  if (over.length) {
+    out.average = money(Math.round(over.reduce((sum, p) => sum + p.low, 0) / over.length));
+    out.averageOf = `${over.length} day${over.length === 1 ? '' : 's'}`;
+  }
+  out.historyDays = points.length;
+  if (points.length > 1) {
+    out.history = points.slice(-days).map((p) => `${p.day} ${money(p.low)}${p.qty ? ` (${p.qty} up)` : ''}`);
+  }
   return out;
 }
 
@@ -649,7 +669,11 @@ export function lookup(store, params = {}) {
     return out;
   }
   const labels = Array.isArray(store.suffixes) ? store.suffixes : [];
-  const names = store.names || {};
+  // Names remembered from earlier questions, plus the ones this question carries
+  // with it (its bags, its shift-clicked links, an open auction house window): an
+  // item the player is looking at right now is named even on a machine where the
+  // app has not learned anything yet.
+  const names = { ...(store.names || {}), ...(params.known && typeof params.known === 'object' ? params.known : {}) };
   const vendors = store.vendors || {};
   const maxAge = cleanAge(params.maxAgeDays);
   const limit = cleanLimit(params.limit, 10);
@@ -705,6 +729,21 @@ export function lookup(store, params = {}) {
     else hits.sort((a, b) => b[1].price - a[1].price);
   } else {
     out.note = 'get_prices: name an item ("Flask of Supreme Mana"), pass item ids, or ask for a sort ("expensive", "cheap", "recent").';
+    return out;
+  }
+
+  // "The market has nothing" and "this app cannot read the name" are different
+  // sentences, and mixing them up is how a priced herb gets reported as unpriced.
+  // The first is a fact about the server; the second is a fact about us, and the
+  // player can fix it in five seconds by shift-clicking the item.
+  if (!hits.length) {
+    const known = Object.keys(names).length;
+    const asked = String(params.query || '').slice(0, 60);
+    out.note = params.query && !ids.length
+      ? known
+        ? `No priced item matches "${asked}" out of the ${known} item names this app knows (of ${realm.count} priced items in "${key}"). Try a shorter word, or the item id: an item the player has never shown the app cannot be found by name.`
+        : `No match for "${asked}", because this app knows the name of none of the ${realm.count} priced items in "${key}" yet: names come only from items the player has shown it. The item is very likely priced under a number it cannot name, so this is NOT a sign of an empty market. Ask the player to shift-click it in their bags, or search it on the auction house and ask again: the question then carries its id and this tool answers for it. You can also pass itemIds if the question already names one.`
+      : `Nothing in "${key}" matches${maxAge !== null ? ` prices from the last ${maxAge} day${maxAge === 1 ? '' : 's'}` : ''} (${realm.count} items priced, ${known} known by name here).`;
     return out;
   }
 

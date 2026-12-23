@@ -3,7 +3,7 @@
 // auction house store it can serve arrives as data from the caller; the query
 // over it is pure too, and lives with the store's shape in ah-store.js.
 import { coreContext, guideSection } from './prompt.js';
-import { lookup as lookupPrices } from './ah-store.js';
+import { contextNames, lookup as lookupPrices } from './ah-store.js';
 import { normalizeText, rankTopicSections, topicSections } from './guide.js';
 
 // Every section the addon can send is either inline (CORE_SECTIONS in
@@ -122,7 +122,7 @@ export const TOOL_DEFS = [
   {
     name: 'get_prices',
     summary: 'auction house prices, history and vendor prices for the whole server, from the player\'s own price addon',
-    description: 'Auction house prices for every item the player\'s price addon (Auctionator) has recorded, not only the ones the game just showed: a price, how many days ago it was seen, the day-by-day history and which way it is moving, how many were on sale, the vendor buyback price, and the price per auction suffix for gear ("of the Bear" and "of the Eagle" differ). Name an item, pass item ids, or ask for a sort. It answers for one realm (ruleset and faction) at a time and says which one it used.',
+    description: 'Auction house prices for every item the player\'s price addon (Auctionator) has recorded, not only the ones the game just showed: a price, an average over the days it has, how many days that was, how many days ago it was seen, how many were on sale, the vendor buyback price, and the price per auction suffix for gear ("of the Bear" and "of the Eagle" differ). Name an item, pass item ids, or ask for a sort. Two things it will never do: an item it cannot name is NOT an item with no price (it only knows names from items the player has shown it, so ask for the item to be linked, or pass itemIds, before saying anything about an empty market), and a short history is not a missing market (it says how many days it averaged, so report that number rather than refusing). It answers for one realm (ruleset and faction) at a time and says which one it used.',
     parameters: {
       type: 'object',
       properties: {
@@ -365,7 +365,11 @@ export function contextServer(req, { topics = null, prices = null, priceDataDir 
     if (!snapshot.prices) {
       return 'auction house prices: no price database on this computer. Auctionator is not installed, its price database is switched off, or it has not saved since it was installed; its database is only written when the player reloads the interface or logs out. The player can use Auctionator in game for live prices, and get_economy still has the prices the addon saw for items in the bags or bank.';
     }
-    const out = lookupPrices(snapshot.prices, args || {});
+    // Names this question carries are as good as remembered ones: if the player is
+    // standing at the auction house with Dreamfoil on the screen, that is an id and
+    // a name the tool can use this second.
+    const known = Object.fromEntries(contextNames(snapshot.sections));
+    const out = lookupPrices(snapshot.prices, { ...(args || {}), known });
     // Only the scan day: the moment this app read the file is its own business and
     // a UTC timestamp next to a local date reads as a contradiction.
     const when = snapshot.prices.scannedAt
