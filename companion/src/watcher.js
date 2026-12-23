@@ -12,7 +12,7 @@ import { GridUnreadableError, decodeGrid } from './grid.js';
 import { publishInbox, resetSignals, ringSignal } from './inbox.js';
 import { buildMessages, buildSystem, cleanAnswer, loadKnowledge, plainAnswer, playerLang } from './prompt.js';
 import { guideFreshness } from './guide.js';
-import { ask, canSearch, supportsContextTools } from './providers.js';
+import { ask, askWithRetries, canSearch, supportsContextTools } from './providers.js';
 import { contextServer } from './context-tools.js';
 import { loadSession, rememberTurn } from './session.js';
 import { loadState, saveState } from './state.js';
@@ -125,7 +125,14 @@ export async function handleRequest(req, {
       })
       : req.probe && probeMonitor
       ? { ...(await probeReport(req.probe, probeMonitor)), model: 'prueba de canales' }
-      : await runInLang(playerLang({ lang: req.lang, client: req.context?.client }), () => ask(cfg, typeof system === 'function' ? system(req) : system, buildMessages(req, { contextTools: Boolean(dataPlane) }), req, dataPlane, { onThink }));
+      : await runInLang(playerLang({ lang: req.lang, client: req.context?.client }), () =>
+        askWithRetries(
+          () => ask(cfg, typeof system === 'function' ? system(req) : system, buildMessages(req, { contextTools: Boolean(dataPlane) }), req, dataPlane, { onThink }),
+          {
+            retries: cfg.providerRetries,
+            onRetry: (e, attempt, delay) => log(`Provider failed (attempt ${attempt}): ${e.message} — retrying in ${Math.round(delay / 1000)} s`),
+          },
+        ));
     answer = { id: req.id, ok: true, answer: cleanAnswer(text) || t('emptyAnswer'), model };
     // Tokens the answer used, shown in the game under the answer.
     if (usage) answer.tokens = { i: usage.input, c: usage.cached, o: usage.output };

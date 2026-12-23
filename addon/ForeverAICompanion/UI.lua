@@ -1308,7 +1308,8 @@ function UI:Retry(entry, chatData)
   for i, m in ipairs(chatData.messages) do
     if m == entry then table.remove(chatData.messages, i) break end
   end
-  ns.Core:Ask(entry.shown or entry.question, nil, chatData.id)
+  -- retryOf: the app must drop its answer to the removed attempt.
+  ns.Core:Ask(entry.shown or entry.question, { retryOf = entry.id }, chatData.id)
 end
 
 -- What the line under the chat title shows for each state of the app (see

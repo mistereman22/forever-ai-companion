@@ -505,12 +505,95 @@ test('end to end: the session log replays earlier turns, harness-style', async (
     assert.deepEqual(second[1], { role: 'assistant', content: a1 });
     assert.ok(second.at(-1).content.includes('And linen?'), 'the new question comes last');
 
-    // The log grows; drift resets it: an inline history that no longer matches
-    // the tail (chat cleared in game) restarts the session from the addon.
+    // The log grows; a follow-up asked before the answers reached the game
+    // (empty inline history, same chat id) keeps replaying the whole log.
     assert.equal(state.chats['Sharp-Forever|7'].turns.length, 2);
     await handleRequest({ ...base, id: 's3', sig: 3, question: 'Fresh chat?', history: [] }, opts);
-    assert.deepEqual(state.chats['Sharp-Forever|7'].turns, [{ q: 'Fresh chat?', a: 'Still about 1s50c, pal.' }]);
-    assert.ok(!bodies[2].messages.some((m) => m.content === q1), 'the cleared chat is gone from the prompt');
+    assert.equal(state.chats['Sharp-Forever|7'].turns.length, 3);
+    assert.ok(bodies[2].messages.some((m) => m.content === q1), 'earlier turns still replay');
+  } finally {
+    srv.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// --- Provider failures --------------------------------------------------------
+
+// A question whose provider fails once still reaches the player: the app
+// retries transient failures on its own instead of surfacing the error.
+test('a transient provider failure is retried without bothering the player', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-wow-'));
+  fs.mkdirSync(path.join(dir, 'Interface', 'AddOns'), { recursive: true });
+  const cfg = { ...loadConfig(path.join(os.tmpdir(), 'no-config.json')), wowDir: dir, slots: 2, signals: 3, provider: 'openai', contextTools: false, timeoutMs: 5000, providerRetries: [10] };
+  cfg.openai = { baseUrl: 'REPLACED', model: 'scripted' };
+  install(cfg, { log: () => {}, resetState: false });
+
+  const bodies = [];
+  let hits = 0;
+  const srv = http.createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => { raw += c; });
+    req.on('end', () => {
+      bodies.push(JSON.parse(raw));
+      hits++;
+      if (hits === 1) {
+        res.writeHead(502, { 'content-type': 'text/plain' });
+        res.end('bad gateway');
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ choices: [{ message: { content: 'Wool sells for about 1s50c.' } }], usage: { prompt_tokens: 50, completion_tokens: 5, total_tokens: 55 } }));
+    });
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  cfg.openai.baseUrl = `http://127.0.0.1:${srv.address().port}/v1`;
+
+  const logs = [];
+  try {
+    const state = { nextSig: 1, answers: [], processed: [] };
+    const answer = await handleRequest({ id: 'retry-1', sig: 1, question: 'What is my wool worth?', context: { character: { name: 'Sharp' } }, history: [] }, {
+      cfg, paths: wowPaths(dir), state, system: buildSystem(''), save: () => {}, log: (m) => logs.push(m),
+    });
+    assert.ok(answer.ok, answer.answer);
+    assert.equal(answer.answer, 'Wool sells for about 1s50c.');
+    assert.equal(bodies.length, 2, 'the question went out twice');
+    assert.ok(logs.some((m) => m.includes('Provider failed (attempt 1)') && m.includes('retrying in 0 s')), logs.join('\n'));
+  } finally {
+    srv.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a fatal provider failure is not retried: the error shows at once', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-wow-'));
+  fs.mkdirSync(path.join(dir, 'Interface', 'AddOns'), { recursive: true });
+  const cfg = { ...loadConfig(path.join(os.tmpdir(), 'no-config.json')), wowDir: dir, slots: 2, signals: 3, provider: 'openai', contextTools: false, timeoutMs: 5000, providerRetries: [10] };
+  cfg.openai = { baseUrl: 'REPLACED', model: 'scripted' };
+  install(cfg, { log: () => {}, resetState: false });
+
+  const bodies = [];
+  const srv = http.createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => { raw += c; });
+    req.on('end', () => {
+      bodies.push(JSON.parse(raw));
+      res.writeHead(401, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ error: { message: 'Incorrect API key provided' } }));
+    });
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  cfg.openai.baseUrl = `http://127.0.0.1:${srv.address().port}/v1`;
+
+  const logs = [];
+  try {
+    const state = { nextSig: 1, answers: [], processed: [] };
+    const answer = await handleRequest({ id: 'fatal-1', sig: 1, question: 'What is my wool worth?', context: { character: { name: 'Sharp' } }, history: [] }, {
+      cfg, paths: wowPaths(dir), state, system: buildSystem(''), save: () => {}, log: (m) => logs.push(m),
+    });
+    assert.ok(!answer.ok);
+    assert.match(answer.answer, /Error:/);
+    assert.equal(bodies.length, 1, 'no second attempt for a bad key');
+    assert.ok(!logs.some((m) => m.includes('Provider failed')), logs.join('\n'));
   } finally {
     srv.close();
     fs.rmSync(dir, { recursive: true, force: true });

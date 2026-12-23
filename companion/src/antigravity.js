@@ -904,18 +904,23 @@ export function antigravityUsage(u) {
   return { input, cached, output };
 }
 
-export function friendlyAntigravityError(message) {
+export function antigravityFailure(message) {
   const m = String(message || '');
   if (/authentication required|please sign in|not (?:signed|logged) in|log ?in required|\b401\b|unauthori[sz]ed/i.test(m)) {
-    return t('antigravitySignedOut');
+    return { key: 'antigravitySignedOut' };
   }
   if (/usage limit|rate limit|weekly.*limit|\b429\b|quota|out of credits|exhausted|spend[- ]?cap/i.test(m)) {
-    return t('antigravityLimit');
+    return { key: 'antigravityLimit' };
   }
   if (/invalid model|not recognized as a known model|model.*(?:not (?:supported|available|found|recognized)|does not exist)|access to model|not included in your plan/i.test(m)) {
-    return t('antigravityModel');
+    return { key: 'antigravityModel' };
   }
-  return t('antigravityError', { error: m.slice(0, 300) });
+  return { key: 'antigravityError', vars: { error: m.slice(0, 300) } };
+}
+
+export function friendlyAntigravityError(message) {
+  const f = antigravityFailure(message);
+  return t(f.key, f.vars);
 }
 
 export { shellQuote };

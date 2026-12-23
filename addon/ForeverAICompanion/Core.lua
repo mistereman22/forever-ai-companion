@@ -65,14 +65,15 @@ function Core:HasPending()
   return any
 end
 
--- Earlier answered turns of a chat (before the question being asked now).
+-- Earlier answered turns of a chat (before the question being asked now),
+-- each with its entry id so an adopted history re-aligns with later req.seen.
 function Core:RecentTurns(chatData, n)
   local turns = {}
   local messages = chatData and chatData.messages or {}
   for i = #messages, 1, -1 do
     local e = messages[i]
     if e.status == "done" then
-      table.insert(turns, 1, { q = e.question, a = (e.answer or ""):sub(1, HISTORY_ANSWER_CHARS) })
+      table.insert(turns, 1, { id = e.id, q = e.question, a = (e.answer or ""):sub(1, HISTORY_ANSWER_CHARS) })
       if #turns >= n then break end
     end
   end
@@ -173,7 +174,6 @@ local TRIMS = {
   function(ctx) ctx.bank = nil end,
   function(ctx) ctx.knownRecipes = slimRecipes(ctx.knownRecipes) end,
   function(ctx) ctx.screen = slimScreen(ctx.screen) end,
-  function(ctx, req) req.history = nil end,
   function(ctx) ctx.quests = without(ctx.quests, { "rewardItems", "rewardChoices" }) end,
   function(ctx)
     ctx.inventory = without(ctx.inventory, { "stats", "effects" }, function(it) return it.quality ~= "poor" end)
@@ -183,6 +183,10 @@ local TRIMS = {
     ctx.actionBars, ctx.spellsNotOnBars, ctx.stable, ctx.auctionPrices = nil, nil, nil, nil
   end,
   function(ctx) ctx.quests = without(ctx.quests, { "goal", "nextStep" }) end,
+  -- The inline conversation goes late: follow-ups need it ("the weapon I
+  -- mentioned before"), and inventory and quests are fresh (and huge) in
+  -- almost every question.
+  function(ctx, req) req.history = nil end,
   function(ctx)
     ctx.gear = without(ctx.gear, { "stats", "effects" })
     ctx.quests = without(ctx.quests, { "objectives" })
@@ -395,6 +399,16 @@ function Core:Ask(question, extra, chatId, again, opts)
   local chatData = ns.Chats:Get(chatId) or (silent and ns.Chats:NewProactive(question)) or ns.Chats:Current()
   local id = again and again.id or string.format("%d%04d", time(), math.random(0, 9999))
   local sig, resetSignals = ns.Live:RequestFields()
+  -- The id of the last answer that reached the game: the app replays its own
+  -- conversation up to it, so slow or retried answers cannot desync the two.
+  local seenCount, seenLast = 0, nil
+  for i = #chatData.messages, 1, -1 do
+    local e = chatData.messages[i]
+    if e.status == "done" then
+      seenCount = seenCount + 1
+      seenLast = seenLast or e.id
+    end
+  end
   local req = {
     v = 2,
     id = id,
@@ -405,6 +419,7 @@ function Core:Ask(question, extra, chatId, again, opts)
     assistant = ns.Personas:Current().id,
     lang = L.code,                  -- the app writes its error messages in this language
     history = silent and {} or self:RecentTurns(chatData, HISTORY_TURNS_SENT),
+    seen = { count = seenCount, last = seenLast },
   }
   for k, v in pairs(extra or {}) do req[k] = v end
 

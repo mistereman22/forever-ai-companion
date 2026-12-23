@@ -592,17 +592,22 @@ export function parseCodexEvents(stdout) {
   return { text, error, usage };
 }
 
-// Turns Codex's English errors into something a player can act on.
-export function friendlyCodexError(message) {
+export function codexFailure(message) {
   const m = String(message || '');
   if (/401|unauthori[sz]ed|not logged in|login/i.test(m)) {
-    return t('codexSignedOut');
+    return { key: 'codexSignedOut' };
   }
   if (/usage limit|rate limit|429|quota/i.test(m)) {
-    return t('codexLimit');
+    return { key: 'codexLimit' };
   }
   if (/model.*(not (supported|available|found))|does not exist|access to model/i.test(m)) {
-    return t('codexModel');
+    return { key: 'codexModel' };
   }
-  return t('codexError', { error: m.slice(0, 300) });
+  return { key: 'codexError', vars: { error: m.slice(0, 300) } };
+}
+
+// Turns Codex's English errors into something a player can act on.
+export function friendlyCodexError(message) {
+  const f = codexFailure(message);
+  return t(f.key, f.vars);
 }

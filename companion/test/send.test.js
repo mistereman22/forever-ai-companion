@@ -351,7 +351,10 @@ test('chats: each chat keeps its own history, answers land in the right chat', (
   const a2 = decodeDump(dA2).req;
   assert.deepEqual(a1.history, [], 'a new chat starts without history');
   assert.deepEqual(b1.history, [], 'chat B does not see chat A');
-  assert.deepEqual(a2.history, [{ q: '¿Qué mazmorra hago?', a: 'Gnomeregan' }], 'chat A sees only its own turns');
+  assert.deepEqual(a2.history, [{ id: a1.id, q: '¿Qué mazmorra hago?', a: 'Gnomeregan' }],
+    'chat A sees only its own turns, with their ids');
+  assert.equal(a2.seen.count, 1);
+  assert.equal(a2.seen.last, a1.id, 'the signifier names the last answer the player saw');
   assert.equal(a2.chat.title, '¿Qué mazmorra hago?');
   const [aTitle, aAnswer, bAnswer, bUnread] = summary.split('|');
   assert.equal(aTitle, '¿Qué mazmorra hago?', 'title comes from the first question');

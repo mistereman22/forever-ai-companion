@@ -9,12 +9,12 @@ import { MCP_SERVER_NAME, contextMcpPayload, contextMcpSpawn } from './mcp.js';
 import { findClaudeCode, spawnArgs } from './claude-code.js';
 import { err, t } from './i18n.js';
 import {
-  CODEX_DISABLE, CODEX_MODELS, CODEX_MUST_DISABLE, codexArgs, codexAuthStatus, findCodex, friendlyCodexError, parseCodexEvents,
+  CODEX_DISABLE, CODEX_MODELS, CODEX_MUST_DISABLE, codexArgs, codexAuthStatus, codexFailure, findCodex, parseCodexEvents,
   rejectedCodexFeatures, shellQuote,
 } from './codex.js';
 import {
-  ANTIGRAVITY_NOTE, antigravityArgs, antigravityAuthStatus, antigravityInput, antigravitySettings, antigravityUsage,
-  fallbackAntigravityEffort, findAntigravity, friendlyAntigravityError, parseAntigravityEvents, prettyAntigravityModel,
+  ANTIGRAVITY_NOTE, antigravityArgs, antigravityAuthStatus, antigravityFailure, antigravityInput, antigravitySettings, antigravityUsage,
+  fallbackAntigravityEffort, findAntigravity, parseAntigravityEvents, prettyAntigravityModel,
 } from './antigravity.js';
 
 // Tokens an answer used, the same shape for every provider (shown in the game):
@@ -205,6 +205,30 @@ async function anthropic(cfg, system, messages, req, dataPlane = null, deps = {}
 
 // Waits between tries when the provider is overloaded (503) or hiccups (500).
 export const BUSY_RETRY_MS = [2000, 5000];
+
+const FATAL_PROVIDER_CODES = new Set([
+  'badKey', 'claudeBadKey', 'claudeSignedOut', 'claudeNoPermission', 'claudeMissing',
+  'codexMissing', 'codexSignedOut', 'codexModel', 'antigravityMissing', 'antigravitySignedOut',
+  'antigravityModel', 'apiNoCredit', 'modelGone', 'refused', 'codexUnsafe',
+]);
+
+export const retryableProviderError = (e) => !e?.code || !FATAL_PROVIDER_CODES.has(e.code);
+
+// Waits between whole-question retries; cfg.providerRetries overrides.
+export const PROVIDER_RETRIES = [2000, 6000];
+
+export async function askWithRetries(ask, { retries = PROVIDER_RETRIES, wait, onRetry } = {}) {
+  const pause = wait ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await ask();
+    } catch (e) {
+      if (attempt >= retries.length || !retryableProviderError(e)) throw e;
+      onRetry?.(e, attempt + 1, retries[attempt]);
+      await pause(retries[attempt]);
+    }
+  }
+}
 
 // Tool arguments arrive as a JSON string; broken ones become {}.
 function parseToolArgs(raw) {
@@ -471,7 +495,7 @@ async function codex(cfg, system, messages, req, dataPlane = null) {
   // Signed out, Codex retries for ~30 s before failing: check first (cheap, local).
   if (!codexLogin.ok || Date.now() - codexLogin.at > 10 * 60000) {
     const s = await codexAuthStatus(found.path);
-    if (!s.loggedIn) throw new Error(friendlyCodexError('not logged in'));
+    if (!s.loggedIn) throw err('codexSignedOut');
     codexLogin = { ok: true, at: Date.now() };
   }
   const { file, shell } = spawnArgs(found.path);
@@ -502,7 +526,8 @@ async function codex(cfg, system, messages, req, dataPlane = null) {
     const parsed = parseCodexEvents(out);
     if (parsed.error) {
       if (/401|unauthori[sz]ed/i.test(parsed.error)) codexLogin = { ok: false, at: 0 };
-      throw new Error(friendlyCodexError(parsed.error));
+      const f = codexFailure(parsed.error);
+      throw err(f.key, f.vars);
     }
     throw e;
   } finally {
@@ -513,7 +538,13 @@ async function codex(cfg, system, messages, req, dataPlane = null) {
   let text = parsed.text;
   try { text = fs.readFileSync(outFile, 'utf8') || text; } catch { /* use the event stream */ }
   fs.rmSync(outFile, { force: true });
-  if (!text.trim()) throw new Error(parsed.error ? friendlyCodexError(parsed.error) : t('codexNoAnswer'));
+  if (!text.trim()) {
+    if (parsed.error) {
+      const f = codexFailure(parsed.error);
+      throw err(f.key, f.vars);
+    }
+    throw err('codexNoAnswer');
+  }
   const name = CODEX_MODELS[c.model];
   const u = parsed.usage;
   return {
@@ -535,7 +566,7 @@ async function antigravity(cfg, system, messages) {
   // Signed out, `agy` waits 60s for interactive OAuth: check first (`agy models` fails in <1s).
   if (!antigravityLogin.ok || antigravityLogin.bin !== found.path || Date.now() - antigravityLogin.at > 10 * 60000) {
     const s = await antigravityAuthStatus(found.path);
-    if (!s.loggedIn && !s.error) throw new Error(friendlyAntigravityError('not signed in'));
+    if (!s.loggedIn && !s.error) throw err('antigravitySignedOut');
     if (s.loggedIn) antigravityLogin = { ok: true, at: Date.now(), bin: found.path };
   }
   const { file, shell } = spawnArgs(found.path);
@@ -574,7 +605,8 @@ async function antigravity(cfg, system, messages) {
       if (/authentication required|please sign in|not (?:signed|logged) in|log ?in required|\b401\b|unauthori[sz]ed/i.test(parsed.error)) {
         antigravityLogin = { ok: false, at: 0, bin: null };
       }
-      throw new Error(friendlyAntigravityError(parsed.error));
+      const f = antigravityFailure(parsed.error);
+      throw err(f.key, f.vars);
     }
     throw e;
   } finally {
@@ -586,7 +618,8 @@ async function antigravity(cfg, system, messages) {
     if (/authentication required|please sign in|not (?:signed|logged) in|log ?in required|\b401\b|unauthori[sz]ed/i.test(parsed.error)) {
       antigravityLogin = { ok: false, at: 0, bin: null };
     }
-    throw new Error(friendlyAntigravityError(parsed.error));
+    const f = antigravityFailure(parsed.error);
+    throw err(f.key, f.vars);
   }
   const text = parsed.text;
   if (!text.trim()) throw err('antigravityNoAnswer');
