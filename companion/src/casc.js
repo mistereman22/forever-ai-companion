@@ -23,6 +23,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 
 import { salsa20, cascNonce, parseEncryptedChunk } from './salsa20.js';
+import { hashFileName } from './hash64.js';
 
 // The distance from the offset an .idx shard stores to the entry's own bytes. Proven on this
 // install: 3,389 of the 3,435 container starts read straight off the packs sat exactly here.
@@ -305,9 +306,10 @@ export function readEntry(dataDir, ekey, candidates = [], { maxSize = MAX_ENTRY_
 // the walk at block 1, which is how this was pinned down.
 const MFST_NO_NAME_HASH = 0x10000000;
 
-// Walks the blocks and nothing else: this app only ever asks "which CKeys does FileDataID X have",
-// so the name hashes are left on disk. The walk is the verification: it either lands exactly on the
-// end of the file with the record counts the header promises or the manifest is not trusted.
+// Walks the blocks and nothing else: the name hashes are only recorded by offset, never copied,
+// because most manifests are read for "which CKeys does FileDataID X have" and never for a name.
+// The walk is the verification: it either lands exactly on the end of the file with the record
+// counts the header promises or the manifest is not trusted.
 export function parseMfst(buffer) {
   if (buffer.length < 20 || buffer.readUInt32LE(0) !== 0x4d465354) throw new Error('not a file manifest');
   const headerSize = buffer.readUInt32LE(4);
@@ -331,6 +333,7 @@ export function parseMfst(buffer) {
     const idsAt = p, ckeysAt = p + 4 * numRecords;
     p = ckeysAt + 16 * numRecords;
     const named = !(contentFlags & MFST_NO_NAME_HASH);
+    const namesAt = named ? p : null;
     if (named) p += 8 * numRecords;
     // The block's own id range, in one pass: it is what lets a lookup skip every block that cannot
     // hold the id it wants, and a manifest this size has no time for scanning it per query.
@@ -340,7 +343,7 @@ export function parseMfst(buffer) {
       if (i === 0) first = id;
       last = id;
     }
-    blocks.push({ index: blocks.length, numRecords, localeFlags, contentFlags, idsAt, ckeysAt, first, last });
+    blocks.push({ index: blocks.length, numRecords, localeFlags, contentFlags, idsAt, ckeysAt, namesAt, first, last });
     records += numRecords;
   }
   return {
@@ -364,6 +367,30 @@ export function entriesForId(mfst, buffer, wanted) {
         block: block.index, localeFlags: block.localeFlags, contentFlags: block.contentFlags,
         ckey: buffer.toString('hex', block.ckeysAt + i * 16, block.ckeysAt + i * 16 + 16),
       });
+    }
+  }
+  return out;
+}
+
+// The FileDataIDs a name hashes to, found by walking the manifest's own name-hash slots: the
+// install's listfile, read off its own disk. Walked rather than indexed, like entriesForId - a
+// name lookup happens a couple of times per rebuild, and the id's delta walk has to run over the
+// block anyway to place a matched slot. Deduped, in manifest order. A name nobody hashed (or an
+// install whose blocks all carry MFST_NO_NAME_HASH) returns the empty list, which is the signal
+// to fall back to a pinned id, not an error.
+export function fileDataIdsForName(mfst, buffer, name) {
+  const wanted = BigInt(`0x${hashFileName(name)}`);
+  const out = [];
+  const seen = new Set();
+  for (const block of mfst.blocks) {
+    if (block.namesAt === null) continue;
+    let id = -1;
+    for (let i = 0; i < block.numRecords; i++) {
+      id += buffer.readUInt32LE(block.idsAt + i * 4) + 1;
+      // The manifest stores the hash value itself, little-endian, which is what reading the eight
+      // bytes of a hash slot as a number compares directly against hashFileName's hex value.
+      if (buffer.readBigUInt64LE(block.namesAt + i * 8) !== wanted) continue;
+      if (!seen.has(id)) { seen.add(id); out.push(id); }
     }
   }
   return out;
@@ -427,6 +454,11 @@ export function openInstall(dataDir, { keys = [], localeFlag = LOCALE_ENUS } = {
     buildName: config.buildName,
     frames: { encoding: encodingRead.frames, manifest: manifestRead.frames },
     entries: (id) => entriesForId(mfst, buffer, id),
+
+    // The FileDataIDs the manifest's name hashes give for a client path, in either case and with
+    // either slash. `[]` means this install says nothing about the name, which is an answer, not
+    // a failure: see fileDataIdsForName.
+    discover: (name) => fileDataIdsForName(mfst, buffer, name),
 
     // The bytes of the file behind one FileDataID, preferring this locale's copy. A file that is in
     // the manifest but not in any archive, or whose frames nobody opened, comes back as an error

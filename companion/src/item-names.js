@@ -32,7 +32,8 @@ import { readTable, rowBytes } from './wdc5.js';
 // were verified three ways on a real install - the file behind the id decodes to a WDC5 table whose
 // header carries this tableHash, every one of its rows satisfies the byte model below, and the same
 // tableHash is what the client's hotfix cache files its item pushes under. A name is only ever
-// returned from a table that matches, so a wrong id here means no names, not wrong names.
+// returned from a table that matches, so a wrong id here means no names, not wrong names. The id is
+// the fallback: the install's own manifest name hashes are tried first (see readItemTable).
 export const ITEM_SPARSE = { fileDataId: 1572924, tableHash: 0x919BE54E };
 
 const INDEX_VERSION = 1;
@@ -120,6 +121,61 @@ function readHotfixCache(file) {
   };
 }
 
+// The names a WowForever install hashes ItemSparse under. The manifest hashes the upper-cased
+// backslashed path (see hash64.js), so case and slash written here do not matter; both spellings
+// are tried because the second costs nothing and guessing wrong on it only means falling back
+// to the pinned id.
+const ITEM_SPARSE_NAMES = ['dbfilesclient/itemsparse.db2', 'dbfilesclient/item-sparse.db2'];
+
+// The item table, looked for where the install itself says it is: the FileDataIDs its manifest's
+// name hashes give, in manifest order, then the pinned id. The tableHash gate is unchanged and
+// still the only thing that names a table the item table, so a discovery that finds the wrong
+// record - or nothing, on an install whose blocks carry no name hashes - can cost extra candidate
+// reads but never a wrong table. Returns `{ file, table, fileDataId, fileDataIdSource, notes }`
+// or `{ error }` naming every candidate it tried, discovered and pinned alike.
+export function readItemTable(install) {
+  const discovered = [];
+  for (const name of ITEM_SPARSE_NAMES) {
+    for (const id of install.discover(name)) if (!discovered.includes(id)) discovered.push(id);
+  }
+  const candidates = [...new Set([...discovered, ITEM_SPARSE.fileDataId])];
+  // Whether the pin is still in the manifest at all, asked of the manifest rather than waited for
+  // the loop to find out: a successful discovery never tries the pin, and "the patch renumbered
+  // the table" is worth saying even when the discovery worked.
+  const pinAbsent = discovered.length > 0 && !install.entries(ITEM_SPARSE.fileDataId).length;
+  const reasons = [];
+  const mismatched = [];
+  for (const id of candidates) {
+    const one = install.file(id, { label: 'the item table (ItemSparse.db2)' });
+    if (!one.buffer) {
+      reasons.push(`FileDataID ${id}: ${one.error}`);
+      continue;
+    }
+    let table;
+    try {
+      table = readTable(one.buffer, { label: 'ItemSparse.db2' });
+    } catch (e) {
+      reasons.push(`FileDataID ${id}: ${e.message}`);
+      continue;
+    }
+    if (table.tableHash !== ITEM_SPARSE.tableHash) {
+      mismatched.push(id);
+      reasons.push(`FileDataID ${id} is a table with hash 0x${table.tableHash.toString(16).toUpperCase()}, not the item table (0x${ITEM_SPARSE.tableHash.toString(16).toUpperCase()})`);
+      continue;
+    }
+    const notes = [];
+    const wrong = mismatched.filter((one2) => discovered.includes(one2));
+    if (wrong.length) notes.push(`the manifest's name hashes gave FileDataID ${wrong.join(', ')}, which is not the item table; used FileDataID ${id}`);
+    if (pinAbsent) notes.push(`the pinned FileDataID ${ITEM_SPARSE.fileDataId} is not in this install's manifest; the item table came from its name hashes (FileDataID ${id})`);
+    return {
+      file: one, table, fileDataId: id,
+      fileDataIdSource: discovered.includes(id) ? 'name-hash' : 'pin',
+      notes,
+    };
+  }
+  return { error: reasons.join('; ') };
+}
+
 // Both sources, composed: the base table, then the rows the server pushed over it. Returns the names
 // and a report that says how much of the install was actually readable.
 export function installItemNames({ wowDir, locale = 'enUS' } = {}) {
@@ -130,6 +186,7 @@ export function installItemNames({ wowDir, locale = 'enUS' } = {}) {
     keys: 0, frames: 0, opened: 0, holes: 0, keyNames: 0, keysMissing: 0,
     rows: 0, declared: 0, sectionsLocked: 0, unnamed: 0, baseNames: 0,
     hotfixRows: 0, hotfixNames: 0, hotfixUnnamed: 0, tombstones: 0, hidden: 0,
+    fileDataId: null, fileDataIdSource: null,
     names: 0,
   };
   const names = new Map();
@@ -167,11 +224,15 @@ export function installItemNames({ wowDir, locale = 'enUS' } = {}) {
   report.build = install.build;
   report.buildName = install.buildName;
 
-  const file = install.file(ITEM_SPARSE.fileDataId, { label: 'the item table (ItemSparse.db2)' });
-  if (file.error) {
-    report.problems.push(file.error);
+  const found = readItemTable(install);
+  if (found.error) {
+    report.problems.push(found.error);
     return { names, report };
   }
+  report.fileDataId = found.fileDataId;
+  report.fileDataIdSource = found.fileDataIdSource;
+  report.notes.push(...found.notes);
+  const file = found.file;
   report.frames = file.frames;
   report.opened = file.opened;
   report.holes = file.holes.length;
@@ -185,17 +246,7 @@ export function installItemNames({ wowDir, locale = 'enUS' } = {}) {
     report.notes.push(`${file.missing.length} of ${file.keyNames.length} key names had no candidate on this computer, so ${file.holes.length} of ${file.frames} frames stayed closed`);
   }
 
-  let table;
-  try {
-    table = readTable(file.buffer, { label: 'ItemSparse.db2' });
-  } catch (e) {
-    report.problems.push(e.message);
-    return { names, report };
-  }
-  if (table.tableHash !== ITEM_SPARSE.tableHash) {
-    report.problems.push(`FileDataID ${ITEM_SPARSE.fileDataId} is a table with hash 0x${table.tableHash.toString(16).toUpperCase()}, not the item table (0x${ITEM_SPARSE.tableHash.toString(16).toUpperCase()})`);
-    return { names, report };
-  }
+  const table = found.table;
   report.rows = table.rows.length;
   report.declared = table.recordCount;
   report.sectionsLocked = table.lockedSections;

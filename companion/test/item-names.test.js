@@ -12,9 +12,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { buildConfigs, cacheStamp, gameDataDir, openInstall } from '../src/casc.js';
+import { buildConfigs, cacheStamp, entriesForId, fileDataIdsForName, gameDataDir, openInstall, parseMfst } from '../src/casc.js';
 import { STATUS, candidateKeys, merge, readEntries } from '../src/hotfix.js';
-import { ITEM_SPARSE, cleanName, describe, indexFile, installItemNames, itemNameIndex, itemRowName, readItemIndex, startIndexRefresh } from '../src/item-names.js';
+import { hashFileName } from '../src/hash64.js';
+import { ITEM_SPARSE, cleanName, describe, indexFile, installItemNames, itemNameIndex, itemRowName, readItemIndex, readItemTable, startIndexRefresh } from '../src/item-names.js';
 import { readTable, rowBytes } from '../src/wdc5.js';
 import { cascNonce, parseEncryptedChunk, salsa20, selfTest } from '../src/salsa20.js';
 
@@ -153,6 +154,44 @@ function hotfixCache({ build = 71619, records = [] } = {}) {
     out.push(head, one.payload);
   }
   return Buffer.concat(out);
+}
+
+// A root manifest, by the layout src/casc.js walks: a 'TSFM' header, then v2 blocks of
+// [count, locale flags, content flags in three words][count 4-byte id deltas][count 16-byte
+// ckeys][count 8-byte name hashes, little-endian - absent when the block sets 0x10000000].
+// `names` are hashed with hashFileName, the same function discovery uses, so the fixture places
+// the bytes the reader looks for by the same written-down rule it does.
+function mfst({ blocks = [], headerSize = 24 } = {}) {
+  const total = blocks.reduce((n, one) => n + one.ids.length, 0);
+  const named = blocks.filter((one) => !one.unnamed).reduce((n, one) => n + one.ids.length, 0);
+  const head = Buffer.alloc(headerSize);
+  head.write('TSFM', 0, 'latin1');
+  head.writeUInt32LE(headerSize, 4);
+  head.writeUInt32LE(2, 8);
+  head.writeUInt32LE(total, 12);
+  head.writeUInt32LE(named, 16);
+  const parts = [head];
+  for (const [bi, one] of blocks.entries()) {
+    const count = one.ids.length;
+    const flags = (one.contentFlags ?? 0) | (one.unnamed ? 0x10000000 : 0);
+    const block = Buffer.alloc(17 + count * (4 + 16 + (one.unnamed ? 0 : 8)));
+    block.writeUInt32LE(count, 0);
+    block.writeUInt32LE(one.localeFlags ?? 2, 4);
+    block.writeUInt32LE(flags, 8);
+    block.writeUInt32LE(0, 12);
+    let at = 17;
+    let prev = -1;
+    for (const id of one.ids) { block.writeUInt32LE(id - prev - 1, at); at += 4; prev = id; }
+    for (let i = 0; i < count; i++, at += 16) block.fill(bi * 16 + i, at, at + 16);
+    if (!one.unnamed) {
+      one.ids.forEach((id, i) => {
+        block.writeBigUInt64LE(BigInt(`0x${hashFileName(one.names[i])}`), at);
+        at += 8;
+      });
+    }
+    parts.push(block);
+  }
+  return Buffer.concat(parts);
 }
 
 // --- the cipher ---------------------------------------------------------------------------------
@@ -399,6 +438,116 @@ test('a folder that is not an install fails at the step it fails at, and names n
   assert.match(one.report.problems.join(' '), /hotfix cache/);
   assert.equal(one.report.build, 0, 'no build is claimed for an install that was not read');
   fs.rmSync(root, { recursive: true, force: true });
+});
+
+// --- the manifest's own name hashes ---------------------------------------------------------------
+
+const ITEM_NAME = 'dbfilesclient/itemsparse.db2';
+
+// A manifest like the install's: one named block holding the item table among other files, one
+// unnamed block whose records have no name hashes at all, and a second named block that carries
+// the same name again - a name one encoding key answers to more than once.
+function sampleMfst() {
+  return mfst({ blocks: [
+    { localeFlags: 2, ids: [1234567, 1572924, 2000000], names: ['dbfilesclient/questxp.db2', ITEM_NAME, 'interface/icons/inv_misc_questionmark.blp'] },
+    { localeFlags: 4, ids: [5, 6], unnamed: true },
+    { localeFlags: 2, ids: [9000001], names: [ITEM_NAME] },
+  ] });
+}
+
+test('parseMfst records the name-hash region of every named block and none of the unnamed ones', () => {
+  const buffer = sampleMfst();
+  const one = parseMfst(buffer);
+  assert.equal(one.complete, true, 'the walk lands on the end of the file with the promised record count, name-hash regions and all');
+  assert.equal(one.records, 6);
+  assert.equal(one.blocks[0].namesAt, 24 + 17 + 4 * 3 + 16 * 3, 'right after the ckeys of its own records');
+  assert.equal(one.blocks[1].namesAt, null, 'a block that carries no name hashes has no region to record');
+  assert.equal(one.blocks[2].namesAt !== null, true);
+  // And the ids the discovery walk recovers are the same ones entriesForId walks to: same delta rule.
+  assert.equal(entriesForId(one, buffer, 1572924).length, 1);
+  assert.equal(entriesForId(one, buffer, 1572924)[0].ckey, '01'.repeat(16), 'the ckey the fixture put in that record');
+});
+
+test('a name finds its FileDataIDs through the manifest, and everything else finds nothing', () => {
+  const buffer = sampleMfst();
+  const one = parseMfst(buffer);
+  const bs = String.fromCharCode(92);
+  assert.deepEqual(fileDataIdsForName(one, buffer, ITEM_NAME), [1572924, 9000001], 'every block that hashed this name, in manifest order');
+  assert.deepEqual(fileDataIdsForName(one, buffer, `DBFilesClient${bs}ItemSparse.db2`), [1572924, 9000001], 'case and slash are normalized, as the manifest hashes them');
+  assert.deepEqual(fileDataIdsForName(one, buffer, 'interface/icons/inv_misc_questionmark.blp'), [2000000]);
+  assert.deepEqual(fileDataIdsForName(one, buffer, 'dbfilesclient/item-sparse.db2'), [], 'a name this manifest does not carry finds nothing - which is the signal to fall back, not an error');
+  assert.deepEqual(fileDataIdsForName(one, buffer, 'interface/icons/nope.blp'), []);
+});
+
+test('the unnamed blocks are skipped, not misread as hashes', () => {
+  // A hash that happens to equal an unnamed block's ckey bytes must still find nothing: the reader
+  // never looks in a block the manifest says carries no hashes. The unnamed block's ckey bytes
+  // (0x00..., 0x10...) sit exactly where a hash region would start if one were assumed.
+  const buffer = sampleMfst();
+  const one = parseMfst(buffer);
+  assert.deepEqual(fileDataIdsForName(one, buffer, ''), [], 'not even the all-DEADBEEF name resolves from the unnamed block');
+  assert.deepEqual(fileDataIdsForName(one, buffer, ITEM_NAME), [1572924, 9000001], 'and the two hits come from the named blocks only');
+});
+
+// --- the item table, found by name or by pin -------------------------------------------------------
+
+// An install openInstall would return, to the extent readItemTable uses it: names to ids, ids to
+// files. The files' bytes are the same synthetic tables as everywhere else in this file.
+function fakeInstall({ discovered = {}, files = {} } = {}) {
+  return {
+    discover: (name) => discovered[name] ?? [],
+    entries: (id) => (files[id] ? [{ ckey: 'ab'.repeat(16) }] : []),
+    file: (id) => files[id] ?? { error: `the item table (ItemSparse.db2) is not in this install's manifest` },
+  };
+}
+
+test('the item table is found where the install says it is, the pinned id kept as the fallback', () => {
+  const good = { buffer: sparseTable({ rows: [{ id: 25, bytes: itemRow('A blunt weapon.', 'Worn Shortsword') }] }) };
+  const wrong = { buffer: sparseTable({ rows: [{ id: 25, bytes: itemRow('x', 'Other Table') }], tableHash: 0x11112222 }) };
+
+  // A discovered id that validates wins, and is said to be discovered.
+  const byName = readItemTable(fakeInstall({ discovered: { [ITEM_NAME]: [777] }, files: { 777: good, [ITEM_SPARSE.fileDataId]: good } }));
+  assert.equal(byName.fileDataId, 777);
+  assert.equal(byName.fileDataIdSource, 'name-hash');
+  assert.deepEqual(byName.notes, [], 'nothing to note when the install simply agrees with itself');
+
+  // The pinned id alone still works exactly as it did before discovery existed.
+  const byPin = readItemTable(fakeInstall({ files: { [ITEM_SPARSE.fileDataId]: good } }));
+  assert.equal(byPin.fileDataId, ITEM_SPARSE.fileDataId);
+  assert.equal(byPin.fileDataIdSource, 'pin');
+  assert.deepEqual(byPin.notes, []);
+
+  // A discovered id that fails the tableHash gate falls back to the pin - and says so, because
+  // "the manifest hashed this name to 777 and 777 is not the item table" is worth reading.
+  const mixed = readItemTable(fakeInstall({ discovered: { [ITEM_NAME]: [777] }, files: { 777: wrong, [ITEM_SPARSE.fileDataId]: good } }));
+  assert.equal(mixed.fileDataId, ITEM_SPARSE.fileDataId, 'the tableHash gate is still the only thing that decides');
+  assert.equal(mixed.fileDataIdSource, 'pin');
+  assert.match(mixed.notes.join('\n'), /FileDataID 777.*not the item table/);
+
+  // Discovery succeeding while the pinned id is gone from the manifest is a patch that renumbered
+  // the table: it works, and the report says so.
+  const repinned = readItemTable(fakeInstall({ discovered: { [ITEM_NAME]: [777] }, files: { 777: good } }));
+  assert.equal(repinned.fileDataId, 777);
+  assert.match(repinned.notes.join('\n'), new RegExp(`pinned FileDataID ${ITEM_SPARSE.fileDataId} is not in this install's manifest`));
+});
+
+test('when no candidate is the item table, the complaint names every id it tried', () => {
+  const wrong = { buffer: sparseTable({ rows: [{ id: 25, bytes: itemRow('x', 'Other Table') }], tableHash: 0x11112222 }) };
+  const both = readItemTable(fakeInstall({ discovered: { [ITEM_NAME]: [777] }, files: { 777: wrong, [ITEM_SPARSE.fileDataId]: wrong } }));
+  assert.match(both.error, /FileDataID 777 .* not the item table/);
+  assert.match(both.error, new RegExp(`FileDataID ${ITEM_SPARSE.fileDataId} .* not the item table`));
+  assert.match(both.error, new RegExp(`0x${ITEM_SPARSE.tableHash.toString(16).toUpperCase()}`), 'the hash the table had to carry is in the complaint too');
+
+  // With no discovery on this install, the message is exactly the one there was before discovery:
+  // one candidate, the pinned id.
+  const only = readItemTable(fakeInstall({ files: { [ITEM_SPARSE.fileDataId]: wrong } }));
+  assert.equal(only.error.match(/FileDataID /g).length, 1);
+  assert.match(only.error, new RegExp(`FileDataID ${ITEM_SPARSE.fileDataId} is a table with hash 0x11112222`));
+
+  // An id that is not even in the manifest is reported as that, per candidate.
+  const absent = readItemTable(fakeInstall({ discovered: { [ITEM_NAME]: [777] }, files: {} }));
+  assert.match(absent.error, /FileDataID 777: .*not in this install's manifest/);
+  assert.match(absent.error, new RegExp(`FileDataID ${ITEM_SPARSE.fileDataId}: .*not in this install's manifest`));
 });
 
 // --- the index, and the rule it exists to enforce -----------------------------------------------
