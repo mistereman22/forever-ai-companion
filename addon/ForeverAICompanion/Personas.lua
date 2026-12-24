@@ -119,7 +119,14 @@ Personas.list = {
     role = L.BYTE_ROLE,
     faction = "Neutral",
     factionLabel = L.FACTION_NEUTRAL,
+    -- Byte has no face of its own, so: a real robot head first, from art the
+    -- game ships. spell_Mekkatorque_bot_bluegear (the little Gnomeregan bot)
+    -- and the robot-portrait texture come before the mechagnome race icons:
+    -- a mechagnome is a gnome with metal parts; Byte is the robot. The old
+    -- chain stays as the fallback (each entry is existence-checked, see Portrait).
     portraits = {
+      { file = "Interface\\Icons\\spell_Mekkatorque_bot_bluegear" },
+      { file = "Interface\\Icons\\Creatureportrait_robot_bulldog" },
       { atlas = "raceicon128-mechagnome-male" },
       { atlas = "raceicon-mechagnome-male" },
       { file = "Interface\\Icons\\INV_Misc_MechanicalDragonling" },

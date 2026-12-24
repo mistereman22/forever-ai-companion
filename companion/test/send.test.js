@@ -691,13 +691,27 @@ test('portraits: race icon atlas when the game has it, icon files or the gadget 
     -- Nothing at all: the gadget.
     GetFileIDFromPath = function() return nil end
     local c = P.PortraitName(fresh("rizzik"))
-    RESULT = a .. "#" .. b .. "#" .. c
+    -- Byte is the robot: the bot head wins before the mechagnome race icons...
+    C_Texture = { GetAtlasInfo = function(name) if name:find("^raceicon128") then return { file = 1 } end end }
+    GetFileIDFromPath = function(path) if path:find("Mekkatorque_bot") then return 456 end end
+    local d = P.PortraitName(fresh("byte"))
+    -- ...and only when the game does not ship it does the mechagnome return.
+    GetFileIDFromPath = function() return nil end
+    local e = P.PortraitName(fresh("byte"))
+    -- Even with no atlas at all, the robot portrait texture beats the mechagnome file.
+    C_Texture = { GetAtlasInfo = function() return nil end }
+    GetFileIDFromPath = function(path) if path:find("robot_bulldog") then return 789 end end
+    local f = P.PortraitName(fresh("byte"))
+    RESULT = a .. "#" .. b .. "#" .. c .. "#" .. d .. "#" .. e .. "#" .. f
   `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE);
-  const [a, b, c] = out.split('#');
+  const [a, b, c, d, e, f] = out.split('#');
   assert.equal(a, 'atlas raceicon128-goblin-male|atlas raceicon128-gnome-female');
   assert.match(b, /Achievement_Character_Goblin_Male/);
   assert.match(c, /INV_Misc_Coin_01/);
+  assert.match(d, /spell_Mekkatorque_bot_bluegear/, 'Byte shows a robot head, not a mechagnome');
+  assert.equal(e, 'atlas raceicon128-mechagnome-male', 'the old chain stays the fallback');
+  assert.match(f, /Creatureportrait_robot_bulldog/, 'still a robot when only the portrait texture exists');
 });
 
 // --- Languages ---------------------------------------------------------------
