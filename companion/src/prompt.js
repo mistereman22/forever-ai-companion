@@ -222,13 +222,13 @@ export function coreContext(ctx) {
   return core;
 }
 
+// Last in the user message so the model reads the length rule adjacent to
+// the question.
+export const LENGTH_REMINDER = 'Answer only as long as the question needs: an answer of one or two sentences is complete, not too short.';
+
 // Chat turns + the current question with context. req.session replays the
 // chat the app remembers (see session.js); otherwise the addon's inline turns.
 // With the tools on, only the core sections are inlined.
-// Last in the user message so the length rule sits adjacent to the question;
-// moving FORMAT here would shift the cached prompt prefix above it.
-export const LENGTH_REMINDER = 'Answer only as long as the question needs: an answer of one or two sentences is complete, not too short.';
-
 export function buildMessages(req, { contextTools = false } = {}) {
   const messages = [];
   if (req.proactive) {
@@ -290,8 +290,8 @@ export function plainAnswer(text, lang = 'en') {
     .replace(/```macro[\s\S]*$/, ''); // a truncated block: nothing to speak
 }
 
-// Caps runaway model output; a compliant answer stays far under it. Macro
-// blocks re-enter after the cap, so a kept block adds its size on top.
+// Caps runaway output. The cut runs before macro blocks are restored, so the
+// result can exceed this.
 export const MAX_ANSWER_CHARS = 6000;
 
 // Makes model output safe and readable in a WoW FontString. Macro blocks pass
