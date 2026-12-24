@@ -136,6 +136,9 @@ test('a macro question gets the built-in Macros sections', () => {
   assert.match(en, /### Macros: modern syntax/);
   assert.match(en, /### Macros: proven patterns/);
   assert.match(selectTopics(topics, { question: 'hazme un macro de mouseover para curar' }), /### Macros: proven patterns/);
+  const poison = selectTopics(topics, { question: 'make me a one button poison macro that applies on left and right click' });
+  assert.match(poison, /### Macros: proven patterns/);
+  assert.match(poison, /\/click StaticPopup1Button1/, 'the poison example with the popup confirm rides along');
   assert.match(selectTopics(topics, { question: 'que hace el comando /cdm?' }), /### Built-in features that replace macros/);
   assert.doesNotMatch(selectTopics(topics, { question: 'donde esta la montura de viento?' }), /### Macros/, 'unrelated questions do not pay for the macro reference');
 });
