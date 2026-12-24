@@ -120,9 +120,7 @@ Personas.list = {
     faction = "Neutral",
     factionLabel = L.FACTION_NEUTRAL,
     portraits = {
-      { atlas = "raceicon128-mechagnome-male" },
-      { atlas = "raceicon-mechagnome-male" },
-      { file = "Interface\\Icons\\INV_Misc_MechanicalDragonling" },
+      { file = "Interface\\Icons\\spell_Mekkatorque_bot_bluegear" },
     },
     gadget = "Interface\\Icons\\INV_Misc_Gear_02",
     nameColor = "|cff8fe08a",

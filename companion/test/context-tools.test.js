@@ -1,7 +1,7 @@
 // The context data plane and the inline-policy fork in buildMessages.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMessages, CORE_SECTIONS, coreContext } from '../src/prompt.js';
+import { buildMessages, CORE_SECTIONS, coreContext, LENGTH_REMINDER } from '../src/prompt.js';
 import { buildSnapshot, contextServer, anthropicTools, openaiTools, TOOL_DEFS, TOOL_NAMES, TOOL_SECTIONS } from '../src/context-tools.js';
 import { parseGuide } from '../src/guide.js';
 import { supportsContextTools } from '../src/providers.js';
@@ -367,7 +367,7 @@ test('inline fork: on sends only the core; off inlines the full context', () => 
   assert.ok(last.includes(`Question: ${req.question}`));
 
   // Off (and no option at all): the full context inline.
-  const expected = `Current state of my character (JSON):\n${JSON.stringify(req.context)}\n\nQuestion: ${req.question}`;
+  const expected = `Current state of my character (JSON):\n${JSON.stringify(req.context)}\n\nQuestion: ${req.question}\n\n${LENGTH_REMINDER}`;
   assert.equal(buildMessages(req)[2].content, expected);
   assert.deepEqual(buildMessages(req), buildMessages(req, { contextTools: false }));
 
