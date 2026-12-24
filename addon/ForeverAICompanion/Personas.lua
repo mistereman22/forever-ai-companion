@@ -119,8 +119,7 @@ Personas.list = {
     role = L.BYTE_ROLE,
     faction = "Neutral",
     factionLabel = L.FACTION_NEUTRAL,
-    -- The Gnomeregan bot head; Portrait() falls back to the gadget icon
-    -- when a client lacks the file.
+    -- The Gnomeregan bot head.
     portraits = {
       { file = "Interface\\Icons\\spell_Mekkatorque_bot_bluegear" },
     },

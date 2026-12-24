@@ -423,7 +423,6 @@ test('cleanAnswer keeps macro blocks whole for the game (the fence strip would t
 
 test('the length breaker lands on a line and keeps macro blocks whole', () => {
   assert.equal(cleanAnswer(ANSWER), ANSWER);
-  // The trailing block is a placeholder while cutting, so it drops whole.
   const filler = 'Línea útil de consejo exacto para el jugador.\n'.repeat(200);
   const out = cleanAnswer(`${filler}${BLOCK}`);
   assert.ok(out.length < MAX_ANSWER_CHARS, 'the breaker actually cuts');
