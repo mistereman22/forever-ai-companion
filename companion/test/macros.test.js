@@ -123,12 +123,11 @@ test('a half-open fence with no body at all is still a dead card, not text', () 
 
 // Validate --------------------------------------------------------------------
 
-test('over-long body, bad name, bad icon and the per-answer count produce dead cards with a reason', () => {
+test('over-long body, bad name and the per-answer count produce dead cards with a reason', () => {
   const answer = [
     `\`\`\`macro name="${'X'.repeat(17)}"\n/a\n\`\`\``,
     `\`\`\`macro name="Ok"\n${'y'.repeat(256)}\n\`\`\``,
     '\`\`\`macro name="Empty"\n\`\`\`',
-    '\`\`\`macro name="Icon" icon=Totem_Foo\n/a\n\`\`\`',
   ].join('\n');
   const out = runMacros(`
     local _, blocks = ns.Macros.Split(ANSWER)
@@ -140,8 +139,37 @@ test('over-long body, bad name, bad icon and the per-answer count produce dead c
     'the name must be 1 to 16 characters',
     'the macro text is empty or over 255 bytes',
     'the macro text is empty or over 255 bytes',
-    'the icon name is not a valid icon',
   ]);
+});
+
+test('the live client is the only icon authority: parse keeps any token, and one that does not exist becomes the question mark', () => {
+  const badIcon = '\`\`\`macro name="Poison" icon=Bogus_Holy_MadeUp\n/use Instant Poison\n\`\`\`';
+  const out = runMacros(`
+    GetFileIDFromPath = function(p)                    -- the live client answers for real files only
+      return p == "Interface\\\\Icons\\\\Trade_Alchemy_Potion" and 12345 or nil
+    end
+    local _, blocks = ns.Macros.Split(ANSWER)
+    local b = blocks[1]
+    local res = ns.Macros.Click(b)
+    RESULT = tostring(b.reason) .. "~" .. b.icon .. "~" .. res .. "~" .. WRITES[1]
+  `, { ANSWER: badIcon });
+  const [reason, icon, res, write] = out.split('~');
+  assert.equal(reason, 'nil', 'the icon is no one\'s business at parse: no prefix gate, no reason');
+  assert.equal(icon, 'Bogus_Holy_MadeUp', 'parse carries the token to the one place that can judge it');
+  assert.equal(res, 'created');
+  assert.equal(write, 'create:Poison:INV_Misc_QuestionMark:/use Instant Poison', 'the live client said no such file: the question mark takes it');
+});
+
+test('a real icon outside the usual prefixes survives: the game confirms it and the macro gets it as asked', () => {
+  const out = runMacros(`
+    GetFileIDFromPath = function(p) return p == "Interface\\\\Icons\\\\Trade_Alchemy_Potion" and 12345 or nil end
+    local _, blocks = ns.Macros.Split("\`\`\`macro name=\\"Flask\\" icon=Trade_Alchemy_Potion\\n/use Instant Powder\\n\`\`\`")
+    local res = ns.Macros.Click(blocks[1])
+    RESULT = res .. "~" .. WRITES[1]
+  `);
+  const [res, write] = out.split('~');
+  assert.equal(res, 'created');
+  assert.equal(write, 'create:Flask:Trade_Alchemy_Potion:/use Instant Powder', 'the old prefix whitelist would have dropped this real icon to "?"');
 });
 
 test('more macros than one answer may propose: the extra blocks are dead', () => {

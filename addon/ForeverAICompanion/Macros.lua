@@ -27,10 +27,6 @@ Macros.MAX_BLOCKS = 2       -- one answer proposes at most this many macros
 Macros.DEFAULT_ICON = "INV_Misc_QuestionMark"
 Macros.CARD_W, Macros.CARD_ICON = 380, 36
 
--- Icon texture-name tokens the assistant may ask for (the game's macro book
--- only offers real icons; anything else is ignored in favor of the default).
-local ICON_PREFIXES = { "Spell_", "Ability_", "INV_" }
-
 local function trim(s)
   return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", ""))
 end
@@ -87,13 +83,11 @@ function Macros.Validate(block, n)
   if block.truncated then block.reason = L.MAC_ERR_TRUNC
   elseif type(block.name) ~= "string" or block.name == "" or #block.name > Macros.MAX_NAME then block.reason = L.MAC_ERR_NAME
   elseif type(block.body) ~= "string" or block.body == "" or #block.body > Macros.MAX_BODY then block.reason = L.MAC_ERR_BODY
-  elseif type(block.icon) == "string" and block.icon ~= "" then
-    local ok = false
-    for _, p in ipairs(ICON_PREFIXES) do
-      if block.icon:sub(1, #p) == p then ok = true break end
-    end
-    if not ok then block.reason = L.MAC_ERR_ICON end
   end
+  -- The icon is no one's business here: parse carries whatever token the
+  -- assistant wrote, and whether it is a real texture is one question to the
+  -- live client (realIcon) wherever the icon matters. Nothing an icon cannot
+  -- resolve ever deadens a card.
   if not block.reason and n and n > Macros.MAX_BLOCKS then block.reason = L.MAC_ERR_COUNT end
   return block.reason == nil
 end
@@ -161,10 +155,13 @@ local function sameBody(a, b)
   return norm(a) == norm(b)
 end
 
--- An icon texture the client does not know makes a macro with a blank icon —
--- invisible on the cursor, and nothing to see in the macro book either. Ask
--- the game before handing a texture over; anything unknown becomes the
--- question mark, which always exists.
+-- The one authority on what an icon is: the whitelist of prefixes it used to
+-- check first rejected real icons it did not know the shape of and passed fake
+-- ones it did, so the game itself is now asked, here, at every place the icon
+-- matters. An icon texture the client does not know makes a macro with a blank
+-- icon — invisible on the cursor, and nothing to see in the macro book either.
+-- Anything the game does not confirm becomes the question mark, which always
+-- exists.
 local function realIcon(icon)
   if type(icon) ~= "string" or icon == "" then return nil end
   if type(GetFileIDFromPath) ~= "function" then return icon end -- no way to ask
