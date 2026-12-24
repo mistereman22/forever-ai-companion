@@ -313,6 +313,38 @@ test('oversized requests are trimmed to the frame size limit', () => {
   assert.ok(bytes <= max, `${bytes} > ${max}`);
 });
 
+test('no strip ever asks the game to draw over its limit of 16384 textures', () => {
+  // Fits() refuses grids over 16384 cells at any width; max-byte frames
+  // must still fit at common widths
+  const out = runLua(`
+    local function probe(w, h, bytes)
+      GetPhysicalScreenSize = function() return w, h end
+      local W = math.floor(w / ns.Uplink.CELL_PX)
+      local gw, gh = ns.Uplink.GridSize(bytes, W)
+      return ns.Uplink:Fits(bytes) and "fits" or "refused", gw * gh
+    end
+    local r = {}
+    for _, s in ipairs({ { 2560, 1440 }, { 1920, 1080 }, { 1366, 768 }, { 3840, 2160 } }) do
+      local ok, cells = probe(s[1], s[2], ns.Uplink.MAX_FRAME_BYTES)
+      r[#r + 1] = s[1] .. "," .. ok .. "," .. cells
+    end
+    r[#r + 1] = "old12000," .. (ns.Uplink:Fits(12000) and "fits" or "refused")
+    local ok4k, cells4k = probe(3840, 2160, 9500)
+    r[#r + 1] = "4ktrimmed," .. ok4k .. "," .. cells4k
+    RESULT = table.concat(r, "\\n")
+  `, {}, ['Uplink.lua']);
+  const rows = Object.fromEntries(out.split('\n').map((l) => {
+    const [name, ...rest] = l.split(',');
+    return [name, rest];
+  }));
+  assert.deepEqual(rows['2560'], ['fits', '15354']);
+  assert.deepEqual(rows['1920'], ['fits', '15360']);
+  assert.deepEqual(rows['1366'], ['fits', '14560']);
+  assert.deepEqual(rows['3840'], ['refused', '16640']);
+  assert.deepEqual(rows['old12000'], ['refused']);
+  assert.deepEqual(rows['4ktrimmed'], ['fits', '15360']); // smaller payload fits even at 4K
+});
+
 
 test('chats: each chat keeps its own history, answers land in the right chat', () => {
   const out = runLua(`

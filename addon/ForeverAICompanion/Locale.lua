@@ -225,6 +225,15 @@ local EN = {
   STATUS_CELLS = " · cells created: %d",
   STATUS_SCREEN = " · screen %dx%d",
   STATUS_LAST = " · last send: %d bytes, %dx%d cells, visible %s frames",
+  -- Strip diagnostics (/ai show, /ai debug)
+  SHOW_STARTED = "Drawing a test strip now, straight through the screen line (no question, no app): watch the top edge of the game window.",
+  SHOW_NOT_DRAWN = "The test strip could not be drawn: %s",
+  SHOW_DRAWN = "The test strip (%d rows) was on screen for %d frames. If you did not see it, the problem is in the drawing (something above the strip, its window, or the client), not in your questions.",
+  SHOW_SEEN_APP = "If the companion app logged 'Invalid request' meanwhile, it did see the strip even if you did not.",
+  DEBUG_STATE = "strip state: working=%s, busy=%s, preparing=%s, layout=%s",
+  DEBUG_WINDOW = "strip window: shown=%s, parent=%s, strata=%s, level=%s, size=%dx%d, UIParent shown=%s",
+  DEBUG_CELLS = "cells: %d created, %d painted last time, first cell: %s",
+  DEBUG_REVEAL = "last reveal: %d frames (~%d fps while shown); around 40 means the game thought it was in the background: it shows the strip to nobody, and the app cannot read it either",
   PORTRAIT_FILE = "file ",
 
   -- Channel probe
@@ -565,6 +574,15 @@ local ES = {
   STATUS_CELLS = " · cuadritos creados: %d",
   STATUS_SCREEN = " · pantalla %dx%d",
   STATUS_LAST = " · último envío: %d bytes, %dx%d celdas, visible %s fotogramas",
+  -- Diagnóstico de la franja (/ai show, /ai debug)
+  SHOW_STARTED = "Dibujando una franja de prueba ahora, directo por la línea de pantalla (sin pregunta, sin app): mira el borde superior de la ventana del juego.",
+  SHOW_NOT_DRAWN = "La franja de prueba no pudo dibujarse: %s",
+  SHOW_DRAWN = "La franja de prueba (%d filas) estuvo en pantalla %d fotogramas. Si no la viste, el problema está en el dibujo (algo tapa la franja, su ventana, o el cliente), no en tus preguntas.",
+  SHOW_SEEN_APP = "Si la aplicación registró «Invalid request» mientras tanto, sí vio la franja aunque tú no.",
+  DEBUG_STATE = "estado de la franja: trabajando=%s, ocupada=%s, preparando=%s, disposición=%s",
+  DEBUG_WINDOW = "ventana de la franja: visible=%s, padre=%s, capa=%s, nivel=%s, tamaño=%dx%d, UIParent visible=%s",
+  DEBUG_CELLS = "celdas: %d creadas, %d pintadas la última vez, primera celda: %s",
+  DEBUG_REVEAL = "última aparición: %d fotogramas (~%d fps mientras visible); unos 40 significa que el juego se creía en segundo plano: muestra la franja a nadie, y la aplicación tampoco puede leerla",
   PORTRAIT_FILE = "archivo ",
 
   -- Prueba de canales
@@ -865,6 +883,15 @@ local DE = {
   STATUS_CELLS = " · Zellen erstellt: %d",
   STATUS_SCREEN = " · Bildschirm %dx%d",
   STATUS_LAST = " · letzter Versand: %d Bytes, %dx%d Zellen, sichtbar %s Frames",
+  -- Streifen-Diagnose (/ai show, /ai debug)
+  SHOW_STARTED = "Ich zeige jetzt einen Teststreifen direkt über die Bildschirmzeile (keine Frage, keine App): sieh auf den oberen Rand des Fensters.",
+  SHOW_NOT_DRAWN = "Der Teststreifen konnte nicht gezeichnet werden: %s",
+  SHOW_DRAWN = "Der Teststreifen (%d Zeilen) war %d Frames auf dem Bildschirm. Wenn du ihn nicht gesehen hast, liegt es am Zeichnen (etwas überdeckt den Streifen, sein Fenster oder der Client), nicht an deinen Fragen.",
+  SHOW_SEEN_APP = "Wenn die App inzwischen »Invalid request« protokolliert hat, hat sie den Streifen gesehen, auch wenn du nicht.",
+  DEBUG_STATE = "Streifen-Status: working=%s, busy=%s, preparing=%s, layout=%s",
+  DEBUG_WINDOW = "Streifen-Fenster: sichtbar=%s, Eltern=%s, Strata=%s, Level=%s, Größe=%dx%d, UIParent sichtbar=%s",
+  DEBUG_CELLS = "Zellen: %d erstellt, %d beim letzten Mal gemalt, erste Zelle: %s",
+  DEBUG_REVEAL = "letzter Auftritt: %d Frames (~%d fps während sichtbar); um 40 heißt, das Spiel hielt sich für im Hintergrund: der Streifen wird niemandem gezeigt, und die App kann ihn auch nicht lesen",
   PORTRAIT_FILE = "Datei ",
 
   -- Kanaltest

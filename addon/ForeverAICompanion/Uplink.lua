@@ -122,6 +122,8 @@ local function gridSize(frameLen, maxCols)
   return W, H
 end
 
+Uplink.GridSize = gridSize -- for /ia show
+
 -- Returns W, H and a flat array of symbols: cells[r * W + c + 1].
 -- `frame` is the output of Uplink.Frame().
 function Uplink.BuildGrid(frame, maxCols, step)
@@ -165,18 +167,20 @@ local function physicalSize()
   return tonumber(w) or 1920, tonumber(h) or 1080
 end
 
--- Besides fitting on screen, keep the grid to a size the game draws reliably
--- in a couple of frames (each colored cell is one texture). 12000 needs about
--- 18000 textures at 1080p (a 28-row strip over 7% of the screen), created in
--- the background by Warmup; Fits() still rejects anything taller than a
--- quarter of the screen, which caps it around 42 KB.
-Uplink.MAX_FRAME_BYTES = 12000
+-- Hard limit to stay within texture limit of 16384. Leaves 384 slots for
+-- textures from other addons.
+Uplink.MAX_CELLS = 16000
+
+-- Hard limit: max payload that stays under MAX_CELLS at common widths;
+-- Fits() checks MAX_CELLS for wider screens.
+Uplink.MAX_FRAME_BYTES = 10200
 
 function Uplink:Fits(frameLen)
   if frameLen > self.MAX_FRAME_BYTES then return false end
   local physW, physH = physicalSize()
-  local _, H = gridSize(frameLen, floor(physW / self.CELL_PX))
-  return H * self.CELL_PX <= physH * self.MAX_SCREEN_FRACTION
+  local W, H = gridSize(frameLen, floor(physW / self.CELL_PX))
+  return W * H <= self.MAX_CELLS
+    and H * self.CELL_PX <= physH * self.MAX_SCREEN_FRACTION
 end
 
 -- The strip goes above the whole interface (UIParent child, highest strata),
@@ -257,7 +261,7 @@ function Uplink:Warmup()
   self:ApplyParent(parent)
   self:EnsureLayout(parent, W, unit)
   local _, H = gridSize(self.MAX_FRAME_BYTES, W)
-  local target = W * H
+  local target = min(W * H, self.MAX_CELLS) -- Prepare() grows the rest on demand
   local layout = self.layout
   self.warmDriver:SetScript("OnUpdate", function(f)
     if Uplink.preparing or Uplink.busy then return end
