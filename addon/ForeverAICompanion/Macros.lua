@@ -616,6 +616,12 @@ function Macros:Test()
   say(string.format("Macros: Num=%s Index=%s Info=%s(%s returns) Book=%d", counts,
     yes("GetMacroIndexByName") and "y" or "n", yes("GetMacroInfo") and "y" or "n",
     rets, #book))
+  -- Was the last question's frame trimmed? Level 0 sent everything; the macro
+  -- book is the first big thing to go as the level climbs (Core.lua TRIMS).
+  local le = (ns.Core and ns.Core.lastEncode) or {}
+  say(le.failed and ("Macros: last question: " .. le.failed)
+    or string.format("Macros: last question: trim level %s, %s bytes",
+      tostring(le.level), tostring(le.bytes)))
   ns.UI:Show()
   local chatData = ns.Chats:Current()
   ns.Chats:AddMessage(chatData, {
