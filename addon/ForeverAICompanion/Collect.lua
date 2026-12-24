@@ -822,10 +822,10 @@ end
 
 -- Quests ----------------------------------------------------------------------
 
--- The rewards of one quest, kept to what choosing them needs: experience,
--- money, and per item its name with quality and level (no stats: they would
--- several times the size of the whole log for the few times they matter, and
--- a reward worth comparing can be shift-clicked in game).
+-- The rewards of one quest, kept to what it takes to choose between them:
+-- experience, money, and per item its name with quality and level. No stats:
+-- they would multiply the size of the quest log for the few times they
+-- matter, and a reward worth comparing can be shift-clicked in game.
 local function questRewardList(questID)
   local r = { id = questID }
   if GetQuestLogRewardXP then
