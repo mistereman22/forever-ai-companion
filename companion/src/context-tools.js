@@ -9,8 +9,9 @@ import { normalizeText, rankTopicSections, topicSections } from './guide.js';
 // Every section the addon can send is either inline (CORE_SECTIONS in
 // prompt.js) or served by exactly one tool here.
 export const TOOL_SECTIONS = {
-  get_quests: ['quests', 'recentlyCompletedQuests'],
-  get_inventory: ['inventory'],
+  get_quests: ['quests', 'questRewards', 'recentlyCompletedQuests'],
+  // inventory: the section name old addons still send (bags in one list).
+  get_inventory: ['inventory', 'gearInBags', 'stacks'],
   get_bank: ['bank'],
   get_gear: ['gear', 'skills'],
   get_spells: ['spells', 'actionBars', 'spellsNotOnBars'],
@@ -32,14 +33,14 @@ export const TOOL_DEFS = [
   },
   {
     name: 'get_quests',
-    summary: 'the quest log and the quests turned in recently',
-    description: 'The full quest log (objectives with progress, rewards, where to go next) and the quests turned in recently.',
+    summary: 'the quest log, what each quest pays, and the quests turned in recently',
+    description: 'The full quest log (objectives with progress, where to go next), the per-quest rewards ("questRewards": experience, money, items and choices by quest id) and the quests turned in recently.',
     parameters: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'get_inventory',
-    summary: 'everything in the bags',
-    description: 'Everything in the bags (with counts, stats and effects). A long list can be narrowed with "filter".',
+    summary: 'everything in the bags: the equippable items with their stats, and the stacks of everything else',
+    description: 'The bags: "gearInBags", what could be worn with slot, item level, stats and effects (compare with "gear" by "itemId"); "stacks", the materials, consumables and quest items with counts; old addons send both in one "inventory" list. A long list can be narrowed with "filter".',
     parameters: {
       type: 'object',
       properties: {
@@ -165,7 +166,8 @@ Rules:
 - Never mention these tools or the JSON to the player.`;
 
 // What the tools can serve for one question: `sections` is the full context,
-// `inlineCore` the part buildMessages already put in the prompt.
+// `inlineCore` the part buildMessages already put in the prompt, `stale` the
+// sections served from the cache because the addon could not send a newer copy.
 export function buildSnapshot(req) {
   const ctx = req?.context && typeof req.context === 'object' ? req.context : {};
   return {
@@ -174,6 +176,7 @@ export function buildSnapshot(req) {
     lang: req?.lang ?? null,
     inlineCore: coreContext(ctx),
     sections: ctx,
+    stale: new Set(Array.isArray(req?.staleResolved) ? req.staleResolved : []),
   };
 }
 
@@ -218,7 +221,7 @@ const listJoin = (names) => names.length <= 1
 
 // Sections that accept the optional "filter": a normalized (accents and
 // punctuation stripped, case-insensitive) substring match on each entry's name.
-const FILTERABLE = new Set(['inventory', 'bank', 'macros']);
+const FILTERABLE = new Set(['inventory', 'gearInBags', 'stacks', 'bank', 'macros']);
 
 const nameMatches = (entry, q) => {
   const n = entry && typeof entry === 'object' ? entry.name : null;
@@ -273,7 +276,10 @@ export function contextServer(req, { topics = null, prices = null, priceDataDir 
       const bytes = byteLen(JSON.stringify(sections[name]));
       const size = bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`;
       const age = sectionAge(sections[name], now);
-      lines.push(`${name}: ${size} (${tool}${age ? `; last opened ${age}` : ''})`);
+      const note = snapshot.stale.has(name)
+        ? `; possibly outdated: the game could not send a newer copy${age ? `, last opened ${age}` : ''}`
+        : age ? `; last opened ${age}` : '';
+      lines.push(`${name}: ${size} (${tool}${note})`);
     }
     const absent = Object.keys(toolOf).filter((s) => sections[s] === undefined);
     if (absent.length) lines.push(`Not available right now (the game did not provide them): ${absent.join(', ')}.`);
@@ -295,6 +301,10 @@ export function contextServer(req, { topics = null, prices = null, priceDataDir 
   const stalenessHeader = (names) => names
     .map((n) => {
       const age = sectionAge(snapshot.sections[n], now);
+      if (snapshot.stale.has(n)) {
+        return `${n}: possibly outdated, the game could not send a newer copy with this question`
+          + `${age ? ` (last opened ${age})` : ''}`;
+      }
       return age ? `${n}: last opened ${age}` : `${n}: read at question time`;
     })
     .join('; ');

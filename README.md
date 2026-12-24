@@ -233,7 +233,7 @@ sequenceDiagram
 
 ### Going out: from the game to the app
 
-1. The addon puts your question and the character data into a JSON. To keep it light, sections that didn't change since the last question (gear, talents…) are sent only as a fingerprint, and the app fills them in from its copy.
+1. The addon puts your question and the character data into a JSON. To keep it light: sections that didn't change since the last question (gear, talents…) are sent only as a fingerprint, and the app fills them in from its copy; and when even so the request doesn't fit one frame, whole sections are cut — the ones your question talks about least, and never the data you shift-clicked — marking the ones that changed so the AI knows its copy may be out of date. The next question retries whatever was cut.
 2. It packs it with a `FAIC` mark, its length and a checksum, and sends it by one of two paths:
 
 #### How your question travels: invisible or on-screen line

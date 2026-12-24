@@ -22,9 +22,12 @@ const fixtureReq = (over = {}) => ({
     character: { name: 'Sharp', class: 'Hunter', level: 24 },
     position: { zone: 'Duskwood', x: 44, y: 2 },
     quests: [{ id: 1, title: 'Wolves' }],
+    questRewards: [{ id: 1, xp: 500, items: [{ itemId: 12, name: 'Sharp Sword' }] }],
     gear: [{ slot: 'MainHand', name: 'Sharp Sword' }],
     skills: [{ name: 'Bows', level: 150, cap: 180 }],
     inventory: [{ name: 'Wool', count: 20 }],
+    gearInBags: [{ name: 'Worn Shortsword', equipSlot: 'INVTYPE_MAINHAND', itemId: 25 }],
+    stacks: [{ name: 'Linen Cloth', count: 4, quality: 'common', type: 'Tela' }],
     bank: { seenAt: daysAgoAt(new Date('2026-12-04T12:00:00'), 3), items: [{ name: 'Copper Ore', count: 5 }] },
     professions: [{ name: 'Leatherworking', level: 150 }],
     knownRecipes: [{ profession: 'Leatherworking', recipes: [] }],
@@ -98,7 +101,7 @@ test('snapshot: full sections plus exactly the inline core', () => {
 test('sections come back with a staleness line and one JSON object', async () => {
   const text = await server().call('get_quests');
   const [header, json] = text.split('\n');
-  assert.equal(header, 'quests: read at question time; recentlyCompletedQuests: read at question time');
+  assert.equal(header, 'quests: read at question time; questRewards: read at question time; recentlyCompletedQuests: read at question time');
   const data = JSON.parse(json);
   assert.equal(data.quests[0].title, 'Wolves');
   assert.equal(data.recentlyCompletedQuests[0].title, 'Done Deal');
@@ -115,9 +118,37 @@ test('sections with seenAt say when they were last opened', async () => {
   assert.match(await server(req).call('get_professions'), /^professions: read at question time; knownRecipes: last opened 2 days ago\n/);
 });
 
+test('sections rehydrated from the cache are announced as possibly outdated', async () => {
+  const req = fixtureReq({ staleResolved: ['bank', 'macros', 'knownRecipes'] });
+  const index = await server(req).call('get_context_index');
+  assert.match(index, /bank: [^(]+\(get_bank; possibly outdated: the game could not send a newer copy, last opened 3 days ago\)/);
+  assert.match(index, /macros: [^(]+\(get_macros; possibly outdated: the game could not send a newer copy\)/);
+  assert.match(index, /quests: [^(]+\(get_quests\)/, 'fresh sections say nothing about staleness');
+
+  const bank = await server(req).call('get_bank');
+  assert.match(bank, /^bank: possibly outdated, the game could not send a newer copy with this question \(last opened 3 days ago\)\n\{/);
+  const macros = await server(req).call('get_macros');
+  assert.match(macros, /^macros: possibly outdated, the game could not send a newer copy with this question\n/);
+  // get_professions builds its own header: it marks stale sections there too.
+  const prof = await server(req).call('get_professions');
+  assert.match(prof, /knownRecipes: possibly outdated/);
+});
+
+test('buildMessages: the inline context names the stale sections', () => {
+  const note = buildMessages(fixtureReq({ staleResolved: ['bank'] })).at(-1).content;
+  assert.match(note, /may be out of date: bank/);
+  assert.ok(!buildMessages(fixtureReq()).at(-1).content.includes('out of date'), 'nothing is noted without stale sections');
+  // With the tools on the heavy sections are not inline: the tools say it instead.
+  const forked = buildMessages(fixtureReq({ staleResolved: ['bank'] }), { contextTools: true }).at(-1).content;
+  assert.ok(!forked.includes('out of date'));
+});
+
 test('each tool serves exactly its sections', async () => {
   const inv = await server().call('get_inventory');
-  assert.deepEqual(Object.keys(JSON.parse(inv.split('\n')[1])), ['inventory'], 'get_inventory serves only inventory');
+  assert.deepEqual(Object.keys(JSON.parse(inv.split('\n')[1])).sort(), ['gearInBags', 'inventory', 'stacks'],
+    'get_inventory serves only the bag sections, the new ones and the old name alike');
+  const q3 = JSON.parse((await server().call('get_quests')).split('\n')[1]);
+  assert.deepEqual(Object.keys(q3).sort(), ['questRewards', 'quests', 'recentlyCompletedQuests']);
   const gear = JSON.parse((await server().call('get_gear')).split('\n')[1]);
   assert.deepEqual(Object.keys(gear).sort(), ['gear', 'skills']);
   const travel = await server().call('get_travel');
@@ -209,7 +240,8 @@ test('every section the addon can send is inline core or served by a tool', () =
   // question's JSON nor pullable — this test is what makes that impossible.
   const addonSections = new Set([
     'client', 'character', 'specialization', 'stats', 'gear', 'emptySlots', 'lowestDurabilityPct',
-    'ammo', 'bags', 'inventory', 'position', 'quests', 'professions', 'skills', 'lockouts',
+    'ammo', 'bags', 'gearInBags', 'stacks', 'inventory', 'position', 'quests', 'questRewards',
+    'professions', 'skills', 'lockouts',
     'spells', 'actionBars', 'macros', 'buffs', 'debuffs', 'reputations', 'currencies', 'pet', 'group',
     'target', 'screen', 'recentErrors', 'recentDeaths', 'bank', 'knownFlightPaths',
     'recentlyCompletedQuests', 'knownRecipes', 'beastTraining', 'stable',

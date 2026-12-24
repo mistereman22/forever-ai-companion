@@ -98,107 +98,125 @@ function Core.step()
   if now() > (Core.deadline or 0) then coroutine.yield() end
 end
 
--- Copies of a list of tables without some keys (cached data is never modified).
-local function without(list, keys, keep)
-  if type(list) ~= "table" then return list end
-  local out = {}
-  for _, item in ipairs(list) do
-    if type(item) == "table" then
-      if not keep or keep(item) then
-        local copy = {}
-        for k, v in pairs(item) do copy[k] = v end
-        for _, k in ipairs(keys) do copy[k] = nil end
-        out[#out + 1] = copy
-      end
-    else
-      out[#out + 1] = item
-    end
-  end
-  return out
-end
+-- What never gets cut, whatever the size: who the player is, where they are,
+-- what they linked in the question, the times. A question without these loses
+-- its meaning; everything else is a candidate for the list below.
+local CORE = {
+  character = true, position = true, linkedItems = true, client = true,
+  localTime = true, serverTime = true, diagnostics = true,
+  bags = true, emptySlots = true, lowestDurabilityPct = true,
+}
 
--- Successive reductions if a request does not fit. Each one replaces whole
--- sections with smaller copies.
--- Known recipes without the ones that no longer give skill, and without reagents.
-local function slimRecipes(list)
-  if type(list) ~= "table" then return list end
-  local out = {}
-  for _, p in ipairs(list) do
-    local copy = {}
-    for k, v in pairs(p) do copy[k] = v end
-    copy.recipes = without(p.recipes, { "reagents" }, function(r) return r.difficulty ~= "grey" end)
-    out[#out + 1] = copy
-  end
-  return out
-end
-
--- Open windows with shorter lists: vendor and loot items without their stats,
--- and at most 25 vendor items / 30 trainer services.
-local function slimScreen(screen)
-  if type(screen) ~= "table" then return screen end
-  local out = {}
-  for k, v in pairs(screen) do out[k] = v end
-  local function first(list, n)
-    if type(list) ~= "table" then return list end
-    local cut = {}
-    for i = 1, math.min(#list, n) do cut[i] = list[i] end
-    return cut
-  end
-  if type(screen.merchant) == "table" then
-    local m = {}
-    for k, v in pairs(screen.merchant) do m[k] = v end
-    m.items = first(without(screen.merchant.items, { "stats", "effects" }), 25)
-    out.merchant = m
-  end
-  if type(screen.trainer) == "table" then
-    local t = {}
-    for k, v in pairs(screen.trainer) do t[k] = v end
-    t.services = first(screen.trainer.services, 30)
-    out.trainer = t
-  end
-  out.loot = without(screen.loot, { "stats", "effects" })
-  if type(screen.auction) == "table" then
-    local a = {}
-    for k, v in pairs(screen.auction) do a[k] = v end
-    a.results = first(screen.auction.results, 15)
-    a.myAuctions = first(screen.auction.myAuctions, 15)
-    out.auction = a
-  end
-  if type(screen.flightMap) == "table" then
-    out.flightMap = { from = screen.flightMap.from, destinations = without(screen.flightMap.destinations, { "stops" }) }
-  end
-  return out
-end
-
-local TRIMS = {
-  function(ctx) ctx.bank = nil end,
-  function(ctx) ctx.knownRecipes = slimRecipes(ctx.knownRecipes) end,
-  function(ctx) ctx.screen = slimScreen(ctx.screen) end,
-  function(ctx) ctx.quests = without(ctx.quests, { "rewardItems", "rewardChoices" }) end,
-  function(ctx)
-    ctx.inventory = without(ctx.inventory, { "stats", "effects" }, function(it) return it.quality ~= "poor" end)
-  end,
-  function(ctx)
-    ctx.spells, ctx.currencies, ctx.reputations = nil, nil, nil
-    ctx.actionBars, ctx.spellsNotOnBars, ctx.stable = nil, nil, nil
-  end,
+-- Rungs of the ladder when a request does not fit: the most expendable
+-- section is cut whole first, then the next one, until it fits. A section is
+-- never sent partly: it is sent in full, skipped because the companion
+-- already has this exact version ("same"), or cut; a cut section whose
+-- content changed since the companion last saw it goes in req.stale, so the
+-- companion keeps its copy but knows it may be out of date, and the next
+-- questions try it again. "history" (the conversation of the chat) is a rung
+-- of its own: follow-ups need it, but it is not character data and the app
+-- can replay it from its own log up to req.seen.
+-- Sections not listed are cut last (in name order), so a section added by a
+-- later version can never make the frame unfixable.
+local DROP_ORDER = {
+  "knownRecipes", "bank", "questRewards", "knownFlightPaths",
+  "recentlyCompletedQuests", "beastTraining", "stable",
+  "screen", "currencies", "reputations", "lockouts", "skills",
+  "specialization", "stats", "spellsNotOnBars", "spells", "actionBars",
   -- The macro book on its own rung, behind the reference lists: it is small
   -- (at most 16 + 255 bytes a macro) and nothing else can stand in for it —
   -- the model can guess a rotation, not a macro's name and body — but the
-  -- conversation and the big lists still outrank it.
-  function(ctx) ctx.macros = nil end,
-  function(ctx) ctx.quests = without(ctx.quests, { "goal", "nextStep" }) end,
-  -- The inline conversation goes late: follow-ups need it ("the weapon I
-  -- mentioned before"), and inventory and quests are fresh (and huge) in
-  -- almost every question.
-  function(ctx, req) req.history = nil end,
-  function(ctx)
-    ctx.gear = without(ctx.gear, { "stats", "effects" })
-    ctx.quests = without(ctx.quests, { "objectives" })
-  end,
-  function(ctx) ctx.knownRecipes = nil end,
-  function(ctx) ctx.quests, ctx.professions, ctx.inventory = nil, nil, nil end,
+  -- big lists still outrank it.
+  "macros",
+  "professions", "stacks", "gearInBags", "quests", "gear",
+  -- The inline conversation last of the big ones: follow-ups ("the weapon I
+  -- mentioned before") need it, and like every section it comes back on the
+  -- next question, when there is room again.
+  "history",
+  "ammo", "pet", "group", "target", "buffs", "debuffs",
+  "recentErrors", "recentDeaths",
 }
+
+-- Words that mark a section as what the question is about, in the three
+-- client languages the addon speaks (never a list that works in only one of
+-- them): a section named by the question is dropped last, behind everything
+-- it did not mention. They are not immune, so the ladder always ends up
+-- fitting. Plain lowercase substrings, so plurals and accents on both sides
+-- mostly take care of themselves; a wrong hit only delays one small cut.
+local KEYWORDS = {
+  quests = { "quest", "misi", "encargo", "auftrag" },
+  questRewards = { "reward", "recompensa", "belohnung" },
+  recentlyCompletedQuests = { "turned in", "entregu", "abgegeben" },
+  gear = { "gear", "equip", "weapon", "armor", "armour", "shield", "sword", "dagger",
+    "axe", "bow", "gun", "crossbow", "trinket", "ring", "cloak", "helm",
+    "boots", "gloves", "chest", "legs", "offhand", "off hand", "item level",
+    "arma", "armadura", "escudo", "espada", "daga", "hacha", "arco", "ballesta",
+    "anillo", "capa", "yelmo", "botas", "guantes", "pantalon",
+    "ausrüstung", "rüstung", "waffe", "schild", "schwert", "dolch", "axt",
+    "bogen", "ring", "umhang", "helm", "stiefel", "handschuh" },
+  gearInBags = { "bag", "bags", "inventory", "bolsa", "mochila", "inventario", "tasche", "beutel", "inventar" },
+  stacks = { "material", "herb", "reagent", "stack", "hierba", "mineral", "lingote",
+    "reactiv", "kraut", "erz", "barren", "reagenz", "stapel" },
+  bank = { "bank", "banco" },
+  knownRecipes = { "recipe", "craft", "cook", "receta", "fabric", "cocin", "rezept", "herstell" },
+  professions = { "profession", "alchemy", "blacksmith", "mining", "skinning", "enchant",
+    "engineering", "leatherwork", "tailor", "fishing", "first aid",
+    "profesion", "alquimia", "herreri", "mineri", "desuello", "encantami",
+    "ingenieri", "peleti", "pesca", "primeros auxilios",
+    "beruf", "alchimie", "schmied", "bergbau", "verzauber", "ingenieur",
+    "leder", "schneiderei", "angeln" },
+  macros = { "macro", "keybind", "bind", "tecla", "makro", "makros" },
+  spells = { "spell", "ability", "cast", "rotation", "hechizo", "habilidad",
+    "lanzar", "zauber", "fertigkeit", "wirken" },
+  currencies = { "currenc", "coin", "badge", "token", "moneda", "ficha",
+    "währung", "marke", "abzeichen" },
+  reputations = { "reputation", "faction", "reputaci", "faccion", "ruf", "fraktion" },
+  lockouts = { "lockout", "dungeon", "raid", "instance", "reset", "mazmorra", "banda",
+    "instancia", "schlachtzug", "instanz" },
+  knownFlightPaths = { "flight", "fly", "flying", "travel", "vuelo", "volar", "viaj",
+    "flug", "flieg", "reisen", "taxi" },
+  pet = { "pet", "hunter", "beast", "mascota", "bestia", "cazador", "haustier", "jäger", "bestie" },
+  beastTraining = { "train", "tame", "entrenami", "domar", "ausbild", "zähm" },
+  stable = { "stable", "establo", "cuadra", "stall" },
+  ammo = { "ammo", "arrow", "bullet", "quiver", "munition", "flecha", "bala",
+    "carcaj", "patron", "köcher" },
+  group = { "group", "party", "grupo", "gruppe" },
+  target = { "target", "enemy", "boss", "objetivo", "enemigo", "jefe", "ziel", "gegner" },
+  specialization = { "talent", "spec", "build", "talento", "especializ" },
+  history = { "earlier", "before", "said", "mentioned", "antes", "dij", "mencion",
+    "vorher", "erwähnt", "gesagt" },
+}
+
+-- The drop order with the sections the question mentions moved to the end of
+-- it (order preserved inside each group): mentioned data is cut last, never
+-- spared. A shift-clicked link is about that item or spell for sure, whatever
+-- the words around it say.
+local function protectDrop(drop, question, linked)
+  local protect = {}
+  local lower = type(question) == "string" and question:lower() or ""
+  for section, words in pairs(KEYWORDS) do
+    for _, word in ipairs(words) do
+      if lower:find(word, 1, true) then protect[section] = true break end
+    end
+  end
+  for _, link in ipairs(linked or {}) do
+    if link.itemId then
+      protect.gear = true
+      protect.gearInBags = true
+      protect.stacks = true
+    elseif link.kind == "spell" then
+      protect.spells = true
+      protect.actionBars = true
+    end
+  end
+  if not next(protect) then return drop end
+  local out, late = {}, {}
+  for _, k in ipairs(drop) do
+    if protect[k] then late[#late + 1] = k else out[#out + 1] = k end
+  end
+  for _, k in ipairs(late) do out[#out + 1] = k end
+  return out
+end
 
 -- Request JSON from sections that are (mostly) already encoded.
 local function assemble(req, ctx, encoded, step)
@@ -215,9 +233,10 @@ local function assemble(req, ctx, encoded, step)
 end
 
 -- Gathers the character data and turns it into the bytes to draw.
--- Only what changed is sent: sections whose hash the companion already
--- confirmed (it answered a request that carried them) go as { name = hash }
--- in `same`, and the companion fills them in from its cache.
+-- Every section travels in one of three states: in full (with its hash in
+-- req.hashes), as "same" (the companion confirmed this exact hash: it goes as
+-- a name with no bytes), or cut (changed since the last confirmation, it did
+-- not fit: named in req.stale and tried again in the next question).
 -- maxBytes: size limit for channels without the screen's limits (voice).
 -- extra: more context for this question only (e.g. the items linked in it).
 function Core:BuildFrame(req, step, maxBytes, extra)
@@ -239,17 +258,41 @@ function Core:BuildFrame(req, step, maxBytes, extra)
     end
   end
   if next(errors) then ctx.diagnostics = errors end
-  req.hashes, req.same = hashes, same
+  local stale = {}
+  req.hashes, req.same, req.stale = hashes, same, stale
+
+  -- The sections this request actually carries, in drop order: the listed
+  -- ones first, then anything from a newer Collect, in name order.
+  local drop, taken = {}, {}
+  local function add(k)
+    if ctx[k] ~= nil and not CORE[k] and not taken[k] then
+      taken[k] = true
+      drop[#drop + 1] = k
+    end
+  end
+  for _, k in ipairs(DROP_ORDER) do
+    if k == "history" then
+      if req.history and #req.history > 0 then drop[#drop + 1] = k end
+    else
+      add(k)
+    end
+  end
+  local rest = {}
+  for k in pairs(ctx) do if not taken[k] then rest[#rest + 1] = k end end
+  table.sort(rest)
+  for _, k in ipairs(rest) do add(k) end
+  -- What the question names gets cut last.
+  drop = protectDrop(drop, req.question, (extra or {}).linkedItems)
 
   local frame, json
-  for level = 0, #TRIMS do
+  for level = 0, #drop do
     if level > 0 then
-      local before = {}
-      for k, v in pairs(ctx) do before[k] = v end
-      TRIMS[level](ctx, req)
-      -- Trimmed sections are re-encoded and not cached by the companion.
-      for k, v in pairs(before) do
-        if ctx[k] ~= v then encoded[k], hashes[k] = nil, nil end
+      local k = drop[level]
+      if k == "history" then
+        req.history = nil
+      else
+        ctx[k], hashes[k], encoded[k] = nil, nil, nil
+        stale[#stale + 1] = k
       end
     end
     json = assemble(req, ctx, encoded, step)

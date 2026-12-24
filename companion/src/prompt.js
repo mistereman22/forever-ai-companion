@@ -76,10 +76,11 @@ ${tools ? DATA_INTRO_TOOLS : DATA_INTRO}
 - stats: attributes, armor, melee and ranged attack power, weapon damage and speed, crits, hit, spell power, regeneration, resistances and average item level.
 - gear: equipment per slot with quality, item level, required level, stats ("stats": AGILITY, STAMINA, DAMAGE_PER_SECOND...), "effects" (the item's "Equip:", "Use:", "Chance on hit:" and set bonus lines), "weaponDamage" and "weaponSpeed" for weapons, enchant, durability and "itemId". "emptySlots": empty slots; "lowestDurabilityPct": worst durability.
 - skills: weapon, armor, riding and language skills with their level and cap, e.g. Bows 150/180 (if the game provides them). A weapon skill well under its cap means many misses with that weapon.
-- inventory: what is in the bags, with counts; equippable items include slot, item level, stats, effects and "itemId" to compare against "gear". bags: free space and "containers" (bag names: a hunter's quiver or ammo pouch shows here). ammo: equipped ammo.
+- gearInBags: what could be worn, in the bags: slot, item level, stats, effects and "itemId" to compare against "gear". stacks: the rest of the bags (materials, consumables, quest items), with counts. A question from an older addon sends both together as "inventory" (everything in the bags, with counts). bags: free space and "containers" (bag names: a hunter's quiver or ammo pouch shows here). ammo: equipped ammo.
 - bank: bank contents the last time it was opened ("seenAt"); may be outdated.
 - position: zone, subzone, continent, x/y coordinates (0-100 on the zone map), facing, whether in an instance, resting, mounted, swimming or flying.
-- quests: quest log with "id", level, zone, tag (elite, dungeon...), suggested group, objectives with progress ("[x]" done), goal, "nextStep", distance in yards, rewards (experience, money, "rewardItems" and "rewardChoices" with stats), "where" (zone and x/y of the quest area from the game map) and "waypoint" (where to go now, e.g. to turn it in). Quests with "id" 90000 or higher are new in Forever.
+- quests: quest log with "id", level, zone, tag (elite, dungeon...), suggested group, objectives with progress ("[x]" done), goal, "nextStep", distance in yards, "where" (zone and x/y of the quest area from the game map) and "waypoint" (where to go now, e.g. to turn it in). Quests with "id" 90000 or higher are new in Forever.
+- questRewards: what each quest pays, listed by quest "id": experience ("xp"), money, "items" (the reward) and "choices" (pick one: recommend the best for their class and gear), each item with name, quality and item level. The rewards are not inside the quest entries: match them by id. A question from an older addon carries them inside "quests" as "rewardItems" and "rewardChoices".
 - professions: professions with level. spells: known spells and abilities per tab (with rank when the game shows one); "notLearned": spells the book shows but the player has not learned yet, with the level they need.
 - actionBars: what is on the action bars, with its key in brackets. spellsNotOnBars: known abilities that are on no bar. WoW Forever no longer puts newly learned spells on the bars, so if an important ability is there, tell the player to drag it to a bar from the spellbook (some, like Beast Training or tracking, are fine off the bars).
 - macros: every macro the player has, with "name", "icon", the full "body", "scope" ("account" or "char") and "keybinding" when one is bound. To offer an update to one of them, reuse its exact name.
@@ -241,9 +242,14 @@ export function buildMessages(req, { contextTools = false } = {}) {
     }
   }
   const context = contextTools ? coreContext(req.context) : (req.context ?? {});
+  // Sections the game could not fit into the question: they are our last
+  // copies, so the AI must not present them as this second's truth.
+  const stale = !contextTools && Array.isArray(req.staleResolved) && req.staleResolved.length
+    ? `\n\nNote: these sections are the last copies the app received (the game could not send newer ones with this question), so they may be out of date: ${req.staleResolved.join(', ')}. Say so when the answer depends on them.`
+    : '';
   messages.push({
     role: 'user',
-    content: `Current state of my character (JSON):\n${JSON.stringify(context)}\n\nQuestion: ${req.question}`,
+    content: `Current state of my character (JSON):\n${JSON.stringify(context)}${stale}\n\nQuestion: ${req.question}`,
   });
   return messages;
 }

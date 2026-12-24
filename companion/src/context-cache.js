@@ -21,6 +21,12 @@ export function saveContextCache(cache, file = cacheFile()) {
 }
 
 // Completes req.context in place and stores the new sections.
+// `stale` names sections the addon had but could not fit: we keep our copy,
+// serve it as if it had arrived (marked) and record `staleAt`, so the AI can
+// be told it may be out of date; the addon retries those sections with every
+// next question. A section that arrives in full, or whose hash matches what
+// we hold, clears the mark. The names served this way end up in
+// `req.staleResolved` (a name we never received is simply absent).
 // Returns the names of sections the addon skipped but we don't have.
 export function resolveContext(req, cache) {
   if (!req.charKey) return [];
@@ -30,11 +36,24 @@ export function resolveContext(req, cache) {
   const missing = [];
   for (const [name, hash] of Object.entries(same)) {
     const hit = store[name];
-    if (hit && hit.hash === hash) ctx[name] = hit.value;
-    else missing.push(name);
+    if (hit && hit.hash === hash) {
+      ctx[name] = hit.value;
+      delete hit.staleAt;
+    } else missing.push(name);
   }
   for (const [name, hash] of Object.entries(req.hashes || {})) {
     if (ctx[name] !== undefined && !(name in same)) store[name] = { hash, value: ctx[name] };
   }
+  const at = Date.now();
+  const resolved = [];
+  for (const name of Array.isArray(req.stale) ? req.stale : []) {
+    if (typeof name !== 'string' || name in ctx) continue;
+    const hit = store[name];
+    if (!hit) continue;
+    hit.staleAt = at;
+    ctx[name] = hit.value;
+    resolved.push(name);
+  }
+  if (resolved.length) req.staleResolved = resolved;
   return missing;
 }

@@ -166,8 +166,11 @@ local function physicalSize()
 end
 
 -- Besides fitting on screen, keep the grid to a size the game draws reliably
--- in a couple of frames (each colored cell is one texture).
-Uplink.MAX_FRAME_BYTES = 7000
+-- in a couple of frames (each colored cell is one texture). 12000 needs about
+-- 18000 textures at 1080p (a 28-row strip over 7% of the screen), created in
+-- the background by Warmup; Fits() still rejects anything taller than a
+-- quarter of the screen, which caps it around 42 KB.
+Uplink.MAX_FRAME_BYTES = 12000
 
 function Uplink:Fits(frameLen)
   if frameLen > self.MAX_FRAME_BYTES then return false end

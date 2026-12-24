@@ -24,6 +24,7 @@ const MCP_FLAG = '--context-mcp-server';
 export function contextMcpPayload(dataPlane) {
   return {
     sections: dataPlane.snapshot.sections,
+    stale: [...dataPlane.snapshot.stale],
     topics: dataPlane.topics(),
     priceDataDir: dataPlane.priceDataDir ? dataPlane.priceDataDir() : null,
   };
@@ -52,11 +53,13 @@ export async function maybeRunContextMcpServer(argv = process.argv.slice(2)) {
 // stderr is the log.
 export async function runContextMcpServer(snapshotFile) {
   let sections = {};
+  let stale = [];
   let topics = null;
   let priceDataDir = null;
   try {
     const snap = JSON.parse(fs.readFileSync(snapshotFile, 'utf8'));
     if (snap && typeof snap.sections === 'object' && snap.sections !== null) sections = snap.sections;
+    if (snap && Array.isArray(snap.stale)) stale = snap.stale;
     if (snap && typeof snap.topics === 'object' && snap.topics !== null) topics = snap.topics;
     if (snap && typeof snap.priceDataDir === 'string') priceDataDir = snap.priceDataDir;
   } catch (e) {
@@ -72,7 +75,7 @@ export async function runContextMcpServer(snapshotFile) {
   } catch (e) {
     process.stderr.write(`[context mcp] no auction house data: ${e.message}\n`);
   }
-  const dp = contextServer({ context: sections }, { topics, prices });
+  const dp = contextServer({ context: sections, staleResolved: stale }, { topics, prices });
   const write = (msg) => process.stdout.write(`${JSON.stringify(msg)}\n`);
   const result = (id, r) => write({ jsonrpc: '2.0', id, result: r });
   const fail = (id, code, message) => write({ jsonrpc: '2.0', id, error: { code, message } });
