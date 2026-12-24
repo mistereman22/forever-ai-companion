@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runLua } from './helpers.js';
-import { buildSystem, cleanAnswer, plainAnswer } from '../src/prompt.js';
+import { buildSystem, cleanAnswer, MAX_ANSWER_CHARS, plainAnswer } from '../src/prompt.js';
 
 // ---------------------------------------------------------------------------
 // The answer text, as the model would write it.
@@ -419,6 +419,23 @@ test('cleanAnswer keeps macro blocks whole for the game (the fence strip would t
   assert.ok(cleanAnswer(ANSWER).includes('#showtooltip'));
   // Other fences still get stripped like before.
   assert.equal(cleanAnswer('a\n```js\nlet x = 1\n```\nb'), 'a\nlet x = 1\nb');
+});
+
+test('the length breaker lands on a line and never splits a macro block', () => {
+  // A compliant answer (the prompt's ceiling is far below) passes untouched.
+  assert.equal(cleanAnswer(ANSWER), ANSWER);
+  // Past the breaker: cut at a line boundary, and the trailing block (still a
+  // placeholder while cutting) drops whole instead of as broken fences.
+  const filler = 'Línea útil de consejo exacto para el jugador.\n'.repeat(200);
+  const out = cleanAnswer(`${filler}${BLOCK}`);
+  assert.ok(out.length < MAX_ANSWER_CHARS, 'the breaker actually cuts');
+  assert.ok(!out.includes('```'), 'no half a block survives');
+  assert.ok(out.endsWith('.'), 'cut on a line boundary, not mid-word');
+  // The limit runs on the prose: a macro block can push the total past it and
+  // still ride on top, whole.
+  const kept = cleanAnswer(`${'Dato. '.repeat(990)}\n${BLOCK}`);
+  assert.ok(kept.length > MAX_ANSWER_CHARS, 'the block rides on top of the limit');
+  assert.ok(kept.includes(BLOCK), 'kept whole');
 });
 
 test('plainAnswer (what the voice reads) says "[macro: Name]", in the player\'s language', () => {

@@ -3,7 +3,7 @@
 // without it are aligned by their inline turns.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMessages } from '../src/prompt.js';
+import { buildMessages, LENGTH_REMINDER } from '../src/prompt.js';
 import { SESSION_TURNS, loadSession, rememberTurn, sessionKey } from '../src/session.js';
 
 const state = () => ({ nextSig: 1, answers: [], processed: [], chats: {} });
@@ -190,7 +190,7 @@ test('buildMessages: without a session, the addon\'s inline history', () => {
   assert.deepEqual(messages, [
     { role: 'user', content: 'h1' },
     { role: 'assistant', content: 'H1' },
-    { role: 'user', content: 'Current state of my character (JSON):\n{"character":{"name":"S"}}\n\nQuestion: q3' },
+    { role: 'user', content: 'Current state of my character (JSON):\n{"character":{"name":"S"}}\n\nQuestion: q3\n\n' + LENGTH_REMINDER },
   ]);
   // A proactive tip stands alone even when a session is attached.
   const tip = buildMessages({ ...req({ session: [{ q: 'q1', a: 'a1' }] }), proactive: { kind: 'level' } });
