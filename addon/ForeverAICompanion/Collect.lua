@@ -1787,6 +1787,82 @@ local function actionBars()
   return { actionBars = list, spellsNotOnBars = #missing > 0 and missing or nil }
 end
 
+-- Macros ------------------------------------------------------------------
+-- Every macro the player has, so the assistant can offer updates by their
+-- exact name and reuse their icon. Macro identity is the name: the AI side
+-- reads bodies, the cards re-check everything at click time (Macros.lua).
+
+-- Which key drives each macro on the bars (the bar scan already keys the other
+-- actions; a "macro X [SHIFT-1]" bar entry is the keybinding players mean).
+local function macroBarKeys()
+  local keys = {}
+  if not (GetActionInfo and HasAction and GetBindingKey) then return keys end
+  for slot = 1, MAX_ACTIONS do
+    local ok, kind, id = pcall(GetActionInfo, slot)
+    if ok and kind == "macro" and num(id) and not keys[id] then
+      local key = bindingFor(slot)
+      if key then keys[id] = key end
+    end
+  end
+  return keys
+end
+
+-- The macro book. GetMacroInfo knows every slot, so when GetNumMacros is
+-- missing or answers empty the slots are probed one by one instead of the
+-- section giving up. Scope: the client's own local/global flags when
+-- GetMacroInfo returns them after the body; otherwise the book's layout (the
+-- character's macros in the first indices, which is what GetNumMacros's two
+-- counts describe); with neither, the scope is left out rather than guessed
+-- wrong.
+local MACRO_SCAN = 100
+
+-- GetMacroInfo's scope flags, read tolerantly: booleans where they exist, 0/1
+-- where a client passes numbers; nil means "the client does not say".
+local function flag(v)
+  if type(v) == "boolean" then return v end
+  if type(v) == "number" then return v ~= 0 end
+end
+
+local function macros()
+  if not GetMacroInfo then return nil end
+  local charMax, total
+  if GetNumMacros then
+    local ok, a, b = pcall(GetNumMacros)
+    local c, g = ok and num(a) or nil, ok and num(b) or nil
+    if c and g and c + g > 0 then charMax, total = c, c + g end
+  end
+  local keys = macroBarKeys()
+  local list = {}
+  -- Always scan the full ceiling, even when the counts answered: some clients
+  -- report how many macros are in use rather than how many slots there are,
+  -- and a book whose macros sit at high indices reads empty to a sum.
+  for i = 1, math.min(math.max(total or 0, MACRO_SCAN), 200) do
+    local got, name, icon, body, isLocal, isGlobal = pcall(GetMacroInfo, i)
+    if got and type(name) == "string" and not secret(name) then
+      local e = { name = clean(name) }
+      local scope
+      if isGlobal ~= nil or isLocal ~= nil then
+        local g, l = flag(isGlobal), flag(isLocal)
+        if g == true or l == false then scope = "account"
+        elseif l == true or g == false then scope = "char" end
+      elseif charMax then
+        scope = i <= charMax and "char" or "account"
+      end
+      if scope then e.scope = scope end
+      if (type(icon) == "string" and not secret(icon)) or num(icon) then e.icon = icon end
+      if type(body) == "string" and not secret(body) then e.body = body end
+      local key = keys[i]
+      if not key and GetBindingKey then
+        local bound, k = pcall(GetBindingKey, "MACRO " .. name)
+        if bound and type(k) == "string" and not secret(k) then key = k end
+      end
+      if key then e.keybinding = key end
+      list[#list + 1] = e
+    end
+  end
+  return #list > 0 and list or nil
+end
+
 -- Recent errors and deaths ---------------------------------------------------------
 -- The game's red error messages ("Your pet is dead", "Out of range"...) and the
 -- player's deaths, kept for a while to answer "why can't I..." / "why do I die".
@@ -1902,6 +1978,7 @@ local SECTIONS = {
   { "spells", one("spells", spells), events = { "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB" } },
   { "actionBars", actionBars, events = {
     "ACTIONBAR_SLOT_CHANGED", "UPDATE_BINDINGS", "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB" } },
+  { "macros", one("macros", macros) },
   { "buffs", one("buffs", auras, "HELPFUL") },
   { "debuffs", one("debuffs", auras, "HARMFUL") },
   { "reputations", one("reputations", reputations), events = { "UPDATE_FACTION" } },

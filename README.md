@@ -145,6 +145,7 @@ Coming from version 1.5.0 or earlier, the app and the addon move to new folder n
 - **Chats by topic**: each chat remembers its conversation (gear, quests, dungeons…). Right-click the minimap button to start a new chat.
 - **Ask about a specific item**: while typing, shift-click an item (in your bags, a vendor, a quest reward…) to put it in the question, like in the chat box: *"Is [this ring] better than mine?"*. The AI gets its full stats, and the link stays clickable in your message.
 - **Clickable items in the answers**: when the assistant names an item from your gear, bags, bank, quest rewards or an open vendor, it shows up as a real item link. Hover it for the tooltip, click to open it, shift-click to paste it in the chat or ctrl-click to try it on. Items that aren't in your data (for example, dungeon loot) are written as plain text.
+- **Macros**: ask *"make me a burst macro"* and the answer carries a macro card. Click the card: it creates the real in-game macro and puts its icon **on your cursor**, ready to drop on your action bar (or press-hold-drag the card itself onto a slot). The card checks the game as it renders: **Create "X"** when the name is free, **Update "X"** when you already have that macro (clicking it when your macro already says exactly that just puts it back on the cursor, without rewriting anything). If the name exists with a different body, the game asks first: **Cancel · Overwrite · Create as "X 2"**, with the full new macro shown. To update a macro you have, the assistant reuses its exact name; nothing is ever overwritten without that dialog. In combat the card simply does nothing (its note says so): make the same click again once you're out.
 - **Ask about what's open**: with a quest, vendor, trainer, Beast Training, flight map, auction house or loot window open, the AI sees it, and a new chat suggests questions about that window. Try *"Should I accept this quest?"*, *"Which reward should I pick?"*, *"What should I buy here?"*, *"What should I teach my pet?"* or *"What from my bags should I sell here?"*.
 - **Auction prices**: if you use **Auctionator**, the app reads the price database that addon already saves (it never writes to it) and answers for the whole realm: for gear it gives every auction suffix its own price, so *"what's my pauldron of the Tiger worth"* gets the Tiger's price, not the cheapest pauldron's.
 - **Professions**: open each profession window once and the addon remembers your recipes, so you can ask *"What can I craft with what I have?"* or *"Which recipe should I make to level up?"*.
@@ -312,6 +313,7 @@ Each player can also add their own knowledge from the app's dashboard (**Server 
 - **Codex:** when the app searches the PC for Codex, or installs it, it only runs a `codex.exe` that Windows confirms is signed by OpenAI. If a future Codex stops accepting one of the safety switches the app relies on (no commands, no file or browser access), the app refuses to use it rather than dropping the switch.
 - The `/ai probe` channel test only watches the game's files while a test is running (and for 15 minutes after, for files the game writes at logout).
 - The app window is a local page (`127.0.0.1`) that doesn't accept connections from other computers or other web pages.
+- **Macros**: the assistant can create macros and overwrite existing ones, but only through a click on a macro card in one of its answers, and overwrites only through the explicit **Cancel · Overwrite · Create as "X 2"** dialog that shows the complete new macro first. Nothing happens during combat: clicks there are refused outright, and every write comes from a click made out of combat. The macros it creates are normal player macros, visible and editable in the game's own Macros panel.
 - **The game is not modified**: its memory and files are not touched, and the addon doesn't play for you. It only uses normal addon and Windows features.
 - This is not a Blizzard product. Use it at your own risk (see the next section).
 
@@ -412,6 +414,8 @@ addon/ForeverAICompanion/   Addon (Lua 5.1, modern client, interface 16001)
   Voice.lua                 Invisible path (text to speech with the silent voice)
   Live.lua                  App → game: inboxes and bell
   UI.lua Button.lua         Chat window (and the combat warning) and minimap button
+  Macros.lua                Macro cards: parses ```macro blocks in answers, creates
+                            the macro and puts it on the cursor when clicked
   Chats.lua Notify.lua      Conversations and notifications
   Proactive.lua ZoneLevels.lua
                             Proactive tips: moments, queue and safety rules; zone levels

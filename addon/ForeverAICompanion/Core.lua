@@ -182,6 +182,11 @@ local TRIMS = {
     ctx.spells, ctx.currencies, ctx.reputations = nil, nil, nil
     ctx.actionBars, ctx.spellsNotOnBars, ctx.stable = nil, nil, nil
   end,
+  -- The macro book on its own rung, behind the reference lists: it is small
+  -- (at most 16 + 255 bytes a macro) and nothing else can stand in for it —
+  -- the model can guess a rotation, not a macro's name and body — but the
+  -- conversation and the big lists still outrank it.
+  function(ctx) ctx.macros = nil end,
   function(ctx) ctx.quests = without(ctx.quests, { "goal", "nextStep" }) end,
   -- The inline conversation goes late: follow-ups need it ("the weapon I
   -- mentioned before"), and inventory and quests are fresh (and huge) in
@@ -620,6 +625,7 @@ local COMMANDS = {
   sound = "sound", sonido = "sound",
   assistant = "assistant", asistente = "assistant",
   proactive = "proactive", proactivo = "proactive",
+  macros = "macros",
   help = "help", ayuda = "help",
 }
 Core.COMMANDS = COMMANDS
@@ -666,6 +672,8 @@ SlashCmdList.FOREVERAICOMPANION = function(msg)
     chat(string.format(L.NOW_YOUR_ASSISTANT, ns.Personas:Current().name))
   elseif cmd == "proactive" and (rest == "" or rest == "on" or rest == "off") then
     chat(ns.Proactive:Command(rest))
+  elseif cmd == "macros" and rest == "" then
+    pcall(ns.Macros.Test, ns.Macros) -- dev: renders a test macro card from a hardcoded block
   elseif cmd == "help" and rest == "" then
     chat(L.HELP)
   else

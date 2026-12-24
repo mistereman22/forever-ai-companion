@@ -156,7 +156,8 @@ export async function handleRequest(req, {
   if (gated && answer.ok && answer.answer) {
     rememberTurn(state, req, req.question, answer.answer);
   }
-  onEvent({ type: 'answer', id: req.id, who, question: req.question, ok: answer.ok, answer: plainAnswer(answer.answer), tokens: answer.tokens || null });
+  onEvent({ type: 'answer', id: req.id, who, question: req.question, ok: answer.ok,
+    answer: plainAnswer(answer.answer, playerLang({ lang: req.lang, client: req.context?.client })), tokens: answer.tokens || null });
 
   state.answers.push(answer);
   publishInbox(paths, cfg, state.answers, extra);
