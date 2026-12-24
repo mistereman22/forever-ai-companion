@@ -527,8 +527,10 @@ function Macros.ShowDialog(decision, block)
     d:SetScript("OnDragStart", d.StartMoving)
     d:SetScript("OnDragStop", d.StopMovingOrSizing)
     -- Plain base under the chrome: even where the shared look fails, the
-    -- dialog is never floating text on thin air.
-    local base = d:CreateTexture(nil, "BACKGROUND", nil, -9)
+    -- dialog is never floating text on thin air. -8 is the lowest sublevel
+    -- the client allows (below it CreateTexture taint-errors out of the
+    -- build); dialog()'s own base sits at the same one and paints over this.
+    local base = d:CreateTexture(nil, "BACKGROUND", nil, -8)
     base:SetAllPoints(d)
     base:SetColorTexture(0.06, 0.055, 0.05, 0.97)
     if chrome.Dialog then pcall(chrome.Dialog, d) end
