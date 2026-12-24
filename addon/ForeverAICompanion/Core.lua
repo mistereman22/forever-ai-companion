@@ -513,6 +513,92 @@ function Core:Ask(question, extra, chatId, again, opts)
 end
 
 
+-- Pseudo-random bytes: a repetitive payload would compress and draw fewer
+-- rows than asked for.
+local function testPayload(len)
+  local out, seed = {}, 2463534242
+  for i = 1, len do
+    seed = (seed * 1103515245 + 12345) % 2147483648
+    out[i] = string.char(33 + floor(seed / 65536) % 93)
+  end
+  return table.concat(out)
+end
+
+-- /ia show [rows] (mostrar): draw a fixed test frame, bypassing Collect,
+-- the voice and the ladder
+function Core:ShowTest(rows)
+  if self.working or ns.Uplink.busy or ns.Uplink.preparing then
+    chat(L.WAIT_PREVIOUS)
+    return
+  end
+  rows = math.floor(tonumber(rows) or 3)
+  if rows < 2 then rows = 2 end
+  if rows > 40 then rows = 40 end
+  local u = ns.Uplink
+  local W = tonumber(tostring(u.layout):match("^(%d+)")) or 640
+  -- the compressor decides the final length: adjust until the grid has
+  -- exactly `rows` rows
+  local len = math.floor((rows - 2) * (W - 1) * 0.75) + 1
+  local frame
+  for _ = 1, 5 do
+    frame = u.Frame(testPayload(len))
+    local _, h = u.GridSize(#frame, W)
+    if h == rows then break end
+    len = math.max(1, math.floor(len * (rows - 2) / math.max(1, h - 2)))
+  end
+  chat(L.SHOW_STARTED)
+  local ok, err = u:Send(frame, function(success)
+    C_Timer.After(0.1, function()
+      local last = u.last
+      if not success or not last then
+        chat(string.format(L.SHOW_NOT_DRAWN, "send"))
+      else
+        chat(string.format(L.SHOW_DRAWN, last.rows or 0, last.shownFrames or 0))
+      end
+      chat(L.SHOW_SEEN_APP)
+    end)
+  end)
+  if not ok then chat(string.format(L.SHOW_NOT_DRAWN, tostring(err))) end
+end
+
+-- /ia debug (depurar): live state of the strip's window and send chain.
+-- Run right after a strip vanished.
+function Core:Debug()
+  local u = ns.Uplink
+  local layout = u.layout
+  chat(string.format(L.DEBUG_STATE, tostring(self.working), tostring(u.busy),
+    tostring(u.preparing), tostring(layout)))
+  local g = u.grid
+  if g then
+    local parent = g:GetParent()
+    local strata = g:GetFrameStrata()
+    local level = g:GetFrameLevel()
+    local gw, gh = g:GetWidth(), g:GetHeight()
+    local uiShown = UIParent and UIParent:IsShown()
+    chat(string.format(L.DEBUG_WINDOW, tostring(g:IsShown()),
+      parent == WorldFrame and "WorldFrame" or parent == UIParent and "UIParent" or tostring(parent),
+      tostring(strata), tostring(level),
+      floor(tonumber(gw) or 0), floor(tonumber(gh) or 0), tostring(uiShown)))
+  end
+  if u.textures and #u.textures > 0 then
+    local t = u.textures[1]
+    local ts = t:IsShown()
+    local sample = tostring(ts)
+    local okA, a = pcall(t.GetAlpha, t)
+    if okA and a then sample = sample .. string.format(" alpha %.2f", a) end
+    local okC, r, gc, b = pcall(t.GetVertexColor, t)
+    if okC and r then sample = sample .. string.format(" rgb %.2f/%.2f/%.2f", r, gc, b) end
+    chat(string.format(L.DEBUG_CELLS, #u.textures, u.shownCount or 0, sample))
+  end
+  -- shownFrames / SHOW_SECONDS ≈ fps while the strip was up; ~40 (maxfpsbk)
+  -- = window unfocused or covered: scripts ran, no frames were presented.
+  local last = u.last
+  if last and last.shownFrames then
+    chat(string.format(L.DEBUG_REVEAL, last.shownFrames,
+      floor(last.shownFrames / u.SHOW_SECONDS + 0.5)))
+  end
+end
+
 function Core:ApplyInbox(inbox)
   if type(inbox) ~= "table" or type(inbox.answers) ~= "table" then return end
   local arrived = 0
@@ -669,6 +755,8 @@ local COMMANDS = {
   assistant = "assistant", asistente = "assistant",
   proactive = "proactive", proactivo = "proactive",
   macros = "macros",
+  show = "show", mostrar = "show",
+  debug = "debug", depurar = "debug",
   help = "help", ayuda = "help",
 }
 Core.COMMANDS = COMMANDS
@@ -717,6 +805,10 @@ SlashCmdList.FOREVERAICOMPANION = function(msg)
     chat(ns.Proactive:Command(rest))
   elseif cmd == "macros" and rest == "" then
     pcall(ns.Macros.Test, ns.Macros) -- dev: renders a test macro card from a hardcoded block
+  elseif cmd == "show" then
+    Core:ShowTest(rest ~= "" and rest or nil) -- dev: draws a test strip
+  elseif cmd == "debug" and rest == "" then
+    Core:Debug() -- dev: live strip state
   elseif cmd == "help" and rest == "" then
     chat(L.HELP)
   else
