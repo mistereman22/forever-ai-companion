@@ -1,12 +1,12 @@
 ---
-date: 2026-12-15
+date: 2026-12-23
 gameVersion: 1.60.1
 build: 71427
 ---
 # World of Warcraft: Forever detailed topics
 
-Detailed facts about World of Warcraft: Forever, gathered on 2026-11-15 and reviewed on 2026-12-15 (raids, hotfixes, roadmap, Hardcore) from Blizzard posts, Wowhead's WoW Forever database and guides, and other Forever guides. The app sends the AI only the sections that match each question (by the "keywords" line under each "###" title), so keep every section about one thing and list in "keywords" the English and Spanish names a player might type.
-Conventions: "Blizz" = official Blizzard post; "WH" = Wowhead's Forever database or guides; "per guides" = one source or sources that disagree. Coordinates are x, y on the named zone's map. "(es: ...)" names are from the Spain client (esES); the Latin American client (esMX) sometimes uses other names (e.g. The Drowned City is "La Ciudad Sumergida" in esES and "La Ciudad Anegada" in esMX).
+Detailed facts about World of Warcraft: Forever, gathered on 2026-11-15 and reviewed on 2026-12-23 (raids, hotfixes, roadmap, Hardcore, macros) from Blizzard posts, Wowhead's WoW Forever database and guides, and other Forever guides. The app sends the AI only the sections that match each question (by the "keywords" line under each "###" title), so keep every section about one thing and list in "keywords" the English and Spanish names a player might type.
+Conventions: "Blizz" = official Blizzard post; "WH" = Wowhead's Forever database or guides; "MM" = mmonster's Forever macro guide, built from the Forever client's own tables (build 1.60.1.70959); "per guides" = one source or sources that disagree. Coordinates are x, y on the named zone's map. "(es: ...)" names are from the Spain client (esES); the Latin American client (esMX) sometimes uses other names (e.g. The Drowned City is "La Ciudad Sumergida" in esES and "La Ciudad Anegada" in esMX).
 
 ## Dungeons and raids
 
@@ -1108,3 +1108,47 @@ keywords: training cost, coste de entrenamiento, repair cost, reparación, price
 - Class training costs were "adjusted for all classes" (Nov 3 notes), but no figures are published.
 - No Forever source reports repair costs or profession training prices.
 - Blacksmiths do NOT have a confirmed "Repair All" ability (single unverified source). Repairs in the field come from the Engineering Repair Bot (camp T2) or Field Repair Bot 74A.
+
+## Macros
+
+### Macros: modern syntax, commands and limits
+keywords: macro, macros, make a macro, make me a macro, create a macro, new macro, macro syntax, macro commands, macro rules, how do macros work, macro not working, unknown macro option, spell rank macro, hacer un macro, hazme un macro, crear un macro, macro no funciona, makro, makros, castsequence, cast sequence, showtooltip, conditionals, condiciones de macro
+- FOREVER RUNS THE MODERN CLIENT: macros follow the modern client's rules, not the 2004 ones (Blizz dev Q&A Sep 17; MM client tables). The modern unit ids and conditions all work ([@mouseover], [@focus], [@cursor], /castsequence reset=, /ping...). Never tell a player Forever only accepts era-old macro syntax, and never rewrite a working modern macro into old syntax.
+- Limits (client tables, MM): 255 characters per macro (spaces and line breaks count), 16 per name; the macro window holds 120 General (account-wide) macros and 30 for each character. Macros are stored on Blizzard's servers; log out normally after editing so they save (per guides).
+- One press casts ONE global-cooldown spell. GCD-free lines can ride along before it: /startattack, /stopcasting, /petattack, a trinket (/use 13 or /use 14) (per guides). A macro never waits between lines and never picks a spell by cooldowns or buffs (WH beginner guide).
+- Scrolls trigger the GCD since Oct 16, so a macro can no longer read a scroll and cast a spell on the same press (Blizz). Several weapon pieces can still swap within one GCD with /equipslot, allowed again since Oct 8 (Blizz beta notes; MM).
+- Spell and item names follow the client's language; commands and conditions stay English in every client, and only the item type of worn:/equipped: is localized (English [worn:Bows], German [worn:Bogen]) (MM client data). Shift-clicking a spell in the spellbook with the macro window open writes its exact localized name.
+- Ranks: a macro that names a spell WITHOUT a rank always casts the highest rank known, even right after learning a new one; an action-bar button keeps the rank it was dragged with, so macros are the rank-proof way (Blizz beta notes; MM, WH). An explicit rank is written /cast Frostbolt(Rank 1) (de: /cast Frostblitz(Rang 1)) (client help).
+- Forever renamed spells from original Classic (Curse of Agony is Bane of Agony; warlock curses are "Banes" and fears "Terrors"): take every spell and item name from the player's spell data, never from 2004 memory (per guides).
+- Conditional grammar (per guides; Blizzard forum guide): the first option whose conditions all hold runs; inside one bracket a comma is AND, brackets side by side are OR, [] alone means "otherwise my current target", ";" starts the next spell option, and most conditions reverse with "no" (nocombat, nomod, noharm, nochanneling...). Put the most specific option first and the plain spell or [] last. A misspelled condition gives "Unknown macro option" (MM client data); guides report some builds then treat it as always true.
+- #showtooltip as the first line: the button shows the icon, tooltip and cooldown of the spell the macro would currently cast; add a name after it to show exactly that one (per guides).
+- Conditions that work (MM client tables; per guides): @mouseover, @focus, @player, @pet, @targettarget, @cursor (drops ground spells at the cursor); help, harm, noharm, exists, dead, nodead, combat, nocombat, mod:shift, mod:ctrl, mod:alt, nomod, stance:n and form:n (position on the stance bar from the left; a druid's numbers depend on the forms known), stealth, mounted, swimming, pet, nopet, channeling, nochanneling, group:party, group:raid, worn:X, equipped:X. "!" before a spell (/cast !Cat Form) stops a second press from switching the aura or form off (per guides).
+- Commands that work (MM client tables; WH): casting /cast, /castsequence (reset=10, reset=target, reset=combat, reset=shift, combinable with / as in reset=combat/target; a step only advances when the cast succeeds, so a cooled-down spell holds the sequence), /castrandom, /use (item name or equipment slot: 13 and 14 are the trinkets), /userandom; cast control /stopcasting, /stopmacro, /startattack, /stopattack, /cancelaura, /cancelform, /stopspelltarget, /cancelqueuedspell; targeting /focus, /clearfocus, /target, /targetenemy, /targetlasttarget, /assist, /tm (raid mark), /wm (ground marker), /ping; pet /petattack, /petfollow, /petpassive, /petdefensive, /petmoveto; items /equip, /equipslot, /dismount; interface /click, /changeactionbar, /swapactionbar, and Forever's own /cc and /cdm (see the built-in features section).
+- /run and /script run as tainted addon code under the modern (Midnight) restrictions Forever adopted (Blizz dev Q&A Sep 17): in combat they cannot cast spells or change targets (protected actions) and cannot read what addons may not see; the error "a macro script has been blocked" is exactly that (MM client data). Keep /run out of macros.
+- Unconfirmed, do not build on it: whether /click can still press another macro's button (Retail stopped it in patch 11.0), and whether Retail's March 2026 macro limits (marks on at most 3 units in a very short time; no macro chat to guild channels during boss fights) apply to Forever (per guides; MM).
+
+### Macros: proven patterns and examples
+keywords: macro, macros, makro, macro example, example macro, mouseover macro, mouseover heal, heal macro, healing macro, dispel macro, interrupt macro, focus macro, burst macro, trinket macro, one button macro, weapon swap macro, fishing macro, pet attack macro, hunter macro, buff macro, aspect macro, self cast macro, ejemplo de macro, macro para curar, macro de curacion, macro de interrupcion, macro de mascota, macro de pesca, macro de burst, makro beispiel
+- The names below are the English client's; on a Spanish or German client write the names the player's spell data shows (commands and conditions stay English). Ranks are left out on purpose: the macro then casts the highest rank known. "then" means the next line of the macro.
+- Mouseover heal, the healer staple (per guides): `#showtooltip` then `/cast [@mouseover,help,nodead][help,nodead][@player] Flash Heal` (es: Maceta Curativa). Heals the friendly unit under the cursor, else a friendly target, else yourself.
+- Interrupt the focus (per guides): `/stopcasting` then `/cast [@focus,harm,nodead][] Counterspell`.
+- Set focus on mouseover, Shift clears it (MM): `/clearfocus [mod:shift]` then `/stopmacro [mod:shift]` then `/focus [@mouseover,exists,nodead][]`.
+- Hunter opener (MM): `#showtooltip Arcane Shot` then `/petattack` then `/cast Arcane Shot`. Put /petattack only on the opener, not on every shot, or the pet jumps to each new target.
+- Pet attack, Shift recalls it (MM): `/petattack [nomod]` then `/petfollow [mod:shift]`.
+- Travel and combat aspect on one key (MM): `#showtooltip` then `/cast [combat] !Aspect of the Hawk; !Aspect of the Cheetah`.
+- DoT sequence on one key (per guides): `/castsequence reset=target Bane of Agony, Corruption` ("Bane of Agony" is Forever's renamed Curse of Agony). Short lists only: the sequence stalls whenever a step cannot cast.
+- Trinket with the main spell (per guides): `/use 13` then `/cast <the player's main spell>`. It works when the trinket is off the GCD.
+- Fishing on one key (MM): `#showtooltip Fishing` then `/equip [noequipped:Fishing Pole] Fishing Pole` then `/cast [equipped:Fishing Pole] Fishing`.
+- Nearest enemy and attack (MM): `/targetenemy [noharm][dead]` then `/startattack`.
+- Weapon into shield for shielding off (Skill Capped via MM): `/equipslot 16 <one-hand weapon>` then `/equipslot 17 <shield>`; since Oct 8 both pieces land within one GCD.
+- Self-cast on Shift (per guides; Alt is the client's default self-cast key): `/cast [mod:shift,@player][] Renew`.
+
+### Built-in features that replace macros (/cc, /cdm, Mouseover Cast)
+keywords: click cast bindings, cc command, cdm, macro, macros, cooldown manager, mouseover cast setting, mouseover option, press and hold casting, auto shot setting, auto attack setting, edit mode, radial menu, gamepad macros, opciones de mouseover, sustituye un macro
+- Mouseover Cast option: search "mouseover" in Options; it casts spells on the unit under the cursor without any macro. It reacts to keyboard presses but not to mouse clicks (per guides: Method).
+- Click Cast Bindings (/cc): bind spells or macros to clicks on party and raid frames, with Shift/Ctrl/Alt variants; it does the job of mouseover macros on frames. While its window is open, the macro window's New button greys out (MM client data).
+- Cooldown Manager (/cdm): shows key cooldowns and buffs on screen, the job of many cooldown addons and macros; off by default; in Options under Gameplay Enhancement or Advanced (Blizz; MM).
+- Auto Attack / Auto Shot setting (since Oct 16): hunters switch between auto attack and Auto Shot themselves, the job of the old /startattack macros (Blizz).
+- Press and Hold Casting: holding the bar key keeps casting the spell, including with a gamepad since Oct 16; a mouse click still casts once (MM client data).
+- Edit Mode (/editmode): moves and sizes every bar and frame, so no interface script is needed (Blizz; MM).
+- Gamepad support: the radial menu includes the player's macros; its action bar is set up in Edit Mode (MM client data).
