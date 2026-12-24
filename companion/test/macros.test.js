@@ -123,12 +123,11 @@ test('a half-open fence with no body at all is still a dead card, not text', () 
 
 // Validate --------------------------------------------------------------------
 
-test('over-long body, bad name, bad icon and the per-answer count produce dead cards with a reason', () => {
+test('over-long body, bad name and the per-answer count produce dead cards with a reason', () => {
   const answer = [
     `\`\`\`macro name="${'X'.repeat(17)}"\n/a\n\`\`\``,
     `\`\`\`macro name="Ok"\n${'y'.repeat(256)}\n\`\`\``,
     '\`\`\`macro name="Empty"\n\`\`\`',
-    '\`\`\`macro name="Icon" icon=Totem_Foo\n/a\n\`\`\`',
   ].join('\n');
   const out = runMacros(`
     local _, blocks = ns.Macros.Split(ANSWER)
@@ -140,8 +139,22 @@ test('over-long body, bad name, bad icon and the per-answer count produce dead c
     'the name must be 1 to 16 characters',
     'the macro text is empty or over 255 bytes',
     'the macro text is empty or over 255 bytes',
-    'the icon name is not a valid icon',
   ]);
+});
+
+test('a guessed icon the macro book would never offer is not fatal: the card lives and the question mark takes it', () => {
+  const badIcon = '\`\`\`macro name="Poison" icon=Bogus_Holy_MadeUp\n/use Instant Poison\n\`\`\`';
+  const out = runMacros(`
+    local _, blocks = ns.Macros.Split(ANSWER)
+    local b = blocks[1]
+    local res = ns.Macros.Click(b)
+    RESULT = tostring(b.reason) .. "~" .. tostring(b.icon) .. "~" .. res .. "~" .. WRITES[1]
+  `, { ANSWER: badIcon });
+  const [reason, icon, res, write] = out.split('~');
+  assert.equal(reason, 'nil', 'no reason: a wrong icon is not a broken macro');
+  assert.equal(icon, 'nil', 'the token is simply dropped');
+  assert.equal(res, 'created');
+  assert.equal(write, 'create:Poison:INV_Misc_QuestionMark:/use Instant Poison', 'the default icon takes the guess off');
 });
 
 test('more macros than one answer may propose: the extra blocks are dead', () => {

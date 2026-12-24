@@ -92,7 +92,10 @@ function Macros.Validate(block, n)
     for _, p in ipairs(ICON_PREFIXES) do
       if block.icon:sub(1, #p) == p then ok = true break end
     end
-    if not ok then block.reason = L.MAC_ERR_ICON end
+    -- A token the macro book would never offer is not a reason to kill the
+    -- card: the model guesses icon names, and a wrong guess costs it nothing.
+    -- It simply is no icon, and the card and the macro take the default one.
+    if not ok then block.icon = nil end
   end
   if not block.reason and n and n > Macros.MAX_BLOCKS then block.reason = L.MAC_ERR_COUNT end
   return block.reason == nil
