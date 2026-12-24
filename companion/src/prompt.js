@@ -225,10 +225,8 @@ export function coreContext(ctx) {
 // Chat turns + the current question with context. req.session replays the
 // chat the app remembers (see session.js); otherwise the addon's inline turns.
 // With the tools on, only the core sections are inlined.
-// The length rule lives far up the system prompt (the guide follows FORMAT);
-// this trailing line puts the same rule last, where the model reads it closest
-// to the question. It costs a dozen tokens and survives guide updates, unlike
-// moving FORMAT itself (prompt-cache ordering).
+// Last in the user message so the length rule sits adjacent to the question;
+// moving FORMAT here would shift the cached prompt prefix above it.
 export const LENGTH_REMINDER = 'Answer only as long as the question needs: an answer of one or two sentences is complete, not too short.';
 
 export function buildMessages(req, { contextTools = false } = {}) {
@@ -292,9 +290,8 @@ export function plainAnswer(text, lang = 'en') {
     .replace(/```macro[\s\S]*$/, ''); // a truncated block: nothing to speak
 }
 
-// Circuit breaker for pathological output (loops, giant tool-round artifacts),
-// not a shaping limit: the prompt asks for far less. Real macro blocks ride on
-// top of it (a few hundred bytes each, placeholders below).
+// Caps runaway model output; a compliant answer stays far under it. Macro
+// blocks re-enter after the cap, so a kept block adds its size on top.
 export const MAX_ANSWER_CHARS = 6000;
 
 // Makes model output safe and readable in a WoW FontString. Macro blocks pass
@@ -324,9 +321,7 @@ export function cleanAnswer(text) {
     .replace(/[☀-➿️‍]/g, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  // The cut runs while the macro blocks are still placeholders, so it can only
-  // drop a whole block or keep it whole, never split one into broken fences,
-  // and it lands on a line boundary instead of mid-word.
+  // Runs while blocks are placeholders: a cut drops or keeps each block whole.
   let cut = cleaned;
   if (cut.length > MAX_ANSWER_CHARS) {
     const nl = cut.lastIndexOf('\n', MAX_ANSWER_CHARS);

@@ -421,18 +421,15 @@ test('cleanAnswer keeps macro blocks whole for the game (the fence strip would t
   assert.equal(cleanAnswer('a\n```js\nlet x = 1\n```\nb'), 'a\nlet x = 1\nb');
 });
 
-test('the length breaker lands on a line and never splits a macro block', () => {
-  // A compliant answer (the prompt's ceiling is far below) passes untouched.
+test('the length breaker lands on a line and keeps macro blocks whole', () => {
   assert.equal(cleanAnswer(ANSWER), ANSWER);
-  // Past the breaker: cut at a line boundary, and the trailing block (still a
-  // placeholder while cutting) drops whole instead of as broken fences.
+  // The trailing block is a placeholder while cutting, so it drops whole.
   const filler = 'Línea útil de consejo exacto para el jugador.\n'.repeat(200);
   const out = cleanAnswer(`${filler}${BLOCK}`);
   assert.ok(out.length < MAX_ANSWER_CHARS, 'the breaker actually cuts');
   assert.ok(!out.includes('```'), 'no half a block survives');
-  assert.ok(out.endsWith('.'), 'cut on a line boundary, not mid-word');
-  // The limit runs on the prose: a macro block can push the total past it and
-  // still ride on top, whole.
+  assert.ok(out.endsWith('.'), 'cut on a line boundary');
+  // The cap counts the prose; a kept block adds its size on top.
   const kept = cleanAnswer(`${'Dato. '.repeat(990)}\n${BLOCK}`);
   assert.ok(kept.length > MAX_ANSWER_CHARS, 'the block rides on top of the limit');
   assert.ok(kept.includes(BLOCK), 'kept whole');
