@@ -1807,13 +1807,21 @@ local function macroBarKeys()
   return keys
 end
 
--- The macro book. WoW's GetNumMacros answers (character slots, account slots)
--- and the character's macros hold the first indices — but clients differ in
--- whether they answer at all, while GetMacroInfo (the API the macro cards
--- proved working) knows every slot. So the counts only decide the scope: when
--- they are missing or empty, the slots are probed one by one instead of the
--- section giving up, and the scope is left out rather than guessed wrong.
+-- The macro book. GetMacroInfo knows every slot, so when GetNumMacros is
+-- missing or answers empty the slots are probed one by one instead of the
+-- section giving up. Scope: the client's own local/global flags when
+-- GetMacroInfo returns them after the body; otherwise the book's layout (the
+-- character's macros in the first indices, which is what GetNumMacros's two
+-- counts describe); with neither, the scope is left out rather than guessed
+-- wrong.
 local MACRO_SCAN = 100
+
+-- GetMacroInfo's scope flags, read tolerantly: booleans where they exist, 0/1
+-- where a client passes numbers; nil means "the client does not say".
+local function flag(v)
+  if type(v) == "boolean" then return v end
+  if type(v) == "number" then return v ~= 0 end
+end
 
 local function macros()
   if not GetMacroInfo then return nil end
@@ -1829,11 +1837,18 @@ local function macros()
   -- report how many macros are in use rather than how many slots there are,
   -- and a book whose macros sit at high indices reads empty to a sum.
   for i = 1, math.min(math.max(total or 0, MACRO_SCAN), 200) do
-    -- 1..charMax are this character's, the rest the account's.
-    local got, name, icon, body = pcall(GetMacroInfo, i)
+    local got, name, icon, body, isLocal, isGlobal = pcall(GetMacroInfo, i)
     if got and type(name) == "string" and not secret(name) then
       local e = { name = clean(name) }
-      if charMax then e.scope = i <= charMax and "char" or "account" end
+      local scope
+      if isGlobal ~= nil or isLocal ~= nil then
+        local g, l = flag(isGlobal), flag(isLocal)
+        if g == true or l == false then scope = "account"
+        elseif l == true or g == false then scope = "char" end
+      elseif charMax then
+        scope = i <= charMax and "char" or "account"
+      end
+      if scope then e.scope = scope end
       if (type(icon) == "string" and not secret(icon)) or num(icon) then e.icon = icon end
       if type(body) == "string" and not secret(body) then e.body = body end
       local key = keys[i]

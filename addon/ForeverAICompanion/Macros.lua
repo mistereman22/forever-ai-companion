@@ -10,11 +10,11 @@
 -- (CreateMacro/EditMacro) and puts it on the cursor (PickupMacro) so the
 -- player drops it on a bar; a card can also be grabbed straight onto a slot.
 -- Cards are stateless drafts: the subtitle checks the live game at render
--- time and every click re-derives the decision from the game
--- right then (the name is a macro's identity — positions shift), exactly the
--- flows in the plan. Everything here is pcall-guarded and probed first: which
--- of these APIs take a name, an index or both is being verified in game, so
--- every path falls back (PickupMacro by name, then by index).
+-- time and every click re-derives the decision from the game right then (the
+-- name is a macro's identity — positions shift). The macro APIs are
+-- pcall-guarded and probed before use, and which of them takes a name or an
+-- index depends on the client, so every path falls back (PickupMacro by name,
+-- then by index).
 local _, ns = ...
 local L = ns.L
 
@@ -47,7 +47,7 @@ local OPEN = "```macro"
 
 -- "name=..." (quoted or bare token) and "icon=..." in the fence header. The
 -- header is a short line the assistant itself wrote, so a plain attribute
--- search suffices (the leading space stands where %f would in a newer Lua).
+-- search suffices.
 local function parseHeader(header)
   local h = " " .. header
   local name = h:match('%sname%s*=%s*"([^"]*)"')
@@ -183,10 +183,10 @@ local function wantedIcon(icon, current)
   return realIcon(icon) or realIcon(current) or Macros.DEFAULT_ICON
 end
 
--- Which flow this click is, from the game right then: "create" (name free),
--- "pickup" (name taken with this very body and icon — re-grabbing never
--- rewrites) or "dialog" (anything else, an icon-only change included: the
--- game's confirmation is the update flow, so the player is asked).
+-- What the click should do, read from the game right then: "create" (name
+-- free), "pickup" (name taken with this very body and icon — re-grabbing
+-- never rewrites) or "dialog" (anything else, an icon-only change included:
+-- the confirmation dialog is the update path, so the player is asked).
 function Macros.Decide(name, body, icon)
   local index = macroIndex(name)
   if not index then return { action = "create" } end
@@ -203,9 +203,9 @@ function Macros.Decide(name, body, icon)
   return { action = "dialog", index = index, icon = curIcon }
 end
 
--- Writes. CreateMacro/EditMacro are #nocombat addon-callable out of combat;
--- whether the result is a normal player macro is checked in game — either way
--- nothing here runs during combat. Returns the macro's index, or nil.
+-- Writes. CreateMacro/EditMacro are addon-callable out of combat and
+-- protected during it, which is why Click refuses there. Returns the macro's
+-- index, or nil.
 function Macros.Create(name, icon, body)
   if not CreateMacro then return nil end
   pcall(CreateMacro, name, wantedIcon(icon, nil), body, nil)
@@ -228,12 +228,12 @@ local function cursorHoldsMacro()
   return ok and (kind == "macro")
 end
 
--- The icon on the cursor, for dropping on a bar. Whether the name or the
--- index is the accepted argument is a Forever unknown (spike pending): try
--- the name, then the index. Where the client can answer, the cursor decides
--- each attempt — PickupMacro's own return lies in both directions. A cursor
--- holding anything else (a stale, invisible pickup) would block the pickup
--- outright, so it is cleared first.
+-- The icon on the cursor, for dropping on a bar. Clients differ on whether
+-- PickupMacro takes the name or the index: try the name, then the index.
+-- Where the client can answer, the cursor decides each attempt — PickupMacro's
+-- own return lies in both directions. A cursor holding anything else (a
+-- stale, invisible pickup) would block the pickup outright, so it is cleared
+-- first.
 function Macros.Pickup(name, index)
   if type(PickupMacro) ~= "function" then return false end
   if type(GetCursorInfo) == "function" then
@@ -272,42 +272,17 @@ local function say(msg)
 end
 Macros.Say = say
 
--- Flow 4: a click in combat queues the *write*; when combat ends the macro is
--- created. The pickup is never queued — a macro appearing on the cursor by
--- itself just as the fight ends would be a trap; the player clicks the card
--- again, and whichever flow applies then runs.
-local queue = {}
-
-function Macros.Enqueue(block)
-  for _, b in ipairs(queue) do if b.name == block.name then return false end end
-  queue[#queue + 1] = block
-  return true
-end
-
-function Macros.Flush()
-  local done = 0
-  while #queue > 0 do
-    local block = table.remove(queue)
-    local d = Macros.Decide(block.name, block.body, block.icon)
-    -- Anything else (name appeared, body changed) is left to the card when
-    -- the player clicks it again: the dialog then shows the full body.
-    if d.action == "create" and Macros.Create(block.name, block.icon, block.body) then
-      done = done + 1
-      say(string.format(L.MAC_FLUSHED, block.name))
-    end
-  end
-  return done
-end
-
--- One click on a card (or the start of dragging it): the whole §4 flow,
--- decided again from the game right now. Returns what happened:
--- "invalid" | "queued" | "picked" | "dialog" | "created" | "full".
+-- One click on a card (or the start of dragging it), decided again from the
+-- game right now. Returns what happened:
+-- "invalid" | "combat" | "picked" | "dialog" | "created" | "full".
 function Macros.Click(block)
   if not block or not Macros.Validate(block) then return "invalid" end
+  -- In combat nothing is queued and nothing is written later behind the
+  -- player's back: the click is simply refused (like the probes), and the
+  -- same click out of combat runs the whole flow.
   if inCombat() then
-    Macros.Enqueue(block)
-    say(string.format(L.MAC_COMBAT_QUEUED, block.name))
-    return "queued"
+    say(L.MAC_COMBAT)
+    return "combat"
   end
   local d = Macros.Decide(block.name, block.body, block.icon)
   if d.action == "pickup" then
@@ -329,7 +304,7 @@ function Macros.Click(block)
   return "created"
 end
 
--- The dialog's three buttons (flow 3). payload carries the card's draft (name,
+-- The dialog's three buttons. payload carries the card's draft (name,
 -- icon, body) plus the index of the macro in its way.
 -- Returns: "cancelled" | "overwritten" | "created-as" (+ the new name) | "full".
 function Macros.Choose(payload, choice)
@@ -372,7 +347,7 @@ local function setIcon(texture, icon)
 end
 
 -- Once the macro exists, the card is the macro's own icon: clicking again
--- re-picks it up (flow 2), and it can be dragged to a bar right off the card.
+-- re-picks it up, and it can be dragged to a bar right off the card.
 function Macros.GoLive(card)
   card.live = true
   local name = card.draft.name
@@ -390,7 +365,8 @@ function Macros.Height(card)
 end
 
 -- Puts a parsed block on a card: always a fresh look at the game (create or
--- update) — this is what makes history replay behave (flow 7).
+-- update), which is what makes replaying an old chat behave: an old card
+-- shows the macro as the game has it now, not as the answer once wrote it.
 function Macros.SetDraft(card, block)
   card.draft, card.live = block, nil
   if block.reason then
@@ -403,19 +379,19 @@ function Macros.SetDraft(card, block)
   setIcon(card.icon, block.icon)
   card.name:SetText(escape(block.name))
   -- The subtitle says what the click really does, from the live game: make
-  -- the macro, change it (body or icon), or just put the finished one on the
-  -- cursor — so two cards of the same finished macro agree, however often
-  -- the chat re-renders.
+  -- the macro, change it (body or icon), just put the finished one on the
+  -- cursor — or, in combat, nothing at all.
   local action = Macros.Decide(block.name, block.body, block.icon).action
-  card.sub:SetText(action == "create" and L.MAC_CLICK_CREATE
+  card.sub:SetText(inCombat() and L.MAC_COMBAT
+    or action == "create" and L.MAC_CLICK_CREATE
     or action == "pickup" and L.MAC_GET or L.MAC_CLICK_UPDATE)
   card.body:SetWidth((card:GetWidth() or Macros.CARD_W) - 20)
   card.body:SetText(escape(block.body))
 end
 
 function Macros.OnCardClick(card)
-  -- rawget: the test fake frames answer any unknown key with a function, and a
-  -- frame's unset fields must read nil (UI.lua reads its own extras raw too).
+  -- rawget: card.live must read nil until GoLive sets it, even on frames
+  -- whose metatable answers any key (UI.lua reads its own extras raw too).
   if rawget(card, "live") then
     local index = macroIndex(card.draft.name)
     if index and Macros.Pickup(card.draft.name, index) then say(L.MAC_ON_CURSOR) end
@@ -425,7 +401,7 @@ function Macros.OnCardClick(card)
   if res == "created" or res == "picked" then
     Macros.GoLive(card)
   else
-    Macros.SetDraft(card, card.draft) -- e.g. the queued note changed nothing; refresh the label
+    Macros.SetDraft(card, card.draft) -- refused (combat, dialog...): the label may have changed
   end
 end
 
@@ -511,8 +487,8 @@ function Macros.NewCard(parent)
   return c
 end
 
--- Flow 3: the macro exists with a different body, so the game asks — this
--- dialog *is* the update flow, with the full new body in front of the player.
+-- The macro exists with a different body, so the game asks first: this
+-- dialog *is* the update path, with the full new body in front of the player.
 function Macros.ShowDialog(decision, block)
   local d = Macros.dialog
   if not d then
@@ -618,9 +594,10 @@ Macros.TEST_ANSWER = "Sure — click it and drop it on your bar.\n\n"
   .. '```macro name="FAIC Test" icon=Spell_Holy_HolySmite\n#showtooltip\n/startattack\n/cast Holy Smite\n```'
 
 function Macros:Test()
-  -- The in-game answer to the bring-up spikes: which of these the client
-  -- really has, and what GetNumMacros actually answers (the order of its two
-  -- numbers is what decides the account/char split of the macro list).
+  -- The in-game answers the card logic needs: which of these APIs the client
+  -- really has, whether GetMacroInfo carries the local/global scope flags
+  -- after the body (its return count says: 3 without, 5 or more with them),
+  -- and what GetNumMacros actually answers.
   local function yes(f) return type(_G[f]) == "function" end
   say(string.format("Macros: Create=%s Edit=%s Pickup=%s Cursor=%s IconFile=%s",
     yes("CreateMacro") and "y" or "n", yes("EditMacro") and "y" or "n",
@@ -631,9 +608,14 @@ function Macros:Test()
     local ok, a, b = pcall(GetNumMacros)
     counts = ok and (tostring(a) .. "," .. tostring(b)) or "err"
   end
-  say(string.format("Macros: Num=%s Index=%s Info=%s Book=%d", counts,
+  local book = ns.Collect:Snapshot().macros or {}
+  local rets = "n/a"
+  if book[1] and macroIndex(book[1].name) then
+    rets = tostring(select("#", pcall(GetMacroInfo, macroIndex(book[1].name))) - 1)
+  end
+  say(string.format("Macros: Num=%s Index=%s Info=%s(%s returns) Book=%d", counts,
     yes("GetMacroIndexByName") and "y" or "n", yes("GetMacroInfo") and "y" or "n",
-    #(ns.Collect:Snapshot().macros or {})))
+    rets, #book))
   ns.UI:Show()
   local chatData = ns.Chats:Current()
   ns.Chats:AddMessage(chatData, {
@@ -643,9 +625,15 @@ function Macros:Test()
   ns.UI:Refresh()
 end
 
--- Leaving combat flushes the queued writes (flow 4).
+-- Combat in and out refreshes the window (UI:Refresh answers when it is
+-- hidden): a card's subtitle says whether clicking works right now, so it
+-- follows the player in and out of combat.
 local regen = CreateFrame and CreateFrame("Frame")
 if regen then
-  pcall(regen.RegisterEvent, regen, "PLAYER_REGEN_ENABLED")
-  regen:SetScript("OnEvent", function() pcall(Macros.Flush) end)
+  for _, e in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
+    pcall(regen.RegisterEvent, regen, e)
+  end
+  regen:SetScript("OnEvent", function()
+    if ns.UI then pcall(ns.UI.Refresh, ns.UI) end
+  end)
 end

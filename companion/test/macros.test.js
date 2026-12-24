@@ -1,4 +1,4 @@
-// Macro blocks in answers: the addon's parser/validator/flow engine (Macros.lua
+// Macro blocks in answers: the addon's parser/validator/click engine (Macros.lua
 // under a fake macro book), the Collect "macros" section, the app-side strips
 // (cleanAnswer keeps blocks for the game, plainAnswer speaks "[macro: Name]"),
 // and the prompt doc: the example block there is fed to the real Lua parser, so
@@ -9,12 +9,12 @@ import { runLua } from './helpers.js';
 import { buildSystem, cleanAnswer, plainAnswer } from '../src/prompt.js';
 
 // ---------------------------------------------------------------------------
-// The answer text, as the model would write it (§3 of the feature's design).
+// The answer text, as the model would write it.
 const BLOCK = '```macro name="FAIC Burst" icon=Spell_Holy_HolySmite\n#showtooltip\n/cast Trueshot Aura\n```';
 const ANSWER = `Here is your burst macro:\n\n${BLOCK}\n\nClick it and drop it on your bar.`;
 
 // A fake macro book and the create/edit/pickup APIs, recording every call.
-// COMBAT/FULL flip the situations the flows branch on.
+// COMBAT/FULL flip the situations a click branches on.
 const FAKE_MACROS = `
   BOOK, BY_INDEX = {}, {}
   NEXT, WRITES, PICKUPS = 1, {}, {}
@@ -157,9 +157,9 @@ test('more macros than one answer may propose: the extra blocks are dead', () =>
   assert.equal(third, 'too many macros in this answer');
 });
 
-// Flows (§4 of the design) ------------------------------------------------------
+// Clicking a card ------------------------------------------------------------
 
-test('flow 1, name free: one click creates it with the exact args and puts it on the cursor', () => {
+test('name free: one click creates it with the exact args and puts it on the cursor', () => {
   const out = runMacros(`
     local _, blocks = ns.Macros.Split(ANSWER)
     local res = ns.Macros.Click(blocks[1])
@@ -236,7 +236,7 @@ test('an icon the client has no file for asks for nothing, and an overwrite neve
   assert.ok(!firstWrite.includes('Spell_Bogus_Icon'), 'the bogus token never reached the game');
 });
 
-test('flow 3, name taken with a different body: the dialog opens, nothing is written', () => {
+test('name taken with a different body: the dialog opens, nothing is written', () => {
   const out = runMacros(`
     ns.Macros.ShowDialog = function(decision, block)
       CAPTURED = block.name .. "@" .. tostring(decision.index)
@@ -287,25 +287,28 @@ test('a 16-character name is trimmed so the suffix still fits', () => {
   assert.equal(out, '12345678901234 2');
 });
 
-test('flow 4, click during combat: queued, flushed on regen; the pickup is never queued', () => {
+test('a click during combat does nothing at all, and the same click works once out', () => {
   const out = runMacros(`
     COMBAT = true
     local _, blocks = ns.Macros.Split(ANSWER)
     local r1 = ns.Macros.Click(blocks[1])
-    local r2 = ns.Macros.Click(blocks[1]) -- clicking twice queues once
+    local r2 = ns.Macros.Click(blocks[1])
+    local during = tostring(#WRITES) .. "-" .. tostring(#PICKUPS)
     COMBAT = false
-    local flushed = ns.Macros.Flush()
-    RESULT = r1 .. "#" .. r2 .. "#" .. flushed .. "#" .. tostring(#WRITES) .. "#" .. tostring(#PICKUPS)
+    local r3 = ns.Macros.Click(blocks[1])
+    RESULT = r1 .. "#" .. r2 .. "#" .. r3 .. "#" .. during .. "#"
+      .. tostring(#WRITES) .. "#" .. tostring(#PICKUPS)
   `, { ANSWER });
-  const [r1, r2, flushed, writes, pickups] = out.split('#');
-  assert.equal(r1, 'queued');
-  assert.equal(r2, 'queued');
-  assert.equal(flushed, '1');
-  assert.equal(writes, '1', 'created at PLAYER_REGEN_ENABLED');
-  assert.equal(pickups, '0', 'nothing ever lands on the cursor by itself');
+  const [r1, r2, r3, during, writes, pickups] = out.split('#');
+  assert.equal(r1, 'combat');
+  assert.equal(r2, 'combat');
+  assert.equal(during, '0-0', 'nothing is queued and nothing is written while in combat');
+  assert.equal(r3, 'created', 'out of combat, the same click runs the whole flow');
+  assert.equal(writes, '1');
+  assert.equal(pickups, '1');
 });
 
-test('flow 6, macro book full: the click says so and picks up nothing', () => {
+test('macro book full: the click says so and picks up nothing', () => {
   const out = runMacros(`
     FULL = true
     local _, blocks = ns.Macros.Split(ANSWER)
@@ -315,7 +318,7 @@ test('flow 6, macro book full: the click says so and picks up nothing', () => {
   assert.equal(out, 'full#0');
 });
 
-test('flow 7, re-clicking an old card: creates again after deletion, re-picks up while it exists', () => {
+test('re-clicking an old card: creates again after deletion, re-picks up while it exists', () => {
   const out = runMacros(`
     local _, blocks = ns.Macros.Split(ANSWER)
     local r1 = ns.Macros.Click(blocks[1])           -- name free -> created
@@ -441,6 +444,19 @@ test('GetNumMacros missing or silent: the slots are probed anyway, scope left ou
   assert.deepEqual(snap.macros.map((m) => m.name), ['FAIC Burst', 'Run', 'Pet Attack'],
     'GetMacroInfo alone is enough to see the book');
   assert.ok(snap.macros.every((m) => m.scope === undefined), 'no counts, no guessed scope');
+});
+
+test("the client's own local/global flags beat the book layout the counts guess", () => {
+  const snap = JSON.parse(runLua(`
+    GetMacroInfo = function(i) -- this client says the middle macro is the account's
+      local m = MAC_BOOK[i]
+      if not m then return nil end
+      return m.name, m.icon, m.body, i ~= 2, i == 2
+    end
+    RESULT = ns.Json.Encode(ns.Collect:Snapshot())
+  `, {}, ['Json.lua', 'Collect.lua'], FAKE_MACRO_BOOK));
+  assert.deepEqual(snap.macros.map((m) => m.scope), ['char', 'account', 'char'],
+    'the counts (2, 1) would have guessed "account" for the third macro');
 });
 
 test('GetNumMacros answering 0, 0 does not hide a book GetMacroInfo can read', () => {

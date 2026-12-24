@@ -182,10 +182,10 @@ local TRIMS = {
     ctx.spells, ctx.currencies, ctx.reputations = nil, nil, nil
     ctx.actionBars, ctx.spellsNotOnBars, ctx.stable = nil, nil, nil
   end,
-  -- The macro book on its own rung, right behind the reference lists it used
-  -- to die inside: it is small (at most 16 + 255 bytes a macro) and nothing
-  -- else can stand in for it — the model can guess a rotation, not a macro's
-  -- name and body — but the conversation and the big lists still outrank it.
+  -- The macro book on its own rung, behind the reference lists: it is small
+  -- (at most 16 + 255 bytes a macro) and nothing else can stand in for it —
+  -- the model can guess a rotation, not a macro's name and body — but the
+  -- conversation and the big lists still outrank it.
   function(ctx) ctx.macros = nil end,
   function(ctx) ctx.quests = without(ctx.quests, { "goal", "nextStep" }) end,
   -- The inline conversation goes late: follow-ups need it ("the weapon I
