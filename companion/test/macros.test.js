@@ -142,19 +142,34 @@ test('over-long body, bad name and the per-answer count produce dead cards with 
   ]);
 });
 
-test('a guessed icon the macro book would never offer is not fatal: the card lives and the question mark takes it', () => {
+test('the live client is the only icon authority: parse keeps any token, and one that does not exist becomes the question mark', () => {
   const badIcon = '\`\`\`macro name="Poison" icon=Bogus_Holy_MadeUp\n/use Instant Poison\n\`\`\`';
   const out = runMacros(`
+    GetFileIDFromPath = function(p)                    -- the live client answers for real files only
+      return p == "Interface\\\\Icons\\\\Trade_Alchemy_Potion" and 12345 or nil
+    end
     local _, blocks = ns.Macros.Split(ANSWER)
     local b = blocks[1]
     local res = ns.Macros.Click(b)
-    RESULT = tostring(b.reason) .. "~" .. tostring(b.icon) .. "~" .. res .. "~" .. WRITES[1]
+    RESULT = tostring(b.reason) .. "~" .. b.icon .. "~" .. res .. "~" .. WRITES[1]
   `, { ANSWER: badIcon });
   const [reason, icon, res, write] = out.split('~');
-  assert.equal(reason, 'nil', 'no reason: a wrong icon is not a broken macro');
-  assert.equal(icon, 'nil', 'the token is simply dropped');
+  assert.equal(reason, 'nil', 'the icon is no one\'s business at parse: no prefix gate, no reason');
+  assert.equal(icon, 'Bogus_Holy_MadeUp', 'parse carries the token to the one place that can judge it');
   assert.equal(res, 'created');
-  assert.equal(write, 'create:Poison:INV_Misc_QuestionMark:/use Instant Poison', 'the default icon takes the guess off');
+  assert.equal(write, 'create:Poison:INV_Misc_QuestionMark:/use Instant Poison', 'the live client said no such file: the question mark takes it');
+});
+
+test('a real icon outside the usual prefixes survives: the game confirms it and the macro gets it as asked', () => {
+  const out = runMacros(`
+    GetFileIDFromPath = function(p) return p == "Interface\\\\Icons\\\\Trade_Alchemy_Potion" and 12345 or nil end
+    local _, blocks = ns.Macros.Split("\`\`\`macro name=\\"Flask\\" icon=Trade_Alchemy_Potion\\n/use Instant Powder\\n\`\`\`")
+    local res = ns.Macros.Click(blocks[1])
+    RESULT = res .. "~" .. WRITES[1]
+  `);
+  const [res, write] = out.split('~');
+  assert.equal(res, 'created');
+  assert.equal(write, 'create:Flask:Trade_Alchemy_Potion:/use Instant Powder', 'the old prefix whitelist would have dropped this real icon to "?"');
 });
 
 test('more macros than one answer may propose: the extra blocks are dead', () => {
