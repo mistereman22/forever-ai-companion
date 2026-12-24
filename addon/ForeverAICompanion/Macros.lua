@@ -1,0 +1,651 @@
+-- Macros the assistant writes. Answers can carry fenced blocks:
+--
+--   ```macro name="FAIC Burst" icon=Spell_Holy_HolySmite
+--   #showtooltip
+--   /cast Trueshot Aura
+--   ```
+--
+-- UI.lua embeds each as a card inside the answer, where the block stood. One
+-- click on the card (the icon included) makes the real macro
+-- (CreateMacro/EditMacro) and puts it on the cursor (PickupMacro) so the
+-- player drops it on a bar; a card can also be grabbed straight onto a slot.
+-- Cards are stateless drafts: the subtitle checks the live game at render
+-- time and every click re-derives the decision from the game
+-- right then (the name is a macro's identity — positions shift), exactly the
+-- flows in the plan. Everything here is pcall-guarded and probed first: which
+-- of these APIs take a name, an index or both is being verified in game, so
+-- every path falls back (PickupMacro by name, then by index).
+local _, ns = ...
+local L = ns.L
+
+local Macros = {}
+ns.Macros = Macros
+
+Macros.MAX_NAME = 16        -- both limits are the game's own
+Macros.MAX_BODY = 255
+Macros.MAX_BLOCKS = 2       -- one answer proposes at most this many macros
+Macros.DEFAULT_ICON = "INV_Misc_QuestionMark"
+Macros.CARD_W, Macros.CARD_ICON = 380, 36
+
+-- Icon texture-name tokens the assistant may ask for (the game's macro book
+-- only offers real icons; anything else is ignored in favor of the default).
+local ICON_PREFIXES = { "Spell_", "Ability_", "INV_" }
+
+local function trim(s)
+  return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+-- "|" is WoW's escape character (as in UI.lua): double it so macro text shows
+-- literally in a FontString.
+local function escape(s)
+  return (tostring(s or ""):gsub("|", "||"))
+end
+
+-- Parse ---------------------------------------------------------------------
+
+local OPEN = "```macro"
+
+-- "name=..." (quoted or bare token) and "icon=..." in the fence header. The
+-- header is a short line the assistant itself wrote, so a plain attribute
+-- search suffices (the leading space stands where %f would in a newer Lua).
+local function parseHeader(header)
+  local h = " " .. header
+  local name = h:match('%sname%s*=%s*"([^"]*)"')
+    or h:match("%sname%s*=%s*'([^']*)'")
+    or h:match('%sname%s*=%s*([%w_%-%.]+)')
+  local icon = h:match("%sicon%s*=%s*([%w_%-%.\\]+)")
+  return trim(name or ""), icon
+end
+
+-- True when the three backticks found at b..b+3 close the block: nothing but
+-- spaces follows them on that line (a "```macro" opening the next block, or a
+-- stray fence inside the body, means this block was never closed).
+local function closedFence(text, b)
+  local nl = text:find("\n", b + 1, true)
+  local lineEnd = (nl and nl - 1) or #text
+  return text:sub(b + 1, lineEnd):gsub("%s", "") == ""
+end
+
+-- Reads the block whose fence starts at `a`. Returns the block and where the
+-- answer text resumes. A block without a closing fence (an answer cut at the
+-- 600-byte inline path, say) comes back truncated: a dead card, never a half
+-- actionable one.
+local function parseBlock(text, a)
+  local headEnd = text:find("\n", a, true)
+  if not headEnd then return { truncated = true }, #text + 1 end
+  local close = text:find("\n```", headEnd, true)
+  if not close or not closedFence(text, close + 3) then return { truncated = true }, #text + 1 end
+  local name, icon = parseHeader(text:sub(a + #OPEN, headEnd - 1))
+  local block = { name = name, icon = icon, body = trim(text:sub(headEnd + 1, close - 1):gsub("\r", "")) }
+  local after = text:find("\n", close + 4, true)
+  return block, after and after + 1 or #text + 1
+end
+
+-- Validates a block in place: on failure, block.reason says (for the dead
+-- card) what is wrong. `n` is its place in the answer (count cap).
+function Macros.Validate(block, n)
+  if block.truncated then block.reason = L.MAC_ERR_TRUNC
+  elseif type(block.name) ~= "string" or block.name == "" or #block.name > Macros.MAX_NAME then block.reason = L.MAC_ERR_NAME
+  elseif type(block.body) ~= "string" or block.body == "" or #block.body > Macros.MAX_BODY then block.reason = L.MAC_ERR_BODY
+  elseif type(block.icon) == "string" and block.icon ~= "" then
+    local ok = false
+    for _, p in ipairs(ICON_PREFIXES) do
+      if block.icon:sub(1, #p) == p then ok = true break end
+    end
+    if not ok then block.reason = L.MAC_ERR_ICON end
+  end
+  if not block.reason and n and n > Macros.MAX_BLOCKS then block.reason = L.MAC_ERR_COUNT end
+  return block.reason == nil
+end
+
+-- Splits an answer into the text to show (without the blocks), the macro
+-- blocks to place as cards, and the segments in answer order ({ text = ... } /
+-- { block = ... }) so the cards can be embedded where the block stood. Like
+-- the {{item:...}} marks, the answer text is the source of truth: replaying an
+-- old chat goes through here and yields the same cards.
+function Macros.Split(text)
+  text = tostring(text or ""):gsub("\r\n", "\n"):gsub("\r", "\n")
+  local out, blocks, segs, pos = {}, {}, {}, 1
+  while true do
+    local a = text:find(OPEN, pos, true)
+    if not a then break end
+    local seg = text:sub(pos, a - 1)
+    if seg ~= "" then out[#out + 1] = seg segs[#segs + 1] = { text = seg } end
+    local block, nextPos = parseBlock(text, a)
+    blocks[#blocks + 1] = block
+    segs[#segs + 1] = { block = block }
+    pos = nextPos
+  end
+  local tail = text:sub(pos)
+  if tail ~= "" then out[#out + 1] = tail segs[#segs + 1] = { text = tail } end
+  for i, b in ipairs(blocks) do Macros.Validate(b, i) end
+  return table.concat(out), blocks, segs
+end
+
+-- The answer as plain text (copy window): blocks become "[macro: Name]" —
+-- nobody reads slash commands aloud.
+function Macros.Plain(s)
+  local out = (tostring(s or ""):gsub("```macro[^\n]*\n.-\n```", function (block)
+    local h = " " .. block
+    local name = trim(h:match('%sname%s*=%s*"([^"]*)"') or h:match("%sname%s*=%s*'([^']*)'") or "")
+    return string.format(L.MAC_PLAIN, name)
+  end))
+  out = out:gsub("\n?```macro[^\n]*", ""):gsub("\n```[^\n]*", "") -- leftovers of a truncated block
+  return (out:gsub("\n{3,}", "\n\n"):gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+-- The game, read fresh on every click ---------------------------------------
+
+-- A macro's current index by name, or nil. Checked before every create or
+-- pickup: whether *we* created it is irrelevant — the name is the identity.
+local function macroIndex(name)
+  if type(name) ~= "string" or name == "" or not GetMacroIndexByName then return nil end
+  local ok, i = pcall(GetMacroIndexByName, name)
+  if ok and type(i) == "number" and i > 0 then return i end
+end
+Macros.MacroIndex = macroIndex
+
+local function inCombat()
+  local ok, v = pcall(function()
+    return (InCombatLockdown and InCombatLockdown()) or UnitAffectingCombat("player")
+  end)
+  return ok and v and true or false
+end
+
+-- Bodies compared as written: the game keeps what it was given, but an answer
+-- that reached the game through CRLF or trailing blanks is the same macro.
+local function sameBody(a, b)
+  local function norm(s)
+    return trim(tostring(s or ""):gsub("\r", "")):gsub("[ \t]+\n", "\n")
+  end
+  return norm(a) == norm(b)
+end
+
+-- An icon texture the client does not know makes a macro with a blank icon —
+-- invisible on the cursor, and nothing to see in the macro book either. Ask
+-- the game before handing a texture over; anything unknown becomes the
+-- question mark, which always exists.
+local function realIcon(icon)
+  if type(icon) ~= "string" or icon == "" then return nil end
+  if type(GetFileIDFromPath) ~= "function" then return icon end -- no way to ask
+  local ok, id = pcall(GetFileIDFromPath, "Interface\\Icons\\" .. icon)
+  return (ok and id) and icon or nil
+end
+
+local function sameIcon(a, b)
+  return tostring(a or ""):lower() == tostring(b or ""):lower()
+end
+
+-- The icon the game would really get from a write: the asked-for one when the
+-- client knows it, the macro's own icon when it doesn't (an update never
+-- wrecks a good icon over a bad token), and the question mark as last resort.
+local function wantedIcon(icon, current)
+  return realIcon(icon) or realIcon(current) or Macros.DEFAULT_ICON
+end
+
+-- Which flow this click is, from the game right then: "create" (name free),
+-- "pickup" (name taken with this very body and icon — re-grabbing never
+-- rewrites) or "dialog" (anything else, an icon-only change included: the
+-- game's confirmation is the update flow, so the player is asked).
+function Macros.Decide(name, body, icon)
+  local index = macroIndex(name)
+  if not index then return { action = "create" } end
+  local ok, _, curIcon, existing = pcall(GetMacroInfo, index)
+  -- Only a texture the client really has counts as an asked-for icon; one it
+  -- does not have (or none at all) can change nothing, so it never turns a
+  -- re-grab into a dialog. Icons compare as file names; some clients hand the
+  -- icon back as a file id, and then there is nothing to compare.
+  local req = type(icon) == "string" and icon ~= "" and realIcon(icon) or nil
+  local iconsMatch = not req or type(curIcon) ~= "string" or sameIcon(curIcon, req)
+  if ok and type(existing) == "string" and sameBody(existing, body) and iconsMatch then
+    return { action = "pickup", index = index, icon = curIcon }
+  end
+  return { action = "dialog", index = index, icon = curIcon }
+end
+
+-- Writes. CreateMacro/EditMacro are #nocombat addon-callable out of combat;
+-- whether the result is a normal player macro is checked in game — either way
+-- nothing here runs during combat. Returns the macro's index, or nil.
+function Macros.Create(name, icon, body)
+  if not CreateMacro then return nil end
+  pcall(CreateMacro, name, wantedIcon(icon, nil), body, nil)
+  return macroIndex(name) -- never assume it exists: ask the game
+end
+
+function Macros.Overwrite(index, name, icon, body, keepIcon)
+  if not (EditMacro and index) then return nil end
+  pcall(EditMacro, index, name, wantedIcon(icon, keepIcon), body)
+  return index
+end
+
+-- Does the cursor really hold a macro? PickupMacro's own return is not
+-- reliable (it is nil even on success on some clients), and a second pickup
+-- fired while one already sits on the cursor does not replace it cleanly — so
+-- where the client can answer, the cursor decides. nil: no way to ask.
+local function cursorHoldsMacro()
+  if type(GetCursorInfo) ~= "function" then return nil end
+  local ok, kind = pcall(GetCursorInfo)
+  return ok and (kind == "macro")
+end
+
+-- The icon on the cursor, for dropping on a bar. Whether the name or the
+-- index is the accepted argument is a Forever unknown (spike pending): try
+-- the name, then the index. Where the client can answer, the cursor decides
+-- each attempt — PickupMacro's own return lies in both directions. A cursor
+-- holding anything else (a stale, invisible pickup) would block the pickup
+-- outright, so it is cleared first.
+function Macros.Pickup(name, index)
+  if type(PickupMacro) ~= "function" then return false end
+  if type(GetCursorInfo) == "function" then
+    local ok, kind = pcall(GetCursorInfo)
+    if ok and kind and kind ~= "macro" then pcall(ClearCursor) end
+  end
+  local function attempt(v)
+    local ok, res = pcall(PickupMacro, v)
+    local now = cursorHoldsMacro()
+    if now ~= nil then return now and true or false end
+    return ok and res and true or false -- no cursor info: believe the return
+  end
+  if (name and attempt(name)) or (index and attempt(index)) then return true end
+  -- Nothing came of it: leave no half-picked-up artifact on the cursor.
+  pcall(ClearCursor)
+  return false
+end
+
+-- First free suffixed name: "X 2", "X 3"…, trimmed so the suffix fits 16 chars.
+function Macros.Suffix(name)
+  for n = 2, 99 do
+    local tag = " " .. n
+    local base = trim(name)
+    if #base + #tag > Macros.MAX_NAME then base = trim(base:sub(1, Macros.MAX_NAME - #tag)) end
+    local candidate = base .. tag
+    if not macroIndex(candidate) then return candidate end
+  end
+end
+
+local function say(msg)
+  if ns.UI and ns.UI.SetStatus then
+    pcall(ns.UI.SetStatus, ns.UI, msg)
+  elseif print then
+    pcall(print, "|cff66ccffForever AI:|r " .. msg)
+  end
+end
+Macros.Say = say
+
+-- Flow 4: a click in combat queues the *write*; when combat ends the macro is
+-- created. The pickup is never queued — a macro appearing on the cursor by
+-- itself just as the fight ends would be a trap; the player clicks the card
+-- again, and whichever flow applies then runs.
+local queue = {}
+
+function Macros.Enqueue(block)
+  for _, b in ipairs(queue) do if b.name == block.name then return false end end
+  queue[#queue + 1] = block
+  return true
+end
+
+function Macros.Flush()
+  local done = 0
+  while #queue > 0 do
+    local block = table.remove(queue)
+    local d = Macros.Decide(block.name, block.body, block.icon)
+    -- Anything else (name appeared, body changed) is left to the card when
+    -- the player clicks it again: the dialog then shows the full body.
+    if d.action == "create" and Macros.Create(block.name, block.icon, block.body) then
+      done = done + 1
+      say(string.format(L.MAC_FLUSHED, block.name))
+    end
+  end
+  return done
+end
+
+-- One click on a card (or the start of dragging it): the whole §4 flow,
+-- decided again from the game right now. Returns what happened:
+-- "invalid" | "queued" | "picked" | "dialog" | "created" | "full".
+function Macros.Click(block)
+  if not block or not Macros.Validate(block) then return "invalid" end
+  if inCombat() then
+    Macros.Enqueue(block)
+    say(string.format(L.MAC_COMBAT_QUEUED, block.name))
+    return "queued"
+  end
+  local d = Macros.Decide(block.name, block.body, block.icon)
+  if d.action == "pickup" then
+    if Macros.Pickup(block.name, d.index) then say(L.MAC_ON_CURSOR) end
+    return "picked"
+  end
+  if d.action == "dialog" then
+    Macros.ShowDialog(d, block)
+    return "dialog"
+  end
+  local index = Macros.Create(block.name, block.icon, block.body)
+  if not index then
+    say(L.MAC_SLOTS_FULL) -- a full macro book is CreateMacro's only normal failure
+    return "full"
+  end
+  -- The same handler that created it, so create→pickup is one click.
+  Macros.Pickup(block.name, index)
+  say(L.MAC_CREATED)
+  return "created"
+end
+
+-- The dialog's three buttons (flow 3). payload carries the card's draft (name,
+-- icon, body) plus the index of the macro in its way.
+-- Returns: "cancelled" | "overwritten" | "created-as" (+ the new name) | "full".
+function Macros.Choose(payload, choice)
+  if choice == "overwrite" then
+    if not Macros.Overwrite(payload.index, payload.name, payload.icon, payload.body, payload.keepIcon) then return "failed" end
+    Macros.Pickup(payload.name, payload.index)
+    say(L.MAC_ON_CURSOR)
+    return "overwritten"
+  end
+  if choice == "copy" then
+    local name = payload.copyName or Macros.Suffix(payload.name)
+    if not name then return "failed" end
+    local index = Macros.Create(name, payload.icon, payload.body)
+    if not index then
+      say(L.MAC_SLOTS_FULL)
+      return "full"
+    end
+    Macros.Pickup(name, index)
+    say(string.format(L.MAC_CREATED_AS, name)) -- the bubble names the macro actually made
+    return "created-as", name
+  end
+  return "cancelled"
+end
+
+-- Widget and dialog ------------------------------------------------------------
+-- (Frames are built lazily: the module loads fine where there is no UI, and
+-- the tests drive the logic above directly.)
+
+local function setIcon(texture, icon)
+  if type(icon) == "number" then
+    texture:SetTexture(icon)
+  elseif type(icon) == "string" and icon:find("\\", 1, true) then
+    texture:SetTexture(icon)
+  else
+    -- A bare token the client has no file for shows as the question mark:
+    -- a card with an invisible icon is worse than one admitting it.
+    local bare = type(icon) == "string" and realIcon(icon) or nil
+    texture:SetTexture("Interface\\Icons\\" .. (bare or Macros.DEFAULT_ICON))
+  end
+end
+
+-- Once the macro exists, the card is the macro's own icon: clicking again
+-- re-picks it up (flow 2), and it can be dragged to a bar right off the card.
+function Macros.GoLive(card)
+  card.live = true
+  local name = card.draft.name
+  local index = macroIndex(name)
+  local ok, _, icon = pcall(GetMacroInfo, index or 0)
+  setIcon(card.icon, (ok and icon) or card.draft.icon)
+  card.name:SetText(escape(name))
+  card.sub:SetText(L.MAC_GET)
+end
+
+-- The card's height for its current lines: the icon row, the gap, the macro
+-- itself (measured after SetDraft at the card's own width), and the padding.
+function Macros.Height(card)
+  return 10 + Macros.CARD_ICON + 8 + (card.body:GetStringHeight() or 14) + 10
+end
+
+-- Puts a parsed block on a card: always a fresh look at the game (create or
+-- update) — this is what makes history replay behave (flow 7).
+function Macros.SetDraft(card, block)
+  card.draft, card.live = block, nil
+  if block.reason then
+    setIcon(card.icon, nil)
+    card.name:SetText(escape(string.format(L.MAC_INVALID, block.reason)))
+    card.sub:SetText("")
+    card.body:SetText("")
+    return
+  end
+  setIcon(card.icon, block.icon)
+  card.name:SetText(escape(block.name))
+  -- The subtitle says what the click really does, from the live game: make
+  -- the macro, change it (body or icon), or just put the finished one on the
+  -- cursor — so two cards of the same finished macro agree, however often
+  -- the chat re-renders.
+  local action = Macros.Decide(block.name, block.body, block.icon).action
+  card.sub:SetText(action == "create" and L.MAC_CLICK_CREATE
+    or action == "pickup" and L.MAC_GET or L.MAC_CLICK_UPDATE)
+  card.body:SetWidth((card:GetWidth() or Macros.CARD_W) - 20)
+  card.body:SetText(escape(block.body))
+end
+
+function Macros.OnCardClick(card)
+  -- rawget: the test fake frames answer any unknown key with a function, and a
+  -- frame's unset fields must read nil (UI.lua reads its own extras raw too).
+  if rawget(card, "live") then
+    local index = macroIndex(card.draft.name)
+    if index and Macros.Pickup(card.draft.name, index) then say(L.MAC_ON_CURSOR) end
+    return
+  end
+  local res = Macros.Click(card.draft)
+  if res == "created" or res == "picked" then
+    Macros.GoLive(card)
+  else
+    Macros.SetDraft(card, card.draft) -- e.g. the queued note changed nothing; refresh the label
+  end
+end
+
+-- Press-hold-drag the card itself onto a slot: the same ensure-then-PickupMacro
+-- chain; the drag only takes hold when the macro really ended up on the cursor.
+function Macros.OnCardDrag(card)
+  if rawget(card, "live") then
+    local index = macroIndex(card.draft.name)
+    return (index and Macros.Pickup(card.draft.name, index)) and true or false
+  end
+  local res = Macros.Click(card.draft)
+  return (res == "created" or res == "picked") and true or false
+end
+
+local function tooltipOn(frame, text)
+  frame:HookScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine(text, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  frame:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+end
+
+-- A macro card below an answer's bubble (placed by UI:PlaceBubble). The card
+-- is its own button: the icon — and the whole card — is the click or drag
+-- gesture. Name and a one-line hint beside the icon, the macro itself in full
+-- under them, left-aligned: a small embed, not a form with a button.
+function Macros.NewCard(parent)
+  local c = CreateFrame("Button", nil, parent, BackdropTemplate and "BackdropTemplate" or nil)
+  c:SetSize(Macros.CARD_W, 92)
+  if c.SetBackdrop then
+    pcall(c.SetBackdrop, c, {
+      bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+      tile = false, edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+    pcall(c.SetBackdropColor, c, 0.02, 0.02, 0.02, 0.85)
+    pcall(c.SetBackdropBorderColor, c, 0.78, 0.64, 0.38, 0.95)
+  end
+  local hl = c:CreateTexture(nil, "BACKGROUND")
+  hl:SetPoint("TOPLEFT", 2, -2)
+  hl:SetPoint("BOTTOMRIGHT", -2, 2)
+  hl:SetTexture("Interface\\Buttons\\WHITE8X8")
+  hl:SetVertexColor(1, 0.82, 0.3, 0.05)
+  if c.SetHighlightTexture then c:SetHighlightTexture(hl) end
+
+  local icon = c:CreateTexture(nil, "ARTWORK")
+  icon:SetSize(Macros.CARD_ICON, Macros.CARD_ICON)
+  icon:SetPoint("TOPLEFT", 10, -10)
+  c.icon = icon
+
+  local name = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 12, -2)
+  name:SetPoint("RIGHT", -10, 0)
+  name:SetJustifyH("LEFT")
+  c.name = name
+
+  -- "click to create" / "click to update" / where the macro stands now.
+  local sub = c:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  sub:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -2)
+  sub:SetPoint("RIGHT", -10, 0)
+  sub:SetJustifyH("LEFT")
+  c.sub = sub
+
+  -- The full macro body under the icon row, as compactly as the game's small
+  -- font allows, left-aligned at the card's own edge.
+  local body = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  body:SetPoint("TOPLEFT", icon, "BOTTOMLEFT", 0, -8)
+  body:SetPoint("RIGHT", -10, 0)
+  body:SetJustifyH("LEFT")
+  body:SetJustifyV("TOP")
+  if body.SetWordWrap then body:SetWordWrap(true) end
+  c.body = body
+
+  c:RegisterForClicks("LeftButtonUp")
+  c:RegisterForDrag("LeftButton")
+  c:SetScript("OnClick", function() pcall(Macros.OnCardClick, c) end)
+  c:SetScript("OnDragStart", function()
+    local ok, started = pcall(Macros.OnCardDrag, c)
+    return ok and started and true or false
+  end)
+  tooltipOn(c, L.MAC_DRAG_HINT)
+  return c
+end
+
+-- Flow 3: the macro exists with a different body, so the game asks — this
+-- dialog *is* the update flow, with the full new body in front of the player.
+function Macros.ShowDialog(decision, block)
+  local d = Macros.dialog
+  if not d then
+    -- The plugin's own window style, shared with the copy window (UI.lua):
+    -- the same frame recipe, the same gold dialog border, the same inset.
+    local chrome = ns.UI
+    d = (chrome.NewFrame and chrome.NewFrame("Frame", "ForeverAICompanionMacroDialog", UIParent))
+      or CreateFrame("Frame", "ForeverAICompanionMacroDialog", UIParent,
+        BackdropTemplate and "BackdropTemplate" or nil)
+    d:SetSize(470, 330)
+    d:SetPoint("CENTER")
+    -- The copy window's strata: above the companion window itself, always.
+    d:SetFrameStrata("FULLSCREEN_DIALOG")
+    d:SetToplevel(true)
+    d:SetClampedToScreen(true)
+    d:EnableMouse(true)
+    d:SetMovable(true)
+    d:RegisterForDrag("LeftButton")
+    d:SetScript("OnDragStart", d.StartMoving)
+    d:SetScript("OnDragStop", d.StopMovingOrSizing)
+    -- Plain base under the chrome: even where the shared look fails, the
+    -- dialog is never floating text on thin air.
+    local base = d:CreateTexture(nil, "BACKGROUND", nil, -9)
+    base:SetAllPoints(d)
+    base:SetColorTexture(0.06, 0.055, 0.05, 0.97)
+    if chrome.Dialog then pcall(chrome.Dialog, d) end
+    if UISpecialFrames and tinsert then tinsert(UISpecialFrames, "ForeverAICompanionMacroDialog") end
+
+    -- The banner and its title, as in the copy window.
+    local banner, title
+    if chrome.ART and chrome.ART.banner then
+      banner = d:CreateTexture(nil, "ARTWORK")
+      banner:SetTexture(chrome.ART.banner)
+      banner:SetSize(360, 64)
+      banner:SetPoint("TOP", 0, 12)
+    end
+    title = d:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    if banner then title:SetPoint("TOP", banner, "TOP", 0, -14)
+    else title:SetPoint("TOP", 0, -22) end
+    title:SetText(L.MAC_DIALOG_TITLE)
+    d.title = title
+
+    local existing = d:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    existing:SetPoint("TOPLEFT", d, "TOPLEFT", 28, -44)
+    existing:SetPoint("RIGHT", d, "TOPRIGHT", -28, 0)
+    existing:SetJustifyH("CENTER")
+    if existing.SetWordWrap then existing:SetWordWrap(true) end
+    d.existing = existing
+
+    -- The new macro in an inset panel, like the copy window's text box. The
+    -- pieces chain from one another down to the buttons, so no text can ever
+    -- overlap another however it wraps.
+    local inset = (chrome.NewFrame and chrome.NewFrame("Frame", nil, d)) or CreateFrame("Frame", nil, d)
+    inset:SetPoint("TOPLEFT", d, "TOPLEFT", 16, -76)
+    inset:SetPoint("BOTTOMRIGHT", d, "BOTTOMRIGHT", -16, 52)
+    if chrome.Panel then pcall(chrome.Panel, inset) end
+    d.inset = inset
+
+    local newLabel = inset:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    newLabel:SetPoint("TOPLEFT", 12, -10)
+    newLabel:SetText(L.MAC_NEW_BODY)
+    d.newLabel = newLabel
+
+    local body = inset:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    body:SetPoint("TOPLEFT", newLabel, "BOTTOMLEFT", 0, -6)
+    body:SetPoint("RIGHT", -12, 0)
+    body:SetJustifyH("LEFT")
+    body:SetJustifyV("TOP")
+    if body.SetWordWrap then body:SetWordWrap(true) end
+    d.body = body
+
+    local function dialogButton(label, width)
+      local b = CreateFrame("Button", nil, d, "UIPanelButtonTemplate")
+      b:SetSize(width, 24)
+      b:SetText(label)
+      return b
+    end
+    local cancel = dialogButton(L.CANCEL, 100)
+    cancel:SetPoint("BOTTOMRIGHT", -16, 16)
+    local over = dialogButton(L.MAC_OVERWRITE, 130)
+    over:SetPoint("RIGHT", cancel, "LEFT", -8, 0)
+    local copy = dialogButton("", 170)
+    copy:SetPoint("RIGHT", over, "LEFT", -8, 0)
+    d.cancel, d.over, d.copy = cancel, over, copy
+    Macros.dialog = d
+  end
+
+  d.existing:SetText(escape(string.format(L.MAC_DIALOG_BODY, block.name)))
+  d.body:SetText(escape(block.body))
+  local copyName = Macros.Suffix(block.name)
+  d.copy:SetText(string.format(L.MAC_CREATE_AS, copyName or block.name))
+  local payload = { name = block.name, icon = block.icon, body = block.body,
+    index = decision.index, keepIcon = decision.icon, copyName = copyName }
+  d.cancel:SetScript("OnClick", function() pcall(Macros.Choose, payload, "cancel"); d:Hide() end)
+  d.over:SetScript("OnClick", function() pcall(Macros.Choose, payload, "overwrite"); d:Hide() end)
+  d.copy:SetScript("OnClick", function() pcall(Macros.Choose, payload, "copy"); d:Hide() end)
+  d:Show()
+end
+
+-- /ai macros: renders a test card from a hardcoded block, exercising the whole
+-- render path (same as a real answer, history replay included).
+Macros.TEST_ANSWER = "Sure — click it and drop it on your bar.\n\n"
+  .. '```macro name="FAIC Test" icon=Spell_Holy_HolySmite\n#showtooltip\n/startattack\n/cast Holy Smite\n```'
+
+function Macros:Test()
+  -- The in-game answer to the bring-up spikes: which of these the client
+  -- really has, and what GetNumMacros actually answers (the order of its two
+  -- numbers is what decides the account/char split of the macro list).
+  local function yes(f) return type(_G[f]) == "function" end
+  say(string.format("Macros: Create=%s Edit=%s Pickup=%s Cursor=%s IconFile=%s",
+    yes("CreateMacro") and "y" or "n", yes("EditMacro") and "y" or "n",
+    yes("PickupMacro") and "y" or "n", yes("GetCursorInfo") and "y" or "n",
+    yes("GetFileIDFromPath") and "y" or "n"))
+  local counts = "n/a"
+  if yes("GetNumMacros") then
+    local ok, a, b = pcall(GetNumMacros)
+    counts = ok and (tostring(a) .. "," .. tostring(b)) or "err"
+  end
+  say(string.format("Macros: Num=%s Index=%s Info=%s Book=%d", counts,
+    yes("GetMacroIndexByName") and "y" or "n", yes("GetMacroInfo") and "y" or "n",
+    #(ns.Collect:Snapshot().macros or {})))
+  ns.UI:Show()
+  local chatData = ns.Chats:Current()
+  ns.Chats:AddMessage(chatData, {
+    id = string.format("test%d%04d", time(), math.random(0, 9999)),
+    question = L.MAC_TEST_QUESTION, status = "done", t = time(), answer = Macros.TEST_ANSWER,
+  })
+  ns.UI:Refresh()
+end
+
+-- Leaving combat flushes the queued writes (flow 4).
+local regen = CreateFrame and CreateFrame("Frame")
+if regen then
+  pcall(regen.RegisterEvent, regen, "PLAYER_REGEN_ENABLED")
+  regen:SetScript("OnEvent", function() pcall(Macros.Flush) end)
+end

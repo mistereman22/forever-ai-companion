@@ -35,6 +35,10 @@ const fixtureReq = (over = {}) => ({
     spells: [{ tab: 'Beast Mastery', spells: ['Growl'] }],
     actionBars: [{ bar: 1, slots: ['Growl'] }],
     spellsNotOnBars: [],
+    macros: [
+      { name: 'FAIC Burst', icon: 'Spell_Holy_HolySmite', body: '#showtooltip\n/cast Growl', scope: 'account', keybinding: '1' },
+      { name: 'Pet Attack', icon: 'Ability_Hunter_Pet_Bite', body: '/petattack', scope: 'char' },
+    ],
     beastTraining: { seenAt: daysAgoAt(new Date('2026-12-04T12:00:00'), 1), abilities: [{ name: 'Bite' }] },
     stable: { seenAt: daysAgoAt(new Date('2026-12-04T12:00:00'), 9), pets: [{ name: 'Sleepy' }] },
     knownFlightPaths: ['Stormwind', 'Ironforge'],
@@ -62,7 +66,7 @@ keywords: gnomeregan, gnomer
 test('tool defs: one per serving tool plus discovery, guide and prices, all valid', () => {
   assert.deepEqual([...TOOL_NAMES].sort(), [
     'get_bank', 'get_context_index', 'get_gear', 'get_guide_topic', 'get_inventory',
-    'get_pet', 'get_prices', 'get_professions', 'get_quests', 'get_reputation', 'get_spells', 'get_travel',
+    'get_macros', 'get_pet', 'get_prices', 'get_professions', 'get_quests', 'get_reputation', 'get_spells', 'get_travel',
   ]);
   // get_prices is the one tool that does not serve a section the game sent: it
   // answers from the price store the app read from disk (see ah-store.js).
@@ -165,6 +169,20 @@ test('a keyed object is filtered entry by entry (no section sends this shape; ke
   assert.deepEqual(inv.inventory, { 5678: { name: 'Copper Ore', count: 5 } });
 });
 
+test('get_macros: the full macro book, narrowable by name', async () => {
+  const all = await server().call('get_macros');
+  assert.match(all, /^macros: read at question time\n/);
+  const body = JSON.parse(all.split('\n')[1]);
+  assert.deepEqual(body.macros.map((m) => m.name), ['FAIC Burst', 'Pet Attack']);
+
+  const one = await server().call('get_macros', { filter: 'burst' });
+  assert.match(one, /^macros: read at question time · 1 of 2 match "burst"\n/);
+  assert.deepEqual(JSON.parse(one.split('\n')[1]).macros.map((m) => m.name), ['FAIC Burst']);
+
+  const none = await server().call('get_macros', { filter: 'zzz' });
+  assert.match(none, / · nothing matches "zzz"$/);
+});
+
 test('a section the game did not provide says so instead of guessing', async () => {
   const req = fixtureReq({ context: { character: { name: 'Sharp' } } });
   const text = await server(req).call('get_pet');
@@ -192,7 +210,7 @@ test('every section the addon can send is inline core or served by a tool', () =
   const addonSections = new Set([
     'client', 'character', 'specialization', 'stats', 'gear', 'emptySlots', 'lowestDurabilityPct',
     'ammo', 'bags', 'inventory', 'position', 'quests', 'professions', 'skills', 'lockouts',
-    'spells', 'actionBars', 'buffs', 'debuffs', 'reputations', 'currencies', 'pet', 'group',
+    'spells', 'actionBars', 'macros', 'buffs', 'debuffs', 'reputations', 'currencies', 'pet', 'group',
     'target', 'screen', 'recentErrors', 'recentDeaths', 'bank', 'knownFlightPaths',
     'recentlyCompletedQuests', 'knownRecipes', 'beastTraining', 'stable',
     'localTime', 'serverTime', 'linkedItems',

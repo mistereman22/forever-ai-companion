@@ -18,6 +18,7 @@ Voice.lua
 Live.lua
 Chats.lua
 Personas.lua
+Macros.lua
 UI.lua
 Button.lua
 Notify.lua

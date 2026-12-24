@@ -1787,6 +1787,67 @@ local function actionBars()
   return { actionBars = list, spellsNotOnBars = #missing > 0 and missing or nil }
 end
 
+-- Macros ------------------------------------------------------------------
+-- Every macro the player has, so the assistant can offer updates by their
+-- exact name and reuse their icon. Macro identity is the name: the AI side
+-- reads bodies, the cards re-check everything at click time (Macros.lua).
+
+-- Which key drives each macro on the bars (the bar scan already keys the other
+-- actions; a "macro X [SHIFT-1]" bar entry is the keybinding players mean).
+local function macroBarKeys()
+  local keys = {}
+  if not (GetActionInfo and HasAction and GetBindingKey) then return keys end
+  for slot = 1, MAX_ACTIONS do
+    local ok, kind, id = pcall(GetActionInfo, slot)
+    if ok and kind == "macro" and num(id) and not keys[id] then
+      local key = bindingFor(slot)
+      if key then keys[id] = key end
+    end
+  end
+  return keys
+end
+
+-- The macro book. WoW's GetNumMacros answers (character slots, account slots)
+-- and the character's macros hold the first indices — but clients differ in
+-- whether they answer at all, while GetMacroInfo (the API the macro cards
+-- proved working) knows every slot. So the counts only decide the scope: when
+-- they are missing or empty, the slots are probed one by one instead of the
+-- section giving up, and the scope is left out rather than guessed wrong.
+local MACRO_SCAN = 100
+
+local function macros()
+  if not GetMacroInfo then return nil end
+  local charMax, total
+  if GetNumMacros then
+    local ok, a, b = pcall(GetNumMacros)
+    local c, g = ok and num(a) or nil, ok and num(b) or nil
+    if c and g and c + g > 0 then charMax, total = c, c + g end
+  end
+  local keys = macroBarKeys()
+  local list = {}
+  -- Always scan the full ceiling, even when the counts answered: some clients
+  -- report how many macros are in use rather than how many slots there are,
+  -- and a book whose macros sit at high indices reads empty to a sum.
+  for i = 1, math.min(math.max(total or 0, MACRO_SCAN), 200) do
+    -- 1..charMax are this character's, the rest the account's.
+    local got, name, icon, body = pcall(GetMacroInfo, i)
+    if got and type(name) == "string" and not secret(name) then
+      local e = { name = clean(name) }
+      if charMax then e.scope = i <= charMax and "char" or "account" end
+      if (type(icon) == "string" and not secret(icon)) or num(icon) then e.icon = icon end
+      if type(body) == "string" and not secret(body) then e.body = body end
+      local key = keys[i]
+      if not key and GetBindingKey then
+        local bound, k = pcall(GetBindingKey, "MACRO " .. name)
+        if bound and type(k) == "string" and not secret(k) then key = k end
+      end
+      if key then e.keybinding = key end
+      list[#list + 1] = e
+    end
+  end
+  return #list > 0 and list or nil
+end
+
 -- Recent errors and deaths ---------------------------------------------------------
 -- The game's red error messages ("Your pet is dead", "Out of range"...) and the
 -- player's deaths, kept for a while to answer "why can't I..." / "why do I die".
@@ -1902,6 +1963,7 @@ local SECTIONS = {
   { "spells", one("spells", spells), events = { "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB" } },
   { "actionBars", actionBars, events = {
     "ACTIONBAR_SLOT_CHANGED", "UPDATE_BINDINGS", "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB" } },
+  { "macros", one("macros", macros) },
   { "buffs", one("buffs", auras, "HELPFUL") },
   { "debuffs", one("debuffs", auras, "HARMFUL") },
   { "reputations", one("reputations", reputations), events = { "UPDATE_FACTION" } },

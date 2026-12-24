@@ -139,7 +139,7 @@ const PRELUDE_DRIVE = `
   end
 `;
 
-const FILES = ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Core.lua'];
+const FILES = ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Core.lua'];
 
 // Renders a DUMP() like the screen would show it (UIParent: 768 units = 1440 px)
 // and decodes it with the companion's decoder.
@@ -260,7 +260,7 @@ test('/ia probar-canales runs every probe, undoes it and reports through the str
     RUN_TIMERS(25)
     UNTIL_STRIP()
     RESULT = start .. "#" .. before .. "#" .. DUMP() .. "#" .. table.concat(CALLS, ",") .. "#" .. tostring(LoggingChat())
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE + probeApis);
   const [startDump, callsBeforeAnswer, dump, calls, loggingAfter] = out.split('#');
   const start = decodeDump(startDump).req;
@@ -291,7 +291,7 @@ test('/ia probe gives up when the app never starts recording', () => {
     ns.Probe:Run()
     for _, t in ipairs(TIMERS) do if t.d == 60 then t.fn() end end
     RESULT = tostring(ns.Probe.running) .. "#" .. STATUS
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE);
   const [running, status] = out.split('#');
   assert.equal(running, 'false');
@@ -342,7 +342,7 @@ test('chats: each chat keeps its own history, answers land in the right chat', (
     RESULT = migrated.title .. "|" .. #migrated.messages .. "#" .. dumpA1 .. "#" .. dumpB1 .. "#" .. dumpA2
       .. "#" .. a.title .. "|" .. tostring(a.messages[1].answer) .. "|" .. tostring(b.messages[1].answer) .. "|" .. bUnread
       .. "#" .. table.concat(titles, ",")
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE);
   const [migrated, dA1, dB1, dA2, summary, titles] = out.split('#');
   assert.equal(migrated, 'Previous conversation|1');
@@ -406,7 +406,7 @@ test('floating button: opens the chats, new chat, unread badge, drag, hide', () 
     local hidden = tostring(b.shown) .. "," .. tostring(ns.db.button.shown)
 
     RESULT = table.concat({ shownAtStart, openedByClick, closedBySecondClick, newChat, badge, thinking, saved, hidden }, "#")
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE);
   const [shownAtStart, opened, closed, newChat, badge, thinking, saved, hidden] = out.split('#');
   assert.equal(shownAtStart, 'true');
@@ -457,7 +457,7 @@ test('window: welcome suggestions, bubbles, copy, retry, font size and sidebar',
     local sidebar = tostring(ui.side.shown) .. "," .. tostring(ns.db.ui.sidebar)
 
     RESULT = table.concat({ welcomeShown, chips, asked, shownBubbles, copyOpen, retried, size, sidebar }, "#")
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE);
   const [welcome, chips, asked, bubbles, copyOpen, retried, size, sidebar] = out.split('#');
   assert.equal(welcome, 'true', 'empty chat shows the welcome screen');
@@ -507,7 +507,7 @@ test('assistant: first open asks Fizzi or Rizzik, suggests by faction, themes ev
 
     RESULT = table.concat({ chooserShown, welcomeHidden, cards, back, suggested, chosen, afterPick,
       accent, hello, pending, reopened, accent2, ns.Personas:Current().id }, "#")
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI.replace('GetStringHeight" then return function() return 10 end end',
     'GetStringHeight" then return function() return 10 end end\n      if k == "SetText" then return function(self, v) self.textValue = v end end') + PRELUDE_DRIVE);
   const [chooser, welcomeHidden, cards, back, suggested, chosen, afterPick, accent, hello, pending, reopened, accent2, final] = out.split('#');
@@ -564,7 +564,7 @@ test('Byte: the no-character assistant, picked in the chooser or by slash, never
     slash("assistant byte")
     local afterByte = ns.Personas:Current().id
     RESULT = table.concat({ name, suggested, chosen, hello, afterRizzik, afterByte }, "#")
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI.replace('GetStringHeight" then return function() return 10 end end',
     'GetStringHeight" then return function() return 10 end end\n      if k == "SetText" then return function(self, v) self.textValue = v end end') + PRELUDE_DRIVE);
   const [name, suggested, chosen, hello, afterRizzik, afterByte] = out.split('#');
@@ -591,7 +591,7 @@ test('every texture of the window is anchored (no invisible backgrounds)', () =>
       if t.parent ~= ns.Uplink.grid and not rawget(t, "anchored") then missing[#missing + 1] = i end
     end
     RESULT = #missing .. "/" .. #TEXTURES
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE);
   const [missing, total] = out.split('/').map(Number);
   assert.ok(total > 20, `expected many textures, got ${total}`);
@@ -629,7 +629,7 @@ test('notification card: preview, click opens the chat, fades away', () => {
     local after = tostring(card2.shown)
 
     RESULT = table.concat({ shown, hop, badge, opened, before, after }, "#")
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE);
   const [shown, hop, badge, opened, before, after] = out.split('#');
   assert.equal(shown, 'true', 'a card appears when the answer lands in a chat you are not viewing');
@@ -656,7 +656,7 @@ test('portraits: race icon atlas when the game has it, icon files or the gadget 
     GetFileIDFromPath = function() return nil end
     local c = P.PortraitName(fresh("rizzik"))
     RESULT = a .. "#" .. b .. "#" .. c
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE);
   const [a, b, c] = out.split('#');
   assert.equal(a, 'atlas raceicon128-goblin-male|atlas raceicon128-gnome-female');
@@ -666,7 +666,7 @@ test('portraits: race icon atlas when the game has it, icon files or the gadget 
 
 // --- Languages ---------------------------------------------------------------
 // GetLocale() picks the texts: esES / esMX -> Spanish, anything else -> English.
-const ALL_FILES = ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'];
+const ALL_FILES = ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'];
 const RECORD_TEXT = FAKE_UI.replace('GetStringHeight" then return function() return 10 end end',
   'GetStringHeight" then return function() return 10 end end\n      if k == "SetText" then return function(self, v) self.textValue = v end end');
 const inLocale = (locale) => `LOCALE = ${JSON.stringify(locale)}\n` + RECORD_TEXT + PRELUDE_DRIVE;
@@ -1351,4 +1351,185 @@ test('a proactive tip goes out silently by the voice to its own chat, and a tip 
   assert.match(req.question, /level 12/);
   assert.equal(after, '0');
   assert.equal(unread, 'nil');
+});
+
+// --- Macro cards in the real window ---------------------------------------
+// An answer carrying a ```macro block, delivered through the real inbox and
+// rendered by the real UI: the block becomes a card under the bubble, one click
+// on it makes the macro in the game's own book and puts it on the cursor, and
+// replaying the chat re-checks the live game instead of trusting the card.
+const MACRO_BLOCK = '```macro name="FAIC Burst" icon=Spell_Holy_HolySmite\n#showtooltip\n/cast Trueshot Aura\n```';
+const MACRO_ANSWER = `Here is your burst macro:\n\n${MACRO_BLOCK}\n\nClick it and drop it on your bar.`;
+
+// A live macro book with the create/edit/pickup APIs, recording every call.
+const LUA_BOOK = `
+  BOOK, BY_INDEX, NEXT, PICKED, EDITS = {}, {}, 1, {}, {}
+  function DEFINE(n, icon, body)
+    local m = { name = n, icon = icon, body = body, index = NEXT }
+    BOOK[n], BY_INDEX[NEXT] = m, m
+    NEXT = NEXT + 1
+    return m.index
+  end
+  GetMacroIndexByName = function(n) local m = BOOK[n]; return m and m.index or 0 end
+  GetMacroInfo = function(i)
+    local m = BY_INDEX[i]
+    if not m then return nil end
+    return m.name, m.icon, m.body
+  end
+  CreateMacro = function(n, icon, body)
+    if BOOK[n] then return nil end
+    DEFINE(n, icon, body)
+    return NEXT - 1
+  end
+  EditMacro = function(i, n, icon, body)
+    EDITS[#EDITS + 1] = n
+    local m = BY_INDEX[i]
+    if m then m.name, m.icon, m.body = n, icon, body end
+    return i
+  end
+  PickupMacro = function(v) PICKED[#PICKED + 1] = tostring(v); return 1 end
+  function ASK_ANSWERED(a)
+    local chat = ns.Chats:Current()
+    ns.Core:Ask("make me a burst macro")
+    RUN_FRAMES(200)
+    ns.Core:ApplyInbox({ answers = { { id = chat.messages[1].id, ok = true, answer = a } } })
+    ns.UI:Refresh()
+  end
+  function CARD()                       -- the card of the answer that carries one
+    for _, b in ipairs(ns.UI.bubbles) do
+      local pool = rawget(b, "cards")
+      if pool and pool[1] then return b, pool, pool[1] end
+    end
+  end
+`;
+
+test('an answer with a macro block renders a card that makes the macro on one click', () => {
+  const out = runLua(`
+    UnitFactionGroup = function() return "Alliance" end
+    START()
+    ns.UI:Show()
+    ASK_ANSWERED(ANSWER)
+
+    local bubble, pool, card = CARD()
+    local render = table.concat({
+      tostring(card ~= nil), tostring(card.shown),
+      bubble.text.textValue:find("\`\`\`macro", 1, true) and "raw" or "clean",
+      card.name.textValue, card.body.textValue, card.sub.textValue }, "~")
+
+    -- One click: the macro is the game's now, on the cursor, and the card says how to use it.
+    card.scripts.OnClick(card)
+    local made = table.concat({ tostring(#PICKED), PICKED[1] or "none",
+      tostring(BOOK["FAIC Burst"] ~= nil),
+      BOOK["FAIC Burst"] and (BOOK["FAIC Burst"].body:find("Trueshot", 1, true) and "body" or "wrong") or "gone",
+      BOOK["FAIC Burst"] and BOOK["FAIC Burst"].icon or "-",
+      card.sub.textValue }, "~")
+
+    -- Clicking it again (the macro is on the cursor already, dropped or not) re-picks it up.
+    card.scripts.OnClick(card)
+    local again = table.concat({ tostring(#PICKED), PICKED[2] or "none" }, "~")
+
+    -- Rendering the chat again re-reads the game: the body and icon are already
+    -- there, so the card only offers the cursor again, and clicking writes nothing.
+    ns.UI:Refresh()
+    local replay = pool[1].sub.textValue
+    pool[1].scripts.OnClick(pool[1])
+    local replayed = table.concat({ tostring(#PICKED), tostring(EDITS and #EDITS), tostring(NEXT - 1) }, "~")
+
+    -- The copy window and the voice get "[macro: Name]", never a raw slash command.
+    local plain = ns.UI.PlainAnswer(ANSWER)
+    RESULT = table.concat({ render, made, again, replay, replayed,
+      plain:find("\`\`\`") and "raw" or "clean", plain }, "##")
+  `, { ANSWER: MACRO_ANSWER }, ALL_FILES, RECORD_TEXT + LUA_BOOK + PRELUDE_DRIVE);
+
+  const [render, made, again, replay, replayed, plainClean, plain] = out.split('##');
+  const [shown, visible, bubbleText, name, body, label] = render.split('~');
+  assert.equal(shown, 'true', 'the answer carries a card');
+  assert.equal(visible, 'true');
+  assert.equal(bubbleText, 'clean', 'the bubble shows the prose without the raw block');
+  assert.equal(name, 'FAIC Burst');
+  assert.equal(body, '#showtooltip\n/cast Trueshot Aura', 'the card shows the macro itself');
+  assert.equal(label, 'Click to create this macro', 'the name was free');
+
+  const [pickCount, picked, exists, macroBody, icon, gotLabel] = made.split('~');
+  assert.equal(pickCount, '1');
+  assert.equal(picked, 'FAIC Burst', 'and it went on the cursor');
+  assert.equal(exists, 'true');
+  assert.equal(macroBody, 'body');
+  assert.equal(icon, 'Spell_Holy_HolySmite');
+  assert.equal(gotLabel, 'Click to put it on the cursor');
+
+  assert.equal(again.split('~')[0], '2', 'clicking again puts it back on the cursor');
+  assert.equal(replay, 'Click to put it on the cursor', 're-rendered, the card sees the macro already says exactly this');
+  const [afterReplay, edits, macros] = replayed.split('~');
+  assert.equal(afterReplay, '3');
+  assert.equal(edits, '0', 'a macro that already says exactly that is never rewritten');
+  assert.equal(macros, '1', 'and no second copy was created');
+
+  assert.equal(plainClean, 'clean');
+  assert.match(plain, /\[macro: FAIC Burst\]/);
+});
+
+test('a macro card whose name is taken asks first, with its three ways out', () => {
+  const out = runLua(`
+    UnitFactionGroup = function() return "Alliance" end
+    START()
+    ns.UI:Show()
+    DEFINE("FAIC Burst", "Spell_Old", "/cast Something else")   -- the player has this macro, saying something else
+    ASK_ANSWERED(ANSWER)
+
+    local _, pool, card = CARD()
+    local label = card.sub.textValue
+    card.scripts.OnClick(card)                          -- nothing is written before asking
+    local d = ns.Macros.dialog
+    local opened = table.concat({ tostring(d ~= nil), tostring(d.shown), d.title.textValue,
+      d.existing.textValue, d.body.textValue, d.over.textValue, d.copy.textValue,
+      tostring(#PICKED), tostring(#EDITS) }, "~")
+
+    d.cancel.scripts.OnClick(d.cancel)
+    local cancelled = table.concat({ tostring(d.shown), tostring(#EDITS), tostring(NEXT - 1) }, "~")
+
+    card.scripts.OnClick(card)
+    d.copy.scripts.OnClick(d.copy)                              -- keep both: a copy under a new name
+    local copied = table.concat({ tostring(BOOK["FAIC Burst 2"] ~= nil), tostring(#PICKED),
+      PICKED[#PICKED], tostring(NEXT - 1), tostring(#EDITS) }, "~")
+
+    card.scripts.OnClick(card)
+    d.over.scripts.OnClick(d.over)                              -- or overwrite it, now that the player saw the macro
+    local overwritten = table.concat({ tostring(d.shown), tostring(#EDITS), EDITS[1] or "none",
+      BOOK["FAIC Burst"].body:find("Trueshot", 1, true) and "yes" or "no", tostring(#PICKED) }, "~")
+    RESULT = table.concat({ label, opened, cancelled, copied, overwritten }, "##")
+  `, { ANSWER: MACRO_ANSWER }, ALL_FILES, RECORD_TEXT + LUA_BOOK + PRELUDE_DRIVE);
+
+  const [label, opened, cancelled, copied, overwritten] = out.split('##');
+  assert.equal(label, 'Click to update this macro');
+
+  const [hasDialog, shown, title, existing, body, over, copy, picks, edits] = opened.split('~');
+  assert.equal(hasDialog, 'true', 'the game asks before touching a macro the player already has');
+  assert.equal(shown, 'true');
+  assert.equal(title, 'That macro already exists');
+  assert.equal(existing, 'A macro named "FAIC Burst" already exists. Here is the new macro:');
+  assert.match(body, /#showtooltip/);
+  assert.equal(over, 'Overwrite');
+  assert.equal(copy, 'Create as "FAIC Burst 2"');
+  assert.equal(picks, '0', 'the click alone wrote and picked up nothing');
+  assert.equal(edits, '0');
+
+  const [hidden, editsAfterCancel, countAfterCancel] = cancelled.split('~');
+  assert.equal(hidden, 'false', 'Cancel closes the dialog');
+  assert.equal(editsAfterCancel, '0');
+  assert.equal(countAfterCancel, '1', 'and leaves the book as it was');
+
+  const [copyExists, picks2, lastName, count2, edits2] = copied.split('~');
+  assert.equal(copyExists, 'true', 'the second way out keeps both macros');
+  assert.equal(picks2, '1');
+  assert.equal(lastName, 'FAIC Burst 2');
+  assert.equal(count2, '2');
+  assert.equal(edits2, '0', 'copying never overwrote the original');
+
+  const [closed, edits3, edited, bodyNow, picks3] = overwritten.split('~');
+  assert.equal(closed, 'false');
+  assert.equal(edits3, '1');
+  assert.equal(edited, 'FAIC Burst');
+  assert.equal(bodyNow, 'yes', 'its text is the one the player just read');
+  assert.equal(picks3, '2');
 });

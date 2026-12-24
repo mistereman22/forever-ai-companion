@@ -14,6 +14,7 @@ export const TOOL_SECTIONS = {
   get_bank: ['bank'],
   get_gear: ['gear', 'skills'],
   get_spells: ['spells', 'actionBars', 'spellsNotOnBars'],
+  get_macros: ['macros'],
   get_professions: ['professions', 'knownRecipes'],
   get_reputation: ['reputations', 'currencies', 'lockouts'],
   get_pet: ['pet', 'beastTraining', 'stable'],
@@ -70,6 +71,18 @@ export const TOOL_DEFS = [
     summary: 'known spells, the action bars, and abilities on no bar',
     description: 'Known spells and abilities per tab (with rank), what sits on the action bars (with its key), and known abilities that are on no bar.',
     parameters: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'get_macros',
+    summary: "the player's macros: name, icon, full body, scope and keybinding",
+    description: "Every general (account) and per-character macro the player has: name, icon, the full body, scope (\"account\" or \"char\") and keybinding when one is bound. Read the bodies before offering a change: to update a macro, reuse its exact name; the game itself asks the player to confirm any overwrite. A long list can be narrowed with \"filter\".",
+    parameters: {
+      type: 'object',
+      properties: {
+        filter: { type: 'string', description: 'Optional: only macros whose name contains this text, e.g. "burst"' },
+      },
+      additionalProperties: false,
+    },
   },
   {
     name: 'get_professions',
@@ -205,7 +218,7 @@ const listJoin = (names) => names.length <= 1
 
 // Sections that accept the optional "filter": a normalized (accents and
 // punctuation stripped, case-insensitive) substring match on each entry's name.
-const FILTERABLE = new Set(['inventory', 'bank']);
+const FILTERABLE = new Set(['inventory', 'bank', 'macros']);
 
 const nameMatches = (entry, q) => {
   const n = entry && typeof entry === 'object' ? entry.name : null;

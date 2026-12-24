@@ -141,25 +141,48 @@ local function answerItemLink(id, name)
   return sameName(realName, name) and link or false
 end
 
--- The answer as shown in its bubble: item links working, the rest escaped.
-local function renderAnswer(s)
-  s = tostring(s or "")
+-- One piece of answer text: item links working, the rest escaped.
+local function renderText(str)
+  str = tostring(str or "")
   local out, pos = {}, 1
   while true do
-    local a, b, id, name = s:find(ITEM_TOKEN, pos)
+    local a, b, id, name = str:find(ITEM_TOKEN, pos)
     if not a then break end
-    out[#out + 1] = escape(s:sub(pos, a - 1))
+    out[#out + 1] = escape(str:sub(pos, a - 1))
     out[#out + 1] = answerItemLink(id, name) or escape(name)
     pos = b + 1
   end
-  out[#out + 1] = escape(s:sub(pos))
+  out[#out + 1] = escape(str:sub(pos))
   return table.concat(out)
+end
+
+-- The answer as shown in its bubble, the item marks turned into links (like
+-- above), plus the macro blocks and the segments (Macros.Split): the text
+-- between blocks with the whitespace that only framed the block cut away, and
+-- the blocks in place — what PlaceBubble embeds in the message.
+local function renderAnswer(s)
+  local display, blocks, segs = ns.Macros.Split(s)
+  local out
+  if blocks[1] then
+    out = {}
+    for _, seg in ipairs(segs) do
+      if seg.text then
+        local t = tostring(seg.text):gsub("^%s+", ""):gsub("%s+$", "")
+        if t ~= "" then out[#out + 1] = { text = renderText(t) } end
+      else
+        out[#out + 1] = { block = seg.block }
+      end
+    end
+  end
+  return renderText(display), blocks, out
 end
 UI.RenderAnswer = renderAnswer
 
--- The answer as plain text (copy window, notifications): "[Name]" for items.
+-- The answer as plain text (copy window, notifications): "[Name]" for items,
+-- "[macro: Name]" for macro cards.
 function UI.PlainAnswer(s)
-  return (tostring(s or ""):gsub(ITEM_TOKEN, "[%2]"))
+  s = ns.Macros.Plain(tostring(s or ""))
+  return (s:gsub(ITEM_TOKEN, "[%2]"))
 end
 
 -- Items the game was still loading: show them as links once they arrive.
@@ -236,6 +259,13 @@ local function dialog(frame)
     frame:SetBackdrop({ edgeFile = ART.border, edgeSize = 26, insets = { left = 6, right = 6, top = 6, bottom = 6 } })
   end
 end
+
+-- The window chrome, shared with dialogs other modules raise (Macros.lua):
+-- every window of the companion must look like every other window.
+UI.NewFrame = newFrame
+UI.Panel = panel
+UI.Dialog = dialog
+UI.ART = ART
 
 -- Round picture inside the gold minimap ring (proportions as LibDBIcon).
 local function ringedPortrait(parent, size)
@@ -929,44 +959,106 @@ function UI:Bubble(i)
 end
 
 -- Lays out one message at height y. kind: "user", "ai", "pending", "error".
-function UI:PlaceBubble(i, y, kind, textValue, metaValue, onAction, actionLabel, tokens)
+-- segments: an answer that carries macro cards, split into its text pieces
+-- and the macro blocks (Macros.Split): the cards embed inside the box,
+-- between the pieces — part of the message, not a trailer after it.
+function UI:PlaceBubble(i, y, kind, textValue, metaValue, onAction, actionLabel, tokens, segments)
   local b = self:Bubble(i)
   local p = persona()
   local width = self.content:GetWidth()
   local mine = kind == "user"
   local maxText = floor(width * (mine and 0.66 or 0.78)) - 20
   b.text:SetFontObject(self.fonts.Body)
-  b.text:ClearAllPoints()
-  b.text:SetPoint("TOPLEFT", 10, -8)
-  b.text:SetWidth(maxText)
-  -- The "thinking" bubble cycles through phrases of different lengths (see the
-  -- OnUpdate animation): size it for the longest one, with all three dots, so
-  -- none of them spills out of the box.
-  local texts = { textValue }
-  if kind == "pending" then
-    texts = {}
-    for _, phrase in ipairs(p.thinking or {}) do texts[#texts + 1] = phrase .. "..." end
-    if #texts == 0 then texts[1] = textValue end
+  local embed = segments and segments[1] ~= nil
+  local items, boxW, boxH
+  if embed then
+    -- Measure pass: text lines at their natural width (short answers stay
+    -- snug), cards at the macro's own size. The pools must be plain Lua
+    -- tables on the bubble (rawget/rawset).
+    local poolT = rawget(b, "texts")
+    if not poolT then poolT = {}; rawset(b, "texts", poolT) end
+    local poolC = rawget(b, "cards")
+    if not poolC then poolC = {}; rawset(b, "cards", poolC) end
+    items = {}
+    local nT, nC = 0, 0
+    for _, seg in ipairs(segments) do
+      if seg.text then
+        nT = nT + 1
+        local fs = poolT[nT] or (nT == 1 and b.text or b.box:CreateFontString(nil, "OVERLAY"))
+        poolT[nT] = fs
+        fs:SetFontObject(self.fonts.Body)
+        fs:SetJustifyH("LEFT")
+        fs:SetJustifyV("TOP")
+        fs:SetSpacing(3)
+        if fs.SetWordWrap then fs:SetWordWrap(true) end
+        fs:SetTextColor(1, 1, 1)
+        fs:SetText(seg.text)
+        fs:SetWidth(maxText)
+        local nat = (fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth() or maxText
+        fs:SetWidth(min(maxText, max(30, floor(nat + 2))))
+        fs:Show()
+        items[#items + 1] = { o = fs, w = fs:GetWidth() or maxText, h = fs:GetStringHeight() or 14 }
+      else
+        nC = nC + 1
+        local card = poolC[nC] or ns.Macros.NewCard(b)
+        poolC[nC] = card
+        card:SetWidth(min(ns.Macros.CARD_W, maxText))
+        ns.Macros.SetDraft(card, seg.block)
+        card:SetHeight(ns.Macros.Height(card))
+        card:Show()
+        items[#items + 1] = { o = card, w = card:GetWidth() or ns.Macros.CARD_W,
+          h = card:GetHeight() or 92, macro = true }
+      end
+    end
+    for n = nT + 1, #poolT do poolT[n]:Hide() end
+    for n = nC + 1, #poolC do poolC[n]:Hide() end
+    if nT == 0 then b.text:Hide() end
+    boxW = 0
+    boxH = 16
+    for k, it in ipairs(items) do
+      boxW = max(boxW, it.w)
+      boxH = boxH + it.h + (k > 1 and (it.macro and 8 or 6) or 0)
+    end
+    boxW = boxW + 20
+  else
+    b.text:ClearAllPoints()
+    b.text:SetPoint("TOPLEFT", 10, -8)
+    b.text:SetWidth(maxText)
+    -- The "thinking" bubble cycles through phrases of different lengths (see the
+    -- OnUpdate animation): size it for the longest one, with all three dots, so
+    -- none of them spills out of the box.
+    local texts = { textValue }
+    if kind == "pending" then
+      texts = {}
+      for _, phrase in ipairs(p.thinking or {}) do texts[#texts + 1] = phrase .. "..." end
+      if #texts == 0 then texts[1] = textValue end
+    end
+    local function naturalWidth()
+      return (b.text.GetUnboundedStringWidth and b.text:GetUnboundedStringWidth()) or b.text:GetStringWidth() or maxText
+    end
+    -- Short messages get a snug box.
+    local natural = 0
+    for _, s in ipairs(texts) do
+      b.text:SetText(s)
+      natural = max(natural, naturalWidth())
+    end
+    local textW = min(maxText, max(30, floor(natural + 2)))
+    b.text:SetWidth(textW)
+    local textH = 0
+    for _, s in ipairs(texts) do
+      b.text:SetText(s)
+      textH = max(textH, b.text:GetStringHeight() or 14)
+    end
+    b.text:SetText(textValue)
+    boxH = textH + 16
+    boxW = textW + 20
+    -- Any embed of an earlier render of this message (the answer turning into
+    -- an error, say): nothing of it stays on screen now.
+    b.text:Show()
+    for _, card in pairs(rawget(b, "cards") or {}) do card:Hide() end
+    local ts = rawget(b, "texts")
+    if ts then for n = 2, #ts do ts[n]:Hide() end end
   end
-  local function naturalWidth()
-    return (b.text.GetUnboundedStringWidth and b.text:GetUnboundedStringWidth()) or b.text:GetStringWidth() or maxText
-  end
-  -- Short messages get a snug box.
-  local natural = 0
-  for _, s in ipairs(texts) do
-    b.text:SetText(s)
-    natural = max(natural, naturalWidth())
-  end
-  local textW = min(maxText, max(30, floor(natural + 2)))
-  b.text:SetWidth(textW)
-  local textH = 0
-  for _, s in ipairs(texts) do
-    b.text:SetText(s)
-    textH = max(textH, b.text:GetStringHeight() or 14)
-  end
-  b.text:SetText(textValue)
-  local boxH = textH + 16
-  local boxW = textW + 20
 
   -- Avatar and name line.
   b.face:ClearAllPoints()
@@ -1004,6 +1096,21 @@ function UI:PlaceBubble(i, y, kind, textValue, metaValue, onAction, actionLabel,
   if onAction then
     b.action.label:SetText(actionLabel)
     b.action:SetScript("OnClick", onAction)
+  end
+
+  -- The embed, dressed: the pieces anchored inside the box in answer order —
+  -- the macro cards between the text lines, where the block was written.
+  if embed then
+    local prev
+    for _, it in ipairs(items) do
+      it.o:ClearAllPoints()
+      if not prev then
+        it.o:SetPoint("TOPLEFT", b.box, "TOPLEFT", 10, -8)
+      else
+        it.o:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, it.macro and -8 or -6)
+      end
+      prev = it.o
+    end
   end
 
   local h = 16 + boxH + 6
@@ -1278,8 +1385,9 @@ function UI:RefreshConversation()
         meta = meta .. "  ·  " .. string.format(L.TOKENS, shortNumber(tokenTotal(e.tokens)))
         spent.i, spent.c, spent.o = spent.i + (e.tokens.i or 0), spent.c + (e.tokens.c or 0), spent.o + (e.tokens.o or 0)
       end
-      y = y + self:PlaceBubble(n, y, "ai", renderAnswer(answer), meta,
-        function() UI:ShowCopy(UI.PlainAnswer(answer)) end, L.COPY, e.tokens) + 12
+      local shown, _, segments = renderAnswer(answer)
+      y = y + self:PlaceBubble(n, y, "ai", shown, meta,
+        function() UI:ShowCopy(UI.PlainAnswer(answer)) end, L.COPY, e.tokens, segments) + 12
     else
       y = y + self:PlaceBubble(n, y, "error",
         p.errorIntro .. "\n|cffffb0b0" .. escape(e.answer or L.SOMETHING_WRONG) .. "|r", stamp(e.t),
