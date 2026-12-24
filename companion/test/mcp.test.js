@@ -114,7 +114,10 @@ test('contextMcpPayload: the full section snapshot plus the topics guide', () =>
   const dp = contextServer({ id: 'r1', context: { character: { name: 'S' }, quests: [] } }, { topics });
   const payload = contextMcpPayload(dp);
   assert.deepEqual(payload.sections, { character: { name: 'S' }, quests: [] });
+  assert.deepEqual(payload.stale, [], 'nothing is stale without the addon saying so');
   assert.deepEqual(payload.topics, topics);
+  const staleDp = contextServer({ id: 'r3', context: { bank: [] }, staleResolved: ['bank'] });
+  assert.deepEqual(contextMcpPayload(staleDp).stale, ['bank'], 'the child must announce stale sections like the app');
   const none = contextMcpPayload(contextServer({ id: 'r2', context: {} }));
   assert.deepEqual(none.sections, {});
   assert.equal(none.topics, null);

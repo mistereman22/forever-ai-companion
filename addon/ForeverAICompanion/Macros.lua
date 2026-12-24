@@ -272,6 +272,14 @@ local function say(msg)
 end
 Macros.Say = say
 
+-- A swallowed card error looks like a dead card (or, on a card click that
+-- builds a window, an invisible blocker): whatever pcall ate goes to the
+-- window's status line, where the player can see and report it.
+local function reportError(err)
+  if err == nil then return end
+  say(L.MAC_CLICK_ERROR .. " " .. tostring(err))
+end
+
 -- One click on a card (or the start of dragging it), decided again from the
 -- game right now. Returns what happened:
 -- "invalid" | "combat" | "picked" | "dialog" | "created" | "full".
@@ -478,9 +486,13 @@ function Macros.NewCard(parent)
 
   c:RegisterForClicks("LeftButtonUp")
   c:RegisterForDrag("LeftButton")
-  c:SetScript("OnClick", function() pcall(Macros.OnCardClick, c) end)
+  c:SetScript("OnClick", function()
+    local ok, err = pcall(Macros.OnCardClick, c)
+    if not ok then reportError(err) end
+  end)
   c:SetScript("OnDragStart", function()
     local ok, started = pcall(Macros.OnCardDrag, c)
+    if not ok then reportError(started) end
     return ok and started and true or false
   end)
   tooltipOn(c, L.MAC_DRAG_HINT)
@@ -498,6 +510,11 @@ function Macros.ShowDialog(decision, block)
     d = (chrome.NewFrame and chrome.NewFrame("Frame", "ForeverAICompanionMacroDialog", UIParent))
       or CreateFrame("Frame", "ForeverAICompanionMacroDialog", UIParent,
         BackdropTemplate and "BackdropTemplate" or nil)
+    -- Frames are born visible: hide the dialog until it is fully painted.
+    -- Its caller wraps this in a pcall, so an error halfway through the build
+    -- must leave nothing on screen, never a size-470x330 invisible blocker
+    -- (mouse on, nothing drawn) in the middle of the UI.
+    d:Hide()
     d:SetSize(470, 330)
     d:SetPoint("CENTER")
     -- The copy window's strata: above the companion window itself, always.
@@ -510,8 +527,10 @@ function Macros.ShowDialog(decision, block)
     d:SetScript("OnDragStart", d.StartMoving)
     d:SetScript("OnDragStop", d.StopMovingOrSizing)
     -- Plain base under the chrome: even where the shared look fails, the
-    -- dialog is never floating text on thin air.
-    local base = d:CreateTexture(nil, "BACKGROUND", nil, -9)
+    -- dialog is never floating text on thin air. -8 is the lowest sublevel
+    -- the client allows (below it CreateTexture taint-errors out of the
+    -- build); dialog()'s own base sits at the same one and paints over this.
+    local base = d:CreateTexture(nil, "BACKGROUND", nil, -8)
     base:SetAllPoints(d)
     base:SetColorTexture(0.06, 0.055, 0.05, 0.97)
     if chrome.Dialog then pcall(chrome.Dialog, d) end
@@ -585,6 +604,7 @@ function Macros.ShowDialog(decision, block)
   d.cancel:SetScript("OnClick", function() pcall(Macros.Choose, payload, "cancel"); d:Hide() end)
   d.over:SetScript("OnClick", function() pcall(Macros.Choose, payload, "overwrite"); d:Hide() end)
   d.copy:SetScript("OnClick", function() pcall(Macros.Choose, payload, "copy"); d:Hide() end)
+  d:Raise() -- never silently under another toplevel of ours when it shows
   d:Show()
 end
 

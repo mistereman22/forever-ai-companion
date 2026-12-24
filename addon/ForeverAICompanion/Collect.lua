@@ -101,6 +101,8 @@ local function itemStats(link)
     if type(k) == "string" and type(v) == "number" then
       local key = k:gsub("^ITEM_MOD_", "")
       key = key:gsub("_SHORT$", "")
+      -- Armor arrives under a placeholder key that says nothing on its own.
+      if key == "RESISTANCE0_NAME" then key = "ARMOR" end
       out[key] = round(v, 1)
       any = true
     end
@@ -124,6 +126,29 @@ local function triggers()
 end
 
 local MAX_EFFECTS = 4
+
+-- A plain additive "Equip: +N ..." line (in any client language: only the
+-- localized trigger prefix and the number are looked at, never an English
+-- word) says nothing the "stats" numbers do not when exactly one bonus
+-- appears and its value is one of them: drop it, the number survives there.
+-- Lines with a second bonus, a comma (two targets: "+10 damage and healing")
+-- or a value missing from stats always stay.
+local function duplicatedByStats(line, prefix, stats)
+  if not stats or next(stats) == nil then return false end
+  if ITEM_SPELL_TRIGGER_ONEQUIP ~= prefix then return false end
+  local rest = line:sub(#prefix + 1)
+  if rest:find(",", 1, true) then return false end
+  local digits = rest:match("^%s*%+%s*(%d+)")
+  if not digits then return false end
+  local pluses = select(2, rest:gsub("%+", "+"))
+  if pluses > 1 then return false end
+  local value = tonumber(digits)
+  for _, v in pairs(stats) do
+    if type(v) == "number" and math.abs(v - value) < 0.05 then return true end
+  end
+  return false
+end
+
 local function tooltipDetails(link, item)
   if not (C_TooltipInfo and C_TooltipInfo.GetHyperlink) then return end
   local data = C_TooltipInfo.GetHyperlink(link)
@@ -135,7 +160,9 @@ local function tooltipDetails(link, item)
       left = clean(left)
       for _, prefix in ipairs(triggers()) do
         if #effects < MAX_EFFECTS and left:sub(1, #prefix) == prefix then
-          effects[#effects + 1] = left:sub(1, 200)
+          if not duplicatedByStats(left, prefix, item.stats) then
+            effects[#effects + 1] = left:sub(1, 200)
+          end
           break
         end
       end
@@ -702,9 +729,23 @@ local function skillLines()
     elseif type(name) == "string" and name ~= "" then
       list[#list + 1] = { name = name, rank = num(rank), max = num(maxRank), group = header }
     end
-    if #list >= MAX_SKILLS then break end
   end
-  return #list > 0 and list or nil
+  -- The client (especially WoW Forever's C_SkillInfo) sometimes lists the same
+  -- skill twice or under two headers: keep each name once, with the best rank.
+  local seen, out = {}, {}
+  for _, s in ipairs(list) do
+    local prev = seen[s.name]
+    if prev then
+      if (s.rank or -1) > (prev.rank or -1) then
+        prev.rank, prev.max, prev.group = s.rank, s.max, s.group
+      end
+    else
+      seen[s.name] = s
+      out[#out + 1] = s
+      if #out >= MAX_SKILLS then break end
+    end
+  end
+  return #out > 0 and out or nil
 end
 
 local function professions()
@@ -781,14 +822,19 @@ end
 
 -- Quests ----------------------------------------------------------------------
 
-local function questRewards(q, questID, logIndex)
+-- The rewards of one quest, kept to what it takes to choose between them:
+-- experience, money, and per item its name with quality and level. No stats:
+-- they would multiply the size of the quest log for the few times they
+-- matter, and a reward worth comparing can be shift-clicked in game.
+local function questRewardList(questID)
+  local r = { id = questID }
   if GetQuestLogRewardXP then
     local xp = GetQuestLogRewardXP(questID)
-    if xp and xp > 0 then q.rewardXp = xp end
+    if xp and xp > 0 then r.xp = xp end
   end
   if GetQuestLogRewardMoney then
     local m = GetQuestLogRewardMoney(questID)
-    if m and m > 0 then q.rewardMoney = money(m) end
+    if m and m > 0 then r.money = money(m) end
   end
   local function items(kind, numFn, infoFn)
     local n = numFn and safe(numFn, questID) or 0
@@ -797,8 +843,7 @@ local function questRewards(q, questID, logIndex)
     for i = 1, n do
       local link = GetQuestLogItemLink and safe(GetQuestLogItemLink, kind, i, questID)
       if link then
-        local it = describeItem(link, true)
-        list[#list + 1] = it
+        list[#list + 1] = describeItem(link, false)
       elseif infoFn then
         local name, _, count = infoFn(i, questID)
         if name then list[#list + 1] = { name = name, count = count } end
@@ -806,8 +851,9 @@ local function questRewards(q, questID, logIndex)
     end
     return #list > 0 and list or nil
   end
-  q.rewardItems = items("reward", GetNumQuestLogRewards, GetQuestLogRewardInfo)
-  q.rewardChoices = items("choice", GetNumQuestLogChoices, GetQuestLogChoiceInfo)
+  r.items = items("reward", GetNumQuestLogRewards, GetQuestLogRewardInfo)
+  r.choices = items("choice", GetNumQuestLogChoices, GetQuestLogChoiceInfo)
+  return r
 end
 
 -- Where a quest is done and where to go next, from the game's own map:
@@ -846,7 +892,7 @@ local function questLocation(q, questID, onMap)
 end
 
 local function questsModern()
-  local list = {}
+  local list, rewards = {}, {}
   local header
   local onMap = {}
   for i = 1, C_QuestLog.GetNumQuestLogEntries() do
@@ -884,16 +930,17 @@ local function questsModern()
           if distSq and onContinent then q.distanceYards = floor(sqrt(distSq)) end
         end
         safe(questLocation, q, id, onMap)
-        safe(questRewards, q, id, i)
+        local rw = safe(questRewardList, id)
+        if rw and (rw.xp or rw.money or rw.items or rw.choices) then rewards[#rewards + 1] = rw end
         list[#list + 1] = q
       end
     end
   end
-  return list
+  return list, rewards
 end
 
 local function questsClassic()
-  local list = {}
+  local list, rewards = {}, {}
   local header
   local selected = GetQuestLogSelection and GetQuestLogSelection()
   for i = 1, GetNumQuestLogEntries() do
@@ -917,22 +964,34 @@ local function questsClassic()
         SelectQuestLogEntry(i)
         local _, objectiveText = GetQuestLogQuestText()
         if objectiveText and objectiveText ~= "" then q.goal = clean(objectiveText) end
-        if questID then safe(questRewards, q, questID, i) end
+        if questID then
+          local rw = safe(questRewardList, questID)
+          if rw and (rw.xp or rw.money or rw.items or rw.choices) then rewards[#rewards + 1] = rw end
+        end
       end
       list[#list + 1] = q
     end
   end
   if selected and SelectQuestLogEntry then SelectQuestLogEntry(selected) end
-  return list
+  return list, rewards
 end
 
+-- The quest log in two sections: "quests" (what and where) and "questRewards"
+-- (what each quest pays), so a frame can cut the rewards and still carry the
+-- log itself.
 local function quests()
+  local list, rewards
   if C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetInfo then
-    return questsModern()
+    list, rewards = questsModern()
   elseif GetNumQuestLogEntries and GetQuestLogTitle then
-    return questsClassic()
+    list, rewards = questsClassic()
+  else
+    return nil
   end
-  return nil
+  return {
+    quests = #list > 0 and list or nil,
+    questRewards = rewards and #rewards > 0 and rewards or nil,
+  }
 end
 
 -- Dungeons and raids with an active lockout.
@@ -1968,10 +2027,26 @@ local SECTIONS = {
     end, events = { "PLAYER_EQUIPMENT_CHANGED", "UPDATE_INVENTORY_DURABILITY", "GET_ITEM_INFO_RECEIVED" } },
   { "ammo", one("ammo", ammo) },
   { "bags", one("bags", bagSpace) },
-  { "inventory", one("inventory", containerItems, playerBags(), true), events = {
-    "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED" } },
+  { "gearInBags", function()
+      -- The bags in two sections: what could be worn (with its stats, the one
+      -- part players ask about) and the stacks of everything else (counts
+      -- only). Split, a frame can pay for one and skip the other.
+      local items = containerItems(playerBags(), true) or {}
+      local wear, stacks = {}, {}
+      for _, it in ipairs(items) do
+        if it.equipSlot then
+          wear[#wear + 1] = it
+        else
+          stacks[#stacks + 1] = { name = it.name, count = it.count, quality = it.quality, type = it.type }
+        end
+      end
+      return {
+        gearInBags = #wear > 0 and wear or nil,
+        stacks = #stacks > 0 and stacks or nil,
+      }
+    end, events = { "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED" } },
   { "position", one("position", position) },
-  { "quests", one("quests", quests), events = { "QUEST_LOG_UPDATE", "GET_ITEM_INFO_RECEIVED" } },
+  { "quests", quests, events = { "QUEST_LOG_UPDATE", "GET_ITEM_INFO_RECEIVED" } },
   { "professions", one("professions", professions), events = { "SKILL_LINES_CHANGED", "PLAYER_LEVEL_UP" } },
   { "skills", one("skills", skills), events = { "SKILL_LINES_CHANGED", "PLAYER_LEVEL_UP" } },
   { "lockouts", one("lockouts", lockouts), events = { "UPDATE_INSTANCE_INFO", "PLAYER_ENTERING_WORLD" } },

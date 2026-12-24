@@ -89,13 +89,16 @@ test('snapshot includes bag contents grouped with counts, and ammo', () => {
   const snap = JSON.parse(json);
   assert.deepEqual(snap.ammo, { name: 'Virote pesado', equipped: 183 });
 
-  const inv = Object.fromEntries(snap.inventory.map((i) => [i.name, i]));
-  assert.equal(inv['Paño de seda'].count, 27);          // two stacks merged
-  assert.equal(inv['Virote pesado'].count, 400);
-  assert.equal(inv['Poción de sanación inferior'].count, 5);
-  assert.equal(inv['Leotardos de cuero'].equipSlot, 'INVTYPE_LEGS');
-  assert.equal(inv['Leotardos de cuero'].itemLevel, 25);
-  assert.equal(inv['Paño de seda'].equipSlot, undefined);
+  const wear = Object.fromEntries(snap.gearInBags.map((i) => [i.name, i]));
+  const stacks = Object.fromEntries(snap.stacks.map((i) => [i.name, i]));
+  assert.equal(stacks['Paño de seda'].count, 27);       // two stacks merged
+  assert.equal(stacks['Poción de sanación inferior'].count, 5);
+  assert.equal(wear['Virote pesado'].count, 400);       // ammo is equippable
+  assert.equal(wear['Leotardos de cuero'].equipSlot, 'INVTYPE_LEGS');
+  assert.equal(wear['Leotardos de cuero'].itemLevel, 25);
+  assert.equal(wear['Paño de seda'], undefined, 'materials are not in gearInBags');
+  assert.deepEqual(stacks['Paño de seda'], { name: 'Paño de seda', count: 27, quality: 'common', type: 'Tela' },
+    'stacks carry only name, count, quality and kind');
   assert.deepEqual(snap.bags, { freeSlots: 4, totalSlots: 10 });
 
   assert.equal(snap.gear.length, 1);
@@ -112,10 +115,15 @@ test('snapshot includes bag contents grouped with counts, and ammo', () => {
   assert.equal(q.tag, 'Mazmorra');
   assert.equal(q.goal, 'Consigue 24 Entrañas robomecánicas.');
   assert.equal(q.nextStep, 'Ve a Gnomeregan');
-  assert.equal(q.rewardXp, 3100);
-  assert.equal(q.rewardMoney, '1g 25s 0c');
-  assert.equal(q.rewardChoices[0].name, 'Leotardos de cuero');
   assert.deepEqual(q.objectives, ['[ ] Entrañas robomecánicas: 0/24']);
+  assert.equal(q.rewardXp, undefined, 'rewards live in their own section now');
+
+  const rewards = snap.questRewards;
+  assert.equal(rewards.length, 1);
+  assert.equal(rewards[0].id, q.id);
+  assert.equal(rewards[0].xp, 3100);
+  assert.equal(rewards[0].money, '1g 25s 0c');
+  assert.equal(rewards[0].choices[0].name, 'Leotardos de cuero');
 
   // Fields this fake client lacks (UnitRace...) are just left out.
   assert.equal(snap.character.name, 'Sharp');
@@ -168,8 +176,9 @@ test('a section that fails is reported in diagnostics', () => {
     C_Container.GetContainerItemInfo = function() error("boom") end
   `;
   const snap = JSON.parse(runLua('RESULT = ns.Json.Encode(ns.Collect:Snapshot())', {}, ['Json.lua', 'Collect.lua'], broken));
-  assert.equal(snap.inventory, undefined);
-  assert.match(snap.diagnostics.inventory, /boom/);
+  assert.equal(snap.gearInBags, undefined);
+  assert.equal(snap.stacks, undefined);
+  assert.match(snap.diagnostics.gearInBags, /boom/);
 });
 
 test('quests carry the game map coordinates; items, race and lockouts are included', () => {
@@ -189,10 +198,72 @@ test('quests carry the game map coordinates; items, race and lockouts are includ
   const q = snap.quests[0];
   assert.deepEqual(q.where, { zone: 'Dun Morogh', x: 51.2, y: 63.3 });
   assert.deepEqual(q.waypoint, { zone: 'Dun Morogh', x: 24.4, y: 39.1 });
-  assert.equal(q.rewardChoices[0].itemId, 9999, 'item id, to look it up in English');
+  assert.equal(snap.questRewards[0].choices[0].itemId, 9999, 'item id, to look it up in English');
+  assert.equal(snap.questRewards[0].choices[0].stats, undefined, 'reward items come slim: no stats');
   assert.equal(snap.gear[0].itemId, 3000);
   assert.equal(snap.character.raceToken, 'Skyborne');
   assert.deepEqual(snap.lockouts, [{ name: 'La Ciudad Anegada', players: 5, difficulty: 'Normal', resetHours: 2 }]);
+});
+
+test('the same skill listed twice comes back once, with the best rank', () => {
+  const extra = `
+    GetProfessions = function() return nil end
+    C_SkillInfo = {
+      GetNumSkillLines = function() return 6 end,
+      GetSkillLineInfo = function(i) return ({
+        { skillName = "Herrería", skillRank = 100, skillMaxRank = 150 },
+        { skillName = "Habilidades comerciales", isHeader = true },
+        { skillName = "Herrería", skillRank = 120, skillMaxRank = 150 },
+        { skillName = "Minería", skillRank = 90, skillMaxRank = 150 },
+        { skillName = "Primeros auxilios", skillRank = 40, skillMaxRank = 150 },
+        { skillName = "Primeros auxilios", skillRank = 30, skillMaxRank = 150 },
+      })[i] end,
+    }
+  `;
+  const snap = JSON.parse(runLua('RESULT = ns.Json.Encode(ns.Collect:Snapshot())', {}, ['Json.lua', 'Collect.lua'], FAKE_WOW + extra));
+  assert.deepEqual(snap.skills, [
+    { name: 'Herrería', rank: 120, max: 150, group: 'Habilidades comerciales' },
+    { name: 'Minería', rank: 90, max: 150, group: 'Habilidades comerciales' },
+    { name: 'Primeros auxilios', rank: 40, max: 150, group: 'Habilidades comerciales' },
+  ]);
+});
+
+test('effects that only repeat the stats numbers are left out; ARMOR keeps its real name', () => {
+  const extra = `
+    ITEM_SPELL_TRIGGER_ONEQUIP = "Equipos: "
+    ITEM_SPELL_TRIGGER_ONUSE = "Uso: "
+    ITEM_SPELL_TRIGGER_ONPROC = "Probabilidad al golpear: "
+    C_TooltipInfo = { GetHyperlink = function(l)
+      local rows = {
+        ["item:9999"] = {
+          { leftText = "Equipos: +25 Aguante." },
+          { leftText = "Equipos: +25 Agilidad, y más." },
+          { leftText = "Equipos: +10 celeridad y +5 puntería." },
+          { leftText = "Uso: Restaura 100 de vida." },
+        },
+        ["item:3000"] = {
+          { leftText = "Probabilidad al golpear: +20 de daño con fuego." },
+        },
+      }
+      for key, lines in pairs(rows) do if l:find(key, 1, true) then return { lines = lines } end end
+      return { lines = {} }
+    end }
+    C_Item.GetItemStats = function(l)
+      if l:find("item:9999") then return { ITEM_MOD_STAMINA_SHORT = 25, ITEM_MOD_AGILITY_SHORT = 25, RESISTANCE0_NAME = 120 } end
+      if l:find("item:3000") then return { ITEM_MOD_AGILITY_SHORT = 4, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 14.27 } end
+      return {}
+    end
+  `;
+  const snap = JSON.parse(runLua('RESULT = ns.Json.Encode(ns.Collect:Snapshot())', {}, ['Json.lua', 'Collect.lua'], FAKE_WOW + extra));
+  const leggings = snap.gearInBags.find((i) => i.itemId === 9999);
+  assert.deepEqual(leggings.stats, { STAMINA: 25, AGILITY: 25, ARMOR: 120 }, 'RESISTANCE0_NAME becomes ARMOR');
+  assert.deepEqual(leggings.effects, [
+    'Equipos: +25 Agilidad, y más.',
+    'Equipos: +10 celeridad y +5 puntería.',
+    'Uso: Restaura 100 de vida.',
+  ], 'only the line that repeats a stat number drops; commas, second bonuses and Use always stay');
+  const gun = snap.gear.find((i) => i.itemId === 3000);
+  assert.deepEqual(gun.effects, ['Probabilidad al golpear: +20 de daño con fuego.'], 'chance-on-hit lines always stay');
 });
 // --- Linked items, open windows and recipes ------------------------------------
 

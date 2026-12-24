@@ -76,10 +76,11 @@ ${tools ? DATA_INTRO_TOOLS : DATA_INTRO}
 - stats: attributes, armor, melee and ranged attack power, weapon damage and speed, crits, hit, spell power, regeneration, resistances and average item level.
 - gear: equipment per slot with quality, item level, required level, stats ("stats": AGILITY, STAMINA, DAMAGE_PER_SECOND...), "effects" (the item's "Equip:", "Use:", "Chance on hit:" and set bonus lines), "weaponDamage" and "weaponSpeed" for weapons, enchant, durability and "itemId". "emptySlots": empty slots; "lowestDurabilityPct": worst durability.
 - skills: weapon, armor, riding and language skills with their level and cap, e.g. Bows 150/180 (if the game provides them). A weapon skill well under its cap means many misses with that weapon.
-- inventory: what is in the bags, with counts; equippable items include slot, item level, stats, effects and "itemId" to compare against "gear". bags: free space and "containers" (bag names: a hunter's quiver or ammo pouch shows here). ammo: equipped ammo.
+- gearInBags: what could be worn, in the bags: slot, item level, stats, effects and "itemId" to compare against "gear". stacks: the rest of the bags (materials, consumables, quest items), with counts. A question from an older addon sends both together as "inventory" (everything in the bags, with counts). bags: free space and "containers" (bag names: a hunter's quiver or ammo pouch shows here). ammo: equipped ammo.
 - bank: bank contents the last time it was opened ("seenAt"); may be outdated.
 - position: zone, subzone, continent, x/y coordinates (0-100 on the zone map), facing, whether in an instance, resting, mounted, swimming or flying.
-- quests: quest log with "id", level, zone, tag (elite, dungeon...), suggested group, objectives with progress ("[x]" done), goal, "nextStep", distance in yards, rewards (experience, money, "rewardItems" and "rewardChoices" with stats), "where" (zone and x/y of the quest area from the game map) and "waypoint" (where to go now, e.g. to turn it in). Quests with "id" 90000 or higher are new in Forever.
+- quests: quest log with "id", level, zone, tag (elite, dungeon...), suggested group, objectives with progress ("[x]" done), goal, "nextStep", distance in yards, "where" (zone and x/y of the quest area from the game map) and "waypoint" (where to go now, e.g. to turn it in). Quests with "id" 90000 or higher are new in Forever.
+- questRewards: what each quest pays, listed by quest "id": experience ("xp"), money, "items" (the reward) and "choices" (pick one: recommend the best for their class and gear), each item with name, quality and item level. The rewards are not inside the quest entries: match them by id. A question from an older addon carries them inside "quests" as "rewardItems" and "rewardChoices".
 - professions: professions with level. spells: known spells and abilities per tab (with rank when the game shows one); "notLearned": spells the book shows but the player has not learned yet, with the level they need.
 - actionBars: what is on the action bars, with its key in brackets. spellsNotOnBars: known abilities that are on no bar. WoW Forever no longer puts newly learned spells on the bars, so if an important ability is there, tell the player to drag it to a bar from the spellbook (some, like Beast Training or tracking, are fine off the bars).
 - macros: every macro the player has, with "name", "icon", the full "body", "scope" ("account" or "char") and "keybinding" when one is bound. To offer an update to one of them, reuse its exact name.
@@ -87,7 +88,7 @@ ${tools ? DATA_INTRO_TOOLS : DATA_INTRO}
 - lockouts: dungeons and raids with an active lockout and hours until reset.
 - knownFlightPaths: flight points the player has learned (only the ones seen on a flight map since the addon was installed, so it may be incomplete; names may repeat in two languages if they changed the client's language).
 - recentlyCompletedQuests: quests turned in recently.${tools ? PRICES_DOC : ''}
-- knownRecipes: per profession, the recipes known the last time its window was opened ("seenAt"; may be outdated), with "difficulty" = the chance to raise the skill by crafting it (orange always, yellow usually, green rarely, grey never), "canMake" = how many the bags allowed then, and "reagents" (not listed for grey recipes). To say what they can craft now, compare "reagents" with "inventory".
+- knownRecipes: per profession, the recipes known the last time its window was opened ("seenAt"; may be outdated), with "difficulty" = the chance to raise the skill by crafting it (orange always, yellow usually, green rarely, grey never), "canMake" = how many the bags allowed then, and "reagents" (not listed for grey recipes). To say what they can craft now, compare "reagents" with "stacks" (and "gearInBags" for crafted gear); an older addon calls both "inventory".
 - linkedItems: things the player linked in the question with shift-click (the question shows them as "[Name]"). Items come with stats, "effects" and "slots": the "gear" slots they would go in, to compare with what is equipped there. Linked spells come with the game's "description".
 - screen: game windows open while asking; the question is very likely about them. questOffer: a quest being offered (text, objectives, rewards). questProgress: a quest being turned in ("requiredItems", "canComplete"). questReward: turning in a quest, with "rewards.choices" (pick one: recommend the best for their class and gear). questGreeting / gossip: an NPC's dialogue, options and quests. merchant: a vendor's items (price, stats, "limited" stock, "usable") plus "canRepair" and "repairAllCost". trainer: what the trainer teaches ("status" available/unavailable, cost, level, "needsSkill"); with "beastTraining": true it is the hunter's Beast Training window, and "status" is known (the pet already has it) / available / unavailable, with "trainingPoints" cost. loot: the loot window. flightMap: the flight master's map: "from" (where they are) and the "destinations" they can fly to, with "cost" and "stops". auction: the auction house: "results" (what they are browsing, each with the cheapest buyout "price" per item and "quantity" on sale), "search" (the item they searched and its "cheapest" offers, price per item x quantity) and "myAuctions" (their own auctions, "sold" when sold).
 - pet: the active pet: name, level, family, "xpPct", "happiness" (unhappy/content/happy; "damagePct" is the damage it deals because of it), "loyalty", "trainingPoints" ("available" to spend, "spent"), "diet" (food types it eats), "mode" (its stance: aggressive/defensive/passive...), "abilities" (what it knows, with rank, "[autocast on/off]" or "[passive]") and "stats" (attributes, armor, attack power, damage, attack speed, resistances). No "pet" section: no pet is out right now.
@@ -241,9 +242,14 @@ export function buildMessages(req, { contextTools = false } = {}) {
     }
   }
   const context = contextTools ? coreContext(req.context) : (req.context ?? {});
+  // Sections the game could not fit into the question: they are our last
+  // copies, so the AI must not present them as this second's truth.
+  const stale = !contextTools && Array.isArray(req.staleResolved) && req.staleResolved.length
+    ? `\n\nNote: these sections are the last copies the app received (the game could not send newer ones with this question), so they may be out of date: ${req.staleResolved.join(', ')}. Say so when the answer depends on them.`
+    : '';
   messages.push({
     role: 'user',
-    content: `Current state of my character (JSON):\n${JSON.stringify(context)}\n\nQuestion: ${req.question}`,
+    content: `Current state of my character (JSON):\n${JSON.stringify(context)}${stale}\n\nQuestion: ${req.question}`,
   });
   return messages;
 }

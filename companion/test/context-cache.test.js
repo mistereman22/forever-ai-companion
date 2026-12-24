@@ -38,3 +38,38 @@ test('characters do not mix', () => {
   const req = { charKey: 'B-R', context: {}, same: { stats: 5 } };
   assert.deepEqual(resolveContext(req, cache), ['stats']);
 });
+
+test('stale sections serve the cached copy, marked, and the mark clears on fresh data', () => {
+  const cache = {};
+  resolveContext({
+    charKey: 'Sharp-Forever',
+    context: { bank: { items: [1] }, gear: { a: 1 } },
+    hashes: { bank: 7, gear: 8 },
+    same: {},
+  }, cache);
+
+  // The addon changed the bank but could not fit it: we keep our copy, mark it
+  // out of date, and hand it to the AI as if it had arrived.
+  const cut = { charKey: 'Sharp-Forever', context: {}, hashes: {}, same: {}, stale: ['bank', 'neverSeen'] };
+  assert.deepEqual(resolveContext(cut, cache), []);
+  assert.deepEqual(cut.context.bank, { items: [1] }, 'the cached copy rides along');
+  assert.equal(cut.context.neverSeen, undefined, 'a section we never received stays absent');
+  assert.deepEqual(cut.staleResolved, ['bank']);
+  assert.ok(cache['Sharp-Forever'].bank.staleAt, 'the cache entry is marked');
+  assert.equal(cache['Sharp-Forever'].gear.staleAt, undefined, 'only the cut section is marked');
+
+  // The mark clears when a full copy arrives again.
+  resolveContext({
+    charKey: 'Sharp-Forever',
+    context: { bank: { items: [1, 2] } },
+    hashes: { bank: 9 },
+    same: {},
+  }, cache);
+  assert.equal(cache['Sharp-Forever'].bank.staleAt, undefined, 'fresh data clears the mark');
+
+  // A matching hash (same) clears it too: our copy is what the game has.
+  resolveContext({ charKey: 'Sharp-Forever', context: {}, hashes: {}, same: {}, stale: ['bank'] }, cache);
+  assert.ok(cache['Sharp-Forever'].bank.staleAt);
+  resolveContext({ charKey: 'Sharp-Forever', context: {}, hashes: {}, same: { bank: 9 } }, cache);
+  assert.equal(cache['Sharp-Forever'].bank.staleAt, undefined);
+});

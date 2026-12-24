@@ -21,7 +21,11 @@ const FAKE_UI = `
       if k == "IsShown" then return function(self) return self.shown end end
       if k == "SetShown" then return function(self, v) self.shown = v end end
       if k == "SetColorTexture" then return function(self, r, g, b) self.color = { r, g, b } end end
-      if k == "CreateTexture" then return function(self) local t = newRegion("Texture", self); TEXTURES[#TEXTURES + 1] = t; return t end end
+      if k == "CreateTexture" then return function(self, _, layer, _, sub)
+        -- The client's own rule (160001): outside it CreateTexture taint-errors.
+        if sub and (sub < -8 or sub > 7) then error("Sublevel must be between -8 and 7") end
+        local t = newRegion("Texture", self); TEXTURES[#TEXTURES + 1] = t; return t
+      end end
       if k == "CreateFontString" then return function(self) return newRegion("FontString", self) end end
       if k == "SetScript" then return function(self, name, fn) self.scripts[name] = fn end end
       if k == "GetScript" then return function(self, name) return self.scripts[name] end end
