@@ -1,0 +1,38 @@
+# Runs the test suite on every pull request and every push to main, on Linux,
+# so a commit that breaks a test is caught when it is made instead of during a
+# release build. The Windows-only tests and the exe smoke test stay in the
+# Windows build (Actions › "Windows build").
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the run of the older one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: companion
+    steps:
+      - uses: actions/checkout@v4
+
+      # The tests only need the runtime Node (engines in companion/package.json);
+      # the newer Node the exe build needs is only required by the Windows build.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: companion/package-lock.json
+
+      - run: npm ci
+      - run: npm test
