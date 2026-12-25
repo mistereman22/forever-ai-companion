@@ -146,7 +146,7 @@ export function readSource(file) {
     const key = /\["([^"]+)"\]\s*=\s*"/g;
     for (let m = key.exec(db); m; m = key.exec(db)) {
       const literal = luaString(db, m.index + m[0].length - 1);
-      if (literal.bytes.length > 16 && m[1] !== '__dbversion') out.realms.push({ key: m[1], bytes: literal.bytes });
+      if (m[1] !== '__dbversion') out.realms.push({ key: m[1], bytes: literal.bytes });
     }
   }
   const vendors = region('AUCTIONATOR_VENDOR_PRICE_CACHE');
@@ -343,7 +343,8 @@ function writeFileAtomic(file, content) {
 
 // Builds the store from the addon's file. Returns { store } when one was built; otherwise
 // { store: null, note }, where note names the situation for get_prices: "not-installed", "off",
-// "mismatch:<version>" (nothing parsed) or "empty". See pricesNoteText.
+// "mismatch:<version>" (nothing parsed), "unreadable" (realm documents that did not parse)
+// or "empty". See pricesNoteText.
 export function ingest({ wowDir, dataDir, log = () => {}, now = Date.now() }) {
   const sources = sourceFiles(wowDir);
   let failure = sources.length ? null : { note: 'not-installed' };
@@ -385,12 +386,20 @@ function ingestFile(source, { wowDir, dataDir, log = () => {}, now }) {
     unread += one.skipped;
   }
   if (!Object.keys(realms).length) {
-    if (!mismatch) return { store: null };
-    const seen = read.dbVersion ?? '?';
+    if (mismatch) {
+      const seen = read.dbVersion ?? '?';
+      return {
+        store: null,
+        note: `mismatch:${seen}`,
+        log: `Auctionator's price database is version ${seen}, this app reads ${PRICE_DB_VERSION}, and none of it parsed: no auction house data.`,
+      };
+    }
+    if (!read.realms.length) return { store: null };
+    const n = read.realms.length;
     return {
       store: null,
-      note: `mismatch:${seen}`,
-      log: `Auctionator's price database is version ${seen}, this app reads ${PRICE_DB_VERSION}, and none of it parsed: no auction house data.`,
+      note: 'unreadable',
+      log: `Auctionator's price database holds ${n} realm document${n === 1 ? '' : 's'} and this app parsed none of them: no auction house data.`,
     };
   }
   const store = {
@@ -486,6 +495,9 @@ export function pricesNoteText(note) {
   }
   if (note === 'empty') {
     return 'auction house prices: Auctionator is installed but has saved no prices yet: its database is only written when the player reloads the interface or logs out. Ask them to browse something with Auctionator, reload, then ask again.';
+  }
+  if (note === 'unreadable') {
+    return 'auction house prices: Auctionator has saved a price database, but none of it was in a shape this app could parse, so there is nothing to read. This is a fault here, not an empty market; the player can use Auctionator in game for live prices.';
   }
   if (typeof note === 'string' && note.startsWith('mismatch')) {
     const seen = note.split(':')[1] || '?';
