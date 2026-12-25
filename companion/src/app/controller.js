@@ -388,6 +388,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     setChannel({ channel }) {
       if (!['voice', 'strip'].includes(channel)) throw err('unknownOption');
       save({ channel });
+      beacon?.refresh();
       return { channel };
     },
     restartReader() {

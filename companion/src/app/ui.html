@@ -694,6 +694,7 @@ const I18N = {
     'dash.chStripNote': 'Proactive tips need the TTS voice, so they stop while you use the line',
     'dash.chVoiceMissing': 'The TTS voice is not installed, so questions use the on-screen line',
     'dash.chFallingBack': 'The TTS voice is not working, so questions use the on-screen line',
+    'dash.chIgnoring': 'The game is still sending through the TTS voice: close WoW and open it again for the change to take effect',
     'dash.chFix': 'Fix the TTS voice',
     'dash.voiceInstall': 'Install voice',
     'dash.chReaderDown': 'The app is not reading the screen right now',
@@ -1099,6 +1100,7 @@ const I18N = {
     'dash.chStripNote': 'Los consejos por iniciativa propia necesitan la voz TTS, así que se detienen al usar la línea',
     'dash.chVoiceMissing': 'La voz TTS no está instalada, así que las preguntas usan la línea en pantalla',
     'dash.chFallingBack': 'La voz TTS no funciona, así que las preguntas usan la línea en pantalla',
+    'dash.chIgnoring': 'El juego sigue enviando por la voz TTS: cierra WoW y vuelve a abrirlo para que el cambio tenga efecto',
     'dash.chFix': 'Arreglar la voz TTS',
     'dash.voiceInstall': 'Instalar la voz',
     'dash.chReaderDown': 'La app no está leyendo la pantalla en este momento',
@@ -1504,6 +1506,7 @@ const I18N = {
     'dash.chStripNote': 'Eigene Tipps brauchen die TTS-Stimme, deshalb entfallen sie bei der Linie',
     'dash.chVoiceMissing': 'Die TTS-Stimme ist nicht installiert, deshalb nutzen die Fragen die Linie auf dem Bildschirm',
     'dash.chFallingBack': 'Die TTS-Stimme funktioniert nicht, deshalb nutzen die Fragen die Linie auf dem Bildschirm',
+    'dash.chIgnoring': 'Das Spiel sendet noch über die TTS-Stimme: Schließ WoW und öffne es neu, damit die Änderung wirkt',
     'dash.chFix': 'TTS-Stimme prüfen',
     'dash.voiceInstall': 'Stimme installieren',
     'dash.chReaderDown': 'Die App liest den Bildschirm gerade nicht',
@@ -2408,6 +2411,10 @@ function renderDash() {
   if (voice && voice.legacy) { chMsg = { sev: 'warn', text: t('dash.voiceLegacy') }; chMark = 'warn'; }
   else if (stripChosen && screenBlocked) { chMsg = { sev: 'bad', text: t('dash.screenNeeded') }; chMark = 'bad'; }
   else if (stripChosen && readerDown) { chMsg = { sev: 'bad', text: t('dash.chReaderDown') }; chMark = 'bad'; }
+  // A question arrived through the voice inbox while the on-screen line is
+  // chosen: that game session never got the strip's signal file (the file
+  // appeared after the game started), so only a game restart switches it.
+  else if (stripChosen && ch.last === 'voice') { chMsg = { sev: 'warn', text: t('dash.chIgnoring') }; chMark = 'warn'; }
   else if (stripChosen) chMark = ch.reader && ch.reader.up ? 'ok' : undefined;
   else if (voice && voice.active && fallingBack) { chMsg = { sev: 'warn', text: t('dash.chFallingBack') }; chMark = 'warn'; }
   else if (voice && voice.active) chMark = 'ok';
