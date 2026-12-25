@@ -9,7 +9,7 @@ import { loadConfig, wowPaths, applyPreset, DEFAULTS, merge, normalizeBaseUrl } 
 import { install } from '../src/install.js';
 import { handleRequest, readRequest } from '../src/watcher.js';
 import { cleanAnswer, buildSystem, flattenPrompt } from '../src/prompt.js';
-import { anthropicWebTools, ask, canSearch, openaiUsage } from '../src/providers.js';
+import { anthropicWebTools, ask, canSearch, openaiUsage, sweepSandbox } from '../src/providers.js';
 import { claudeCodeArgs } from '../src/providers.js';
 import { shellQuote } from '../src/codex.js';
 import { t } from '../src/i18n.js';
@@ -126,6 +126,16 @@ test('Claude Code file paths with spaces survive the Windows shell', () => {
   assert.equal(at('--mcp-config'), `"${mcp}"`);
   assert.equal(at('--tag'), '"my tag"', 'user extraArgs quoted too');
   assert.equal(at('--tools'), '""', 'the quoted empty value passes through unchanged');
+});
+
+test('the startup sweep empties the CLI sandbox, files and folders', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-sandbox-'));
+  fs.writeFileSync(path.join(dir, 'codex-answer-1-2.txt'), 'private answer');
+  fs.mkdirSync(path.join(dir, 'nested'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'nested', 'context-1-2.json'), '{}');
+  sweepSandbox(dir);
+  assert.deepEqual(fs.readdirSync(dir), []);
+  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test('Grok: xAI with low reasoning effort, its reasoning tokens counted, out of credit told apart', async () => {

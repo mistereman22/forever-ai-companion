@@ -8,7 +8,7 @@ import { applyPreset, loadConfig } from '../src/config.js';
 import {
   CODEX_DISABLE, CODEX_MUST_DISABLE, codexArgs, friendlyCodexError, parseCodexEvents, parseLoginStatus, rejectedCodexFeatures, shellQuote,
 } from '../src/codex.js';
-import { ask, callWithoutFeatures, canSearch } from '../src/providers.js';
+import { ask, callWithoutFeatures, canSearch, sandboxDir } from '../src/providers.js';
 import { runInLang } from '../src/i18n.js';
 
 test('Codex runs as a plain chat model with our instructions', () => {
@@ -86,6 +86,7 @@ process.stdin.on('end', () => {
   const system = fs.readFileSync(instr, 'utf8');
   fs.writeFileSync(log, JSON.stringify({ args, stdin, system }));
   if (process.env.FAKE_CODEX_FAIL) {
+    if (process.env.FAKE_CODEX_LATE_FAIL) fs.writeFileSync(val('--output-last-message'), 'Media respuesta');
     console.log(JSON.stringify({ type: 'turn.failed', error: { message: process.env.FAKE_CODEX_FAIL } }));
     process.exit(1);
   }
@@ -122,6 +123,24 @@ test('asking through Codex end to end (fake codex in a folder with spaces)', { s
   await assert.rejects(runInLang('en', () => ask(cfg, 'Eres Fizzi.', messages, {})), /usage limit/);
   // Inside a Spanish player's request, the same error is in Spanish.
   await assert.rejects(runInLang('es', () => ask(cfg, 'Eres Fizzi.', messages, {})), /límite de uso de tu plan/);
+});
+
+test('a Codex that fails after writing its last message leaves no answer file behind', { skip: process.platform !== 'win32' }, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fake codex leak '));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, 'fake-codex.mjs'), FAKE);
+  const bin = path.join(dir, 'codex.cmd');
+  fs.writeFileSync(bin, '@node "%~dp0fake-codex.mjs" %*\r\n');
+  process.env.FAKE_CODEX_LOG = path.join(dir, 'call.json');
+  process.env.FAKE_CODEX_FAIL = "You've hit your usage limit. Try again later.";
+  process.env.FAKE_CODEX_LATE_FAIL = '1';
+  t.after(() => { delete process.env.FAKE_CODEX_LOG; delete process.env.FAKE_CODEX_FAIL; delete process.env.FAKE_CODEX_LATE_FAIL; });
+
+  const cfg = applyPreset({ ...loadConfig(path.join(dir, 'none.json')), preset: 'codex', timeoutMs: 30000 });
+  cfg.codex = { ...cfg.codex, bin };
+  const messages = [{ role: 'user', content: '¿Qué hago ahora?' }];
+  await assert.rejects(runInLang('en', () => ask(cfg, 'Eres Fizzi.', messages, {})), /usage limit/);
+  assert.deepEqual(fs.readdirSync(sandboxDir()).filter((f) => f.startsWith('codex-')), []);
 });
 
 test('a Codex that no longer knows a feature: only that one is dropped, never the safety ones', async () => {
