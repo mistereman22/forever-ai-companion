@@ -384,6 +384,37 @@ test('openai-compatible: calls without ids pair up, only wire fields replay (plu
   }
 });
 
+test('openai-compatible: every request of a tool loop gets its own timeout', async () => {
+  // Two rounds, each answering after a delay. timeoutMs fits one round but not
+  // both, so a deadline shared across the loop aborts the second request.
+  const replies = [
+    { choices: [{ message: { tool_calls: [{ id: 'c1', type: 'function', function: { name: 'get_bank', arguments: '{}' } }] } }], usage: { prompt_tokens: 10, completion_tokens: 1, total_tokens: 11 } },
+    { choices: [{ message: { content: 'Wool sells at 1s50c.' } }], usage: { prompt_tokens: 12, completion_tokens: 2, total_tokens: 14 } },
+  ];
+  let n = 0;
+  const startedAt = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (url, init) => {
+    startedAt.push(Date.now());
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => resolve(openaiResponse(replies[Math.min(n++, replies.length - 1)])), 250);
+      init.signal.addEventListener('abort', () => {
+        clearTimeout(timer);
+        reject(new DOMException('The operation timed out.', 'TimeoutError'));
+      });
+    });
+  };
+  try {
+    const cfg = { ...openaiCfg('https://g.test/v1'), timeoutMs: 400 };
+    const out = await ask(cfg, 'S', [{ role: 'user', content: 'Q' }], toolReq(), contextServer(toolReq()));
+    assert.equal(out.text, 'Wool sells at 1s50c.');
+    assert.equal(startedAt.length, 2);
+    assert.ok(startedAt[1] - startedAt[0] >= 200, 'the rounds run one after another, so a shared deadline would be exceeded');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
 // --- The whole question, through the watcher ---------------------------------
 
 test('end to end: a request with the data tools on forks the context and the model pulls the rest', async () => {
