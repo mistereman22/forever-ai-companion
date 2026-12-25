@@ -365,9 +365,8 @@ export function sandboxDir() {
   return dir;
 }
 
-// What a crashed or killed run left here holds question and character data,
-// so the app empties the folder on every start. A file another process still
-// has open stays for a later start.
+// Leftovers here hold the player's question and the model's reply: every
+// start empties the folder.
 export function sweepSandbox(dir = sandboxDir()) {
   let names;
   try { names = fs.readdirSync(dir); } catch { return; }

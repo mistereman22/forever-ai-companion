@@ -206,8 +206,7 @@ async function main() {
     }
   }
 
-  // Only now: a running copy's live question files must survive. One sweep per
-  // start clears what a crashed run left in the shared CLI folder.
+  // After the single-instance checks: a running copy's live files must survive.
   sweepSandbox();
 
   let tray = null;
