@@ -1,6 +1,6 @@
 -- Level range of every WoW Forever zone, for the proactive "new zone" tip.
 -- { English name, Spanish name, lowest level to quest there, highest }.
--- From the Forever guide (companion/knowledge-builtin/wow-forever-topics.md):
+-- From the Forever guide (companion/knowledge-builtin/wow-forever-topics.toml):
 -- the lowest level is the guides' "recommended minimum to quest", the highest
 -- the top of the zone's creature levels, with outliers cut. Cities, instances
 -- and zones with no range are left out: they never give a zone tip.

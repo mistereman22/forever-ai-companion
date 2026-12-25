@@ -4,7 +4,7 @@
 // over it is pure too, and lives with the store's shape in ah-store.js.
 import { coreContext, guideSection } from './prompt.js';
 import { contextNames, lookup as lookupPrices, pricesNoteText } from './ah-store.js';
-import { normalizeText, rankTopicSections, topicSections } from './guide.js';
+import { normalizeText, rankTopicSections } from './guide.js';
 
 // Every section the addon can send is either inline (CORE_SECTIONS in
 // prompt.js) or served by exactly one tool here.
@@ -248,7 +248,7 @@ function applyNameFilter(value, q) {
 }
 
 // The data plane for one question. `topics` is the parsed topics guide
-// ({ meta, body }) for get_guide_topic; `prices` is the auction house store read
+// ({ meta, sections }, see parseTopics) for get_guide_topic; `prices` is the auction house store read
 // from disk (see ah-store.js's loadPrices / openStore) or { pricesNote } naming
 // why there is none; `priceDataDir` the folder to read it from again in the MCP
 // child; `now` only for tests.
@@ -388,10 +388,10 @@ export function contextServer(req, { topics = null, prices = null, priceDataDir 
   }
 
   function serveTopic(query) {
-    if (!topics) return 'guide topic: the WoW Forever topics guide is not available right now.';
+    if (!topics || !Array.isArray(topics.sections) || !topics.sections.length) return 'guide topic: the WoW Forever topics guide is not available right now.';
     const q = String(query || '').trim();
     if (!q) return 'guide topic: name a topic, e.g. the dungeon, zone, class or profession the question is about.';
-    const sections = topicSections(topics.body);
+    const sections = topics.sections;
     const match = rankTopicSections(sections, q)[0];
     if (!match) {
       return `guide topic: no topic matches "${q.slice(0, 80)}". Available topics: ${sections.map((s) => s.title).join('; ')}`;

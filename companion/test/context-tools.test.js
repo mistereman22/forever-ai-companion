@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildMessages, CORE_SECTIONS, coreContext, LENGTH_REMINDER } from '../src/prompt.js';
 import { buildSnapshot, contextServer, anthropicTools, openaiTools, TOOL_DEFS, TOOL_NAMES, TOOL_SECTIONS } from '../src/context-tools.js';
-import { parseGuide } from '../src/guide.js';
+import { parseTopics } from '../src/guide.js';
 import { supportsContextTools } from '../src/providers.js';
 
 const daysAgoAt = (now, n) => {
@@ -53,18 +53,25 @@ const fixtureReq = (over = {}) => ({
 const NOW = new Date('2026-12-04T12:00:00');
 const server = (req = fixtureReq(), over = {}) => contextServer(req, { now: NOW, ...over });
 
-const TOPICS = parseGuide(`---
-date: 2026-11-15
-gameVersion: 1.60.1
-build: 70938
----
-### The Wailing Caverns (es: Cuevos de los Lamentos)
-keywords: wailing caverns, wc, cuevos de los lamentos
-- Level 17-24. Entrance in the Barrens.
+const TOPICS = parseTopics(`date = "2026-11-15"
+gameVersion = "1.60.1"
+build = 70938
 
-### Gnomeregan
-keywords: gnomeregan, gnomer
-- Level 29-38.`);
+[[sections]]
+id = "wailing-caverns"
+title = "The Wailing Caverns (es: Cuevos de los Lamentos)"
+keywords = ["wailing caverns", "wc", "cuevos de los lamentos"]
+body = '''
+- Level 17-24. Entrance in the Barrens.
+'''
+
+[[sections]]
+id = "gnomeregan"
+title = "Gnomeregan"
+keywords = ["gnomeregan", "gnomer"]
+body = '''
+- Level 29-38.
+'''`);
 
 test('tool defs: one per serving tool plus discovery, guide and prices, all valid', () => {
   assert.deepEqual([...TOOL_NAMES].sort(), [

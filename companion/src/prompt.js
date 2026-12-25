@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { env } from './config.js';
 import { foreverGuide } from './assets.js';
-import { TOPICS_FILE, freshnessSection, parseGuide, selectTopics } from './guide.js';
+import { TOPICS_FILE, freshnessSection, parseGuide, parseTopics, selectTopics } from './guide.js';
 import { normalizeLang } from './i18n.js';
 
 // The player's personal assistant, chosen in the addon (Alliance: Fizzi, the
@@ -166,7 +166,7 @@ ${safe}
 
 // Forever guide shipped with the app (knowledge-builtin/); see guide.js for updates.
 const builtinGuide = parseGuide(foreverGuide());
-const builtinTopics = parseGuide(foreverGuide(TOPICS_FILE));
+const builtinTopics = parseTopics(foreverGuide(TOPICS_FILE));
 
 export function loadKnowledge(dir = path.join(env.dataDir, 'knowledge')) {
   if (!fs.existsSync(dir)) return '';

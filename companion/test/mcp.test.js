@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { contextMcpPayload, contextMcpSpawn } from '../src/mcp.js';
 import { contextServer, TOOL_NAMES } from '../src/context-tools.js';
-import { parseGuide } from '../src/guide.js';
+import { parseTopics } from '../src/guide.js';
 import { claudeCodeArgs } from '../src/providers.js';
 import { codexArgs } from '../src/codex.js';
 
@@ -19,13 +19,16 @@ const START = path.join(root, 'bin', 'start.js');
 test('the MCP server serves one snapshot over stdio, then cleans up', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-mcp-'));
   const snapshotFile = path.join(dir, 'snapshot.json');
-  const topics = parseGuide(`---
-date: 2026-11-15
-gameVersion: 1.60.1
----
-### Gnomeregan
-keywords: gnomer
-- Level 29-38.`);
+  const topics = parseTopics(`date = "2026-11-15"
+gameVersion = "1.60.1"
+
+[[sections]]
+id = "gnomeregan"
+title = "Gnomeregan"
+keywords = ["gnomer"]
+body = '''
+- Level 29-38.
+'''`);
   fs.writeFileSync(snapshotFile, JSON.stringify({
     sections: {
       character: { name: 'Sharp', class: 'Hunter', level: 24 },
@@ -110,7 +113,7 @@ test('contextMcpSpawn: this program with the snapshot flag', () => {
 });
 
 test('contextMcpPayload: the full section snapshot plus the topics guide', () => {
-  const topics = { meta: { date: '2026-11-15' }, body: 'x' };
+  const topics = { meta: { date: '2026-11-15' }, sections: [{ id: 'x', title: 'X', keywords: [], always: false, text: 'x', plain: ' x ' }] };
   const dp = contextServer({ id: 'r1', context: { character: { name: 'S' }, quests: [] } }, { topics });
   const payload = contextMcpPayload(dp);
   assert.deepEqual(payload.sections, { character: { name: 'S' }, quests: [] });
