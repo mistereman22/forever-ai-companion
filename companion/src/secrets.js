@@ -73,9 +73,14 @@ function keychainKey({ create }) {
   } catch { /* not there yet */ }
   if (!create) return null;
   const hex = crypto.randomBytes(32).toString('hex');
-  execFileSync(SECURITY, ['add-generic-password', '-U', '-s', KEYCHAIN_SERVICE, '-a', KEYCHAIN_ACCOUNT,
-    '-l', `${KEYCHAIN_SERVICE} (API keys)`, '-j', 'Encrypts the API keys saved by Forever AI Companion.', '-w', hex], {
-    timeout: 30000, stdio: 'ignore',
+  // The key never goes on the command line (a same-user `ps` reads argv): it
+  // enters through `security -i` on stdin, whose line parser takes "quoted" values.
+  const q = (s) => `"${s}"`;
+  execFileSync(SECURITY, ['-i'], {
+    input: ['add-generic-password', '-U', '-s', q(KEYCHAIN_SERVICE), '-a', q(KEYCHAIN_ACCOUNT),
+      '-l', q(`${KEYCHAIN_SERVICE} (API keys)`), '-j', q('Encrypts the API keys saved by Forever AI Companion.'),
+      '-w', q(hex)].join(' ') + '\n',
+    timeout: 30000, encoding: 'utf8',
   });
   return (macKey = Buffer.from(hex, 'hex'));
 }
