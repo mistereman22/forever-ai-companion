@@ -1,7 +1,7 @@
 // Forever AI Companion: icon next to the Windows clock (notification area).
 // Compiled on the player's PC with the C# compiler that ships with Windows
 // (see src/tray.js) and run by the app, which talks to it line by line:
-// Arguments: icon path, then the texts (base64 of "key=value" lines; see tray.js).
+// Arguments: icon path, then the texts (base64 of "key=<base64 text>" lines; see tray.js).
 //   app -> tray (stdin):  "ask"            show "keep running or close?"
 //                         "balloon <text>" small notice next to the icon
 //                         "notify <title><TAB><text>" notice with its own title
@@ -47,7 +47,8 @@ static class Program {
       foreach (string line in all.Split('\n')) {
         int eq = line.IndexOf('=');
         if (eq <= 0) continue;
-        T[line.Substring(0, eq)] = line.Substring(eq + 1).Replace("\\n", "\n").Replace("\\\\", "\\");
+        try { T[line.Substring(0, eq)] = Encoding.UTF8.GetString(Convert.FromBase64String(line.Substring(eq + 1))); }
+        catch { } // a broken line keeps the English default for its text
       }
     } catch { }
   }

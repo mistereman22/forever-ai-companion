@@ -28,10 +28,11 @@ test('every message exists in English, Spanish and German, with the same placeho
 });
 
 test('the tray icon gets its texts in the app language', () => {
-  const decode = (b64) => Object.fromEntries(Buffer.from(b64, 'base64').toString('utf8').split('\n').map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+  const decode = (b64) => Object.fromEntries(Buffer.from(b64, 'base64').toString('utf8').split('\n')
+    .map((l) => [l.slice(0, l.indexOf('=')), Buffer.from(l.slice(l.indexOf('=') + 1), 'base64').toString('utf8')]));
   const en = runInLang('en', () => decode(trayTexts()));
   assert.equal(en.keep, 'Keep running in the background');
-  assert.match(en.askText, /\\n\\n/, 'line breaks travel escaped');
+  assert.match(en.askText, /\n\n/, 'line breaks arrive as real newlines');
   const es = runInLang('es', () => decode(trayTexts()));
   assert.equal(es.quit, 'Cerrar la app');
   const de = runInLang('de', () => decode(trayTexts()));

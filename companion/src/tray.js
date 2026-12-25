@@ -52,19 +52,23 @@ export async function ensureTrayExe({ source, dir, icoPath }) {
   return exe;
 }
 
-// Starts the helper. Returns { ask(), balloon(text), stop() } or null.
-// The helper's texts in the app's language, as base64 "key=value" lines
-// (no quoting problems on the command line).
+// base64 "key=<base64 utf8>" lines: the outer layer survives the command
+// line, the inner one makes every text round-trip exactly whatever it holds.
+export function trayTextPayload(texts) {
+  const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
+  return b64(Object.entries(texts).map(([k, v]) => `${k}=${b64(v)}`).join('\n'));
+}
+
 export function trayTexts() {
   const keys = {
     running: 'trayRunning', open: 'trayOpen', close: 'trayClose', stillRunning: 'trayStillRunning',
     clickHint: 'trayClickHint', askTitle: 'trayAskTitle', askText: 'trayAskText', remember: 'trayRemember',
     keep: 'trayKeep', quit: 'trayQuit',
   };
-  const lines = Object.entries(keys).map(([k, key]) => `${k}=${t(key).replace(/\\/g, '\\\\').replace(/\n/g, '\\n')}`);
-  return Buffer.from(lines.join('\n'), 'utf8').toString('base64');
+  return trayTextPayload(Object.fromEntries(Object.entries(keys).map(([k, key]) => [k, t(key)])));
 }
 
+// Starts the helper. Returns { ask(), balloon(text), stop() } or null.
 export function startTray({ exe, icoPath, onOpen = () => {}, onQuit = () => {}, onChoice = () => {}, log = () => {} }) {
   let child;
   try {
