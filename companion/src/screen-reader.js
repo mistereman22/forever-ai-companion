@@ -176,6 +176,7 @@ export function startScreenReader({ onFrame, log = () => {}, onStatus = () => {}
 
   const noteFailure = (reason) => {
     if (++fails >= 3 && !reportedDown) { reportedDown = true; onStatus({ up: false, reason }); }
+    return Math.min(3000 * 2 ** (fails - 1), 30000);
   };
 
   const launch = () => {
@@ -222,17 +223,17 @@ export function startScreenReader({ onFrame, log = () => {}, onStatus = () => {}
       if (stopped) return;
       // No permission yet (macOS): checked again every half a minute, quietly.
       if (mac && code === 3) { restartTimer = setTimeout(launch, 30000); return; }
-      log(`The screen reader exited (code ${code}); restarting in 3 s.`);
-      noteFailure(`code ${code}`);
-      restartTimer = setTimeout(launch, 3000);
+      const wait = noteFailure(`code ${code}`);
+      if (fails === 1) log(`The screen reader exited (code ${code}); retrying in ${Math.round(wait / 1000)} s.`);
+      restartTimer = setTimeout(launch, wait);
     });
     child.on('error', (e) => {
       // A failed spawn sends "error" but no "exit": restart from here too.
       child = null;
       if (stopped) return;
-      if (!fails) log(`Could not start the screen reader: ${e.message}`);
-      noteFailure(e.message);
-      restartTimer = setTimeout(launch, Math.min(3000 * 2 ** (fails - 1), 30000));
+      const wait = noteFailure(e.message);
+      if (fails === 1) log(`Could not start the screen reader: ${e.message}`);
+      restartTimer = setTimeout(launch, wait);
     });
   };
   launch();
