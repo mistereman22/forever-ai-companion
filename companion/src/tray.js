@@ -68,7 +68,6 @@ export function trayTexts() {
   return trayTextPayload(Object.fromEntries(Object.entries(keys).map(([k, key]) => [k, t(key)])));
 }
 
-// Starts the helper. Returns { ask(), balloon(text), stop() } or null.
 export function startTray({ exe, icoPath, onOpen = () => {}, onQuit = () => {}, onChoice = () => {}, log = () => {} }) {
   let child;
   try {
