@@ -14,6 +14,7 @@ import { knowledgeReadme, sampleContext } from '../assets.js';
 import { buildMessages, buildSystem, cleanAnswer, loadKnowledge, plainAnswer } from '../prompt.js';
 import { ask, canSearch, sandboxDir } from '../providers.js';
 import { startWatcher } from '../watcher.js';
+import { loadState } from '../state.js';
 import { authStatus, findClaudeCode, openInstall, openLogin } from '../claude-code.js';
 import {
   codexAuthStatus, codexInstallState, codexSearchState, codexVersion, findCodex, installCodex, openCodexLogin, searchCodex,
@@ -54,6 +55,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
   let cfg = loadConfig();
   setAppLang(cfg.language && cfg.language !== 'auto' ? cfg.language : null);
   let watcher = null;
+  let watcherState = null; // one state object, handed through every restart (see watcher.js)
   let watcherError = null;
   let beacon = null;     // app status for the game (see beacon.js)
   let loginTimer = null;
@@ -161,7 +163,8 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     watchLegacyAddon();
     if (!addonOk()) { watcherError = t('needAddon'); return; }
     try {
-      watcher = startWatcher({ cfg, wowDir: cfg.wowDir, log, onEvent: addEvent, guides });
+      if (!watcherState) watcherState = loadState();
+      watcher = startWatcher({ cfg, wowDir: cfg.wowDir, log, onEvent: addEvent, guides, state: watcherState });
       log(`Waiting for questions (${cfg.provider}) in ${cfg.wowDir}`);
     } catch (e) {
       watcherError = e.message;
@@ -395,6 +398,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     installAddon() {
       if (!wowDirValid()) throw err('needGameFolder');
       install(cfg, { wowDir: cfg.wowDir, log });
+      if (watcherState) watcherState.nextSig = 1; // install() emptied the signal files: numbering restarts there too
       restartWatcher();
       return { wowRunning: isWowRunning() };
     },

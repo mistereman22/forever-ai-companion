@@ -171,10 +171,13 @@ export async function handleRequest(req, {
 
 // Starts listening. Returns { stop() }.
 // guides: { current() -> newest Forever guide, onPatch() -> look for a newer one }.
-export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, screenReader = true, guides = null }) {
+// state: the app hands its one state object through a restart. An answer the
+// previous watcher is still processing then appends to it, instead of saving
+// an outdated copy over the new watcher's newer one.
+export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, screenReader = true, guides = null, state: shared = null }) {
   const paths = wowPaths(wowDir);
   fs.mkdirSync(paths.screenshots, { recursive: true });
-  const state = loadState();
+  const state = shared ?? loadState();
   // The personality depends on the assistant the player picked (req.assistant).
   const knowledge = loadKnowledge();
   const system = (req) => {
