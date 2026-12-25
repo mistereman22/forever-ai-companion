@@ -10,14 +10,17 @@
 //   build: 70938               (game build it describes)
 //   ---
 // (The first guides used Spanish keys "fecha" and "versionJuego": still accepted.)
+// The detailed topics ship next to it (knowledge-builtin/wow-forever-topics.toml,
+// read by parseTopics, picked per question by selectTopics).
 import fs from 'node:fs';
 import path from 'node:path';
+import { parse as parseToml } from 'smol-toml';
 import { foreverGuide } from './assets.js';
 
 export const GUIDE_FILE = 'wow-forever.md';
 // Detailed topics (dungeons, zones, classes, professions...): too long to send
 // whole, so each question gets only its relevant sections (selectTopics).
-export const TOPICS_FILE = 'wow-forever-topics.md';
+export const TOPICS_FILE = 'wow-forever-topics.toml';
 const MAX_BYTES = 200 * 1024;
 export const TOPICS_MAX_BYTES = 600 * 1024;
 const MIN_BODY = 1000;
@@ -54,15 +57,57 @@ export function validGuide(text, { maxBytes = MAX_BYTES } = {}) {
   return g;
 }
 
+// The detailed topics file (wow-forever-topics.toml): { meta, sections }, with
+// one { id, title, keywords, always, text, plain } per [[sections]] entry.
+// keywords are the normalized ranking form; text is what the AI is shown.
+// One missing, malformed or duplicated field rejects the whole file: it comes
+// off the network straight into the prompt.
+export function parseTopics(text) {
+  let doc;
+  try { doc = parseToml(String(text || '')); } catch { return null; }
+  const date = typeof doc.date === 'string' ? doc.date : '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  if (!Array.isArray(doc.sections) || !doc.sections.length) return null;
+  const sections = [];
+  const ids = new Set();
+  for (const s of doc.sections) {
+    const id = typeof s?.id === 'string' ? s.id.trim() : '';
+    const title = typeof s?.title === 'string' ? s.title.trim() : '';
+    // A Windows checkout carries CRLF inside ''' ''' bodies; the AI should see
+    // the same bytes from every platform.
+    const body = typeof s?.body === 'string' ? s.body.replace(/\r\n/g, '\n').trim() : '';
+    if (!id || !title || !body || ids.has(id)) return null;
+    ids.add(id);
+    if (s.keywords !== undefined && (!Array.isArray(s.keywords) || s.keywords.some((k) => typeof k !== 'string'))) return null;
+    const raw = s.keywords || [];
+    const keywords = raw.map(normalizeText).filter((k) => k.trim().length >= 2); // "xp", "bg"
+    const sectionText = `### ${title}\n${raw.length ? `keywords: ${raw.join(', ')}\n` : ''}${body}`;
+    sections.push({ id, title, keywords, always: s.always === true, text: sectionText, plain: normalizeText(sectionText) });
+  }
+  return {
+    meta: { date, gameVersion: typeof doc.gameVersion === 'string' ? doc.gameVersion : null, build: Number(doc.build) || null },
+    sections,
+  };
+}
+
+// Guards a downloaded topics file the way validGuide guards the base guide.
+export function validTopics(text, { maxBytes = TOPICS_MAX_BYTES } = {}) {
+  if (Buffer.byteLength(String(text || '')) > maxBytes) return null;
+  const t = parseTopics(text);
+  if (!t || t.sections.length < 2 || t.sections.reduce((n, s) => n + s.text.length, 0) < MIN_BODY) return null;
+  return t;
+}
+
 const newer = (a, b) => (!b || a.meta.date > b.meta.date ? a : b);
-const maxBytesOf = (file) => (file === TOPICS_FILE ? TOPICS_MAX_BYTES : MAX_BYTES);
 
 // The newest of: the downloaded guide, the one inside this app.
 export function currentGuide(dir, file = GUIDE_FILE) {
-  const builtin = parseGuide(foreverGuide(file));
+  const isTopics = file === TOPICS_FILE;
+  const builtin = isTopics ? parseTopics(foreverGuide(file)) : parseGuide(foreverGuide(file));
   let downloaded = null;
   try {
-    downloaded = validGuide(fs.readFileSync(path.join(dir, file), 'utf8'), { maxBytes: maxBytesOf(file) });
+    const text = fs.readFileSync(path.join(dir, file), 'utf8');
+    downloaded = isTopics ? validTopics(text) : validGuide(text);
   } catch { /* none yet */ }
   if (downloaded) downloaded.source = 'descargada';
   if (builtin) builtin.source = 'incluida';
@@ -125,7 +170,7 @@ export function startGuideUpdates({ url, dir, file = GUIDE_FILE, log = () => {},
     if (res.status === 304) return false;
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
-    const guide = validGuide(text, { maxBytes: maxBytesOf(file) });
+    const guide = file === TOPICS_FILE ? validTopics(text) : validGuide(text);
     if (!guide) throw new Error('the downloaded file is not a valid guide');
     const have = currentGuide(dir, file);
     if (have && guide.meta.date <= have.meta.date) return false;
@@ -164,20 +209,6 @@ export function startGuideUpdates({ url, dir, file = GUIDE_FILE, log = () => {},
 export function normalizeText(s) {
   return ` ${String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ').trim()} `;
-}
-
-// Sections of a topics guide: "### Title" + optional "keywords: a, b, c" line.
-export function topicSections(body) {
-  const sections = [];
-  for (const chunk of String(body || '').split(/^(?=### )/m)) {
-    const m = /^### (.+)\r?\n(?:keywords:\s*(.*)\r?\n)?/i.exec(chunk);
-    if (!m) continue;
-    const keywords = (m[2] || '').split(',').map((k) => normalizeText(k)).filter((k) => k.trim().length >= 2); // "xp", "bg"
-    sections.push({
-      title: m[1].trim(), keywords, always: /(^|,)\s*always\s*(,|$)/i.test(m[2] || ''), text: chunk.trim(), plain: normalizeText(chunk),
-    });
-  }
-  return sections;
 }
 
 const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'what', 'where', 'que', 'como', 'donde', 'para', 'por', 'los', 'las', 'del', 'una', 'uno', 'con', 'wow', 'forever']);
@@ -225,8 +256,8 @@ export function rankTopicSections(sections, query, around = '') {
 
 // The sections that match the question best (and the player's zone, race and
 // class a little), within `budget` characters.
-export function selectTopics(guide, { question = '', context = null, budget = TOPICS_BUDGET } = {}) {
-  const sections = topicSections(guide?.body);
+export function selectTopics(topics, { question = '', context = null, budget = TOPICS_BUDGET } = {}) {
+  const sections = topics?.sections || [];
   if (!sections.length) return '';
   const ch = context?.character || {};
   const pos = context?.position || {};

@@ -1,17 +1,76 @@
----
-date: 2026-12-23
-gameVersion: 1.60.1
-build: 71427
----
-# World of Warcraft: Forever detailed topics
+# World of Warcraft: Forever detailed topics. This file is sent to the AI in sections: each question gets
+# only the sections whose keywords, title or text match it (selectTopics in src/guide.js). Keep every
+# [[sections]] entry about one thing, and list in "keywords" the English and Spanish names a player
+# might type. Update "date" to today whenever you review it.
+# Conventions: "Blizz" = official Blizzard post; "WH" = Wowhead's Forever database or guides;
+# "MM" = mmonster's Forever macro guide, built from the Forever client's own tables (build 1.60.1.70959);
+# "per guides" = one source or sources that disagree. Coordinates are x, y on the named zone's map.
+# "(es: ...)" names are from the Spain client (esES); the Latin American client (esMX) sometimes uses
+# other names (e.g. The Drowned City is "La Ciudad Sumergida" in esES and "La Ciudad Anegada" in esMX).
+date = "2026-12-23"
+gameVersion = "1.60.1"
+build = 71427
 
-Detailed facts about World of Warcraft: Forever, gathered on 2026-11-15 and reviewed on 2026-12-23 (raids, hotfixes, roadmap, Hardcore, macros) from Blizzard posts, Wowhead's WoW Forever database and guides, and other Forever guides. The app sends the AI only the sections that match each question (by the "keywords" line under each "###" title), so keep every section about one thing and list in "keywords" the English and Spanish names a player might type.
-Conventions: "Blizz" = official Blizzard post; "WH" = Wowhead's Forever database or guides; "MM" = mmonster's Forever macro guide, built from the Forever client's own tables (build 1.60.1.70959); "per guides" = one source or sources that disagree. Coordinates are x, y on the named zone's map. "(es: ...)" names are from the Spain client (esES); the Latin American client (esMX) sometimes uses other names (e.g. The Drowned City is "La Ciudad Sumergida" in esES and "La Ciudad Anegada" in esMX).
-
-## Dungeons and raids
-
-### Dungeon overview (all instances, level ranges)
-keywords: dungeons, mazmorras, instancias, calabozos, level range, rango de nivel, new dungeons, nuevas mazmorras, lista, list, HoT, RoL, CoD, ESW, DC, KDS, BMH, which dungeon, qué mazmorra, qué calabozo, Ragefire Chasm, Sima Ígnea, Wailing Caverns, Cuevas de los Lamentos, Deadmines, Minas de la Muerte, Shadowfang Keep, SFK, Castillo de Colmillo Oscuro, Colmillo Oscuro, Blackfathom Deeps, Cavernas de Brazanegra, Stockade, Gnomeregan, Razorfen Kraul, Horado Rajacieno, Scarlet Monastery, Monasterio Escarlata, Razorfen Downs, Zahúrda Rajacieno, Uldaman, Zul'Farrak, Maraudon, Sunken Temple, Templo Sumergido, Templo de Atal'Hakkar, Blackrock Depths, Profundidades de Roca Negra, Dire Maul, La Masacre, Blackrock Spire, Cumbre de Roca Negra, Scholomance, Stratholme
+[[sections]]
+id = "dungeon-overview-all-instances-level-ranges"
+title = "Dungeon overview (all instances, level ranges)"
+keywords = [
+  "dungeons",
+  "mazmorras",
+  "instancias",
+  "calabozos",
+  "level range",
+  "rango de nivel",
+  "new dungeons",
+  "nuevas mazmorras",
+  "lista",
+  "list",
+  "HoT",
+  "RoL",
+  "CoD",
+  "ESW",
+  "DC",
+  "KDS",
+  "BMH",
+  "which dungeon",
+  "qué mazmorra",
+  "qué calabozo",
+  "Ragefire Chasm",
+  "Sima Ígnea",
+  "Wailing Caverns",
+  "Cuevas de los Lamentos",
+  "Deadmines",
+  "Minas de la Muerte",
+  "Shadowfang Keep",
+  "SFK",
+  "Castillo de Colmillo Oscuro",
+  "Colmillo Oscuro",
+  "Blackfathom Deeps",
+  "Cavernas de Brazanegra",
+  "Stockade",
+  "Gnomeregan",
+  "Razorfen Kraul",
+  "Horado Rajacieno",
+  "Scarlet Monastery",
+  "Monasterio Escarlata",
+  "Razorfen Downs",
+  "Zahúrda Rajacieno",
+  "Uldaman",
+  "Zul'Farrak",
+  "Maraudon",
+  "Sunken Temple",
+  "Templo Sumergido",
+  "Templo de Atal'Hakkar",
+  "Blackrock Depths",
+  "Profundidades de Roca Negra",
+  "Dire Maul",
+  "La Masacre",
+  "Blackrock Spire",
+  "Cumbre de Roca Negra",
+  "Scholomance",
+  "Stratholme",
+]
+body = '''
 - Forever adds 9 NEW 5-player dungeons (6 Eastern Kingdoms, 3 Kalimdor) plus the 26 original dungeon entries/wings (Blizz).
 - Official level ranges of new dungeons (Blizz, reposted after Krol'dok correction): Hall of Thanes 13-18; Ruins of Lordaeron 15-20; Excavation Site: Wetlands 24-29; City of Dalaran 28-33; The Drowned City 35-40; Krol'dok Stronghold 40-45; Alcaz Prison 48-53; Blackmaw Hold 55-60; Shaper's Terrace 58-60.
 - Guides give slightly wider "recommended" ranges (WarcraftTavern/Wowhead): HoT 13-20, RoL 15-22/16-22, ESW 26-32/26-33 (last boss lvl 31), CoD 28-34/28-35, DC 35-42, KDS 40-45/40-47, Alcaz 48-55/49-54.
@@ -20,9 +79,27 @@ keywords: dungeons, mazmorras, instancias, calabozos, level range, rango de nive
 - Every new dungeon has a Spirit Healer immediately outside (WH guides).
 - Fan maps of new dungeons by cartographer Santiago Reyes are used in Wowhead guides (classic dungeons have no in-game maps).
 - Spanish names (WH): El Salón de los Feudales; Ruinas de Lordaeron; Excavación: Los Humedales; Ciudad de Dalaran; La Ciudad Sumergida; Bastión Krol'dok; Prisión de Alcaz; Bastión Faucenegra; El Bancal del Creador.
+'''
 
-### The Hall of Thanes (es: El Salón de los Feudales)
-keywords: Hall of Thanes, HoT, Salón de los Feudales, Old Ironforge, Antigua Forjaz, Ironforge, Forjaz, Dun Morogh, Durgen Dirgehammer, Durgen Martillo Funesto, Faldrim Anvilmar, Magmatus, Plunder
+[[sections]]
+id = "the-hall-of-thanes-es-el-salon-de-los-feudales"
+title = "The Hall of Thanes (es: El Salón de los Feudales)"
+keywords = [
+  "Hall of Thanes",
+  "HoT",
+  "Salón de los Feudales",
+  "Old Ironforge",
+  "Antigua Forjaz",
+  "Ironforge",
+  "Forjaz",
+  "Dun Morogh",
+  "Durgen Dirgehammer",
+  "Durgen Martillo Funesto",
+  "Faldrim Anvilmar",
+  "Magmatus",
+  "Plunder",
+]
+body = '''
 - Level 13-18 (Blizz). Beneath Ironforge, Dun Morogh. Alliance counterpart to Ragefire Chasm. WH zone 16919 "contested dungeon".
 - Entrance: in Ironforge, walk into The High Seat (Magni's throne room); passage immediately on your LEFT (spiderweb-covered, ~43.5,52.0 Ironforge map per WarcraftTavern) winds down through Old Ironforge to the portal. Lava below: falling in is lethal.
 - Horde: very long trek (no quick travel): Tarren Mill -> Arathi Highlands -> Wetlands -> Loch Modan -> Dun Morogh -> through Ironforge (guards will kill you; strip gear to save durability). Alt: boat Southshore -> Menethil Harbor.
@@ -30,9 +107,28 @@ keywords: Hall of Thanes, HoT, Salón de los Feudales, Old Ironforge, Antigua Fo
 - Undead mobs and golems are immune to bleeds (fextralife).
 - Loot (fextralife; WH confirms Fang of Magmatus = blue dagger ilvl 18, req 13, drops from Magmatus): Faldrim: Aetherwisp Bracers, Ephemeral Choker, Spiritwraith Drape. Magmatus: Kindlegem Girdle, Fang of Magmatus (dagger), Flamefist Grips. Plunder: Golemguard Chest, Golemheart Stave, Treads of the Protector Golem. Durgen: Direhammer Leggings, Durgen's Crescent Axe, Robes of the Disgraced Thane.
 - Quests (mostly Alliance-only; 1 shared): An Ancient Grudge (Ghostly Attendant inside, Anvilmar's Rest - both factions); Important Heirlooms (Thom Filch, Ironforge ~33,45, just outside dungeon); The Restless Dead (Afadra Dunwall, Ironforge ~34,49); Old Ironforge Incursion (Earthseer Farsen, Dun Morogh, Gol'Golar Quarry ~65,58; needs Dark Iron Map from Dark Iron Spy ~77,60 Dun Morogh); The Treaty of Understanding (tablet in vault in final boss room; turn in to King Magni). Quest levels differ between guides (WH 9-10, fextralife 14-16).
+'''
 
-### Ruins of Lordaeron (es: Ruinas de Lordaeron)
-keywords: Ruins of Lordaeron, RoL, Ruinas de Lordaeron, Undercity, Entrañas, Tirisfal Glades, Claros de Tirisfal, Rath'mael, Witherfang, The Baron, Viktor the Vile, The Abandoned, Bjork, Lordaeron Captain
+[[sections]]
+id = "ruins-of-lordaeron-es-ruinas-de-lordaeron"
+title = "Ruins of Lordaeron (es: Ruinas de Lordaeron)"
+keywords = [
+  "Ruins of Lordaeron",
+  "RoL",
+  "Ruinas de Lordaeron",
+  "Undercity",
+  "Entrañas",
+  "Tirisfal Glades",
+  "Claros de Tirisfal",
+  "Rath'mael",
+  "Witherfang",
+  "The Baron",
+  "Viktor the Vile",
+  "The Abandoned",
+  "Bjork",
+  "Lordaeron Captain",
+]
+body = '''
 - Level 15-20 (Blizz). Ruined city above Undercity, Tirisfal Glades. Horde counterpart to Hall of Thanes. WH zone 16611.
 - Entrance: non-instanced Ruins of Lordaeron above Undercity, ~71.6,11.4 (fextralife) / ~70,10 (WH). Horde FP: Undercity.
 - Alliance route: boat Stormwind Harbor -> Auberdine -> boat toward Menethil, stay on until Southshore -> north past Dalaran -> swim Lordamere Lake (Silverpine) -> Tirisfal. Per WH, Alliance Skyborne have a portal from Stormwind Mage Tower to Dalaran (shortcut).
@@ -41,18 +137,61 @@ keywords: Ruins of Lordaeron, RoL, Ruinas de Lordaeron, Undercity, Entrañas, Ti
 - Horde quests: The Wrath of Rath'mael (Deathguard Kristof, Brill, Tirisfal ~65,60; WH NPC confirms); A Frightened Request (Tabitha Heartweaver, The Sepulcher, Silverpine 44.6,42.8 - find Edward Heartweaver near Rath'mael); Light's Justice (Morbin Lightbane, Undercity ~57,89); The New Plague (Theodore Griffs, Undercity ~46,72); Crest of Lordaeron (Oran Snakewrithe, Undercity); Unending Torment (from Baron's head drop).
 - Alliance quests: Bloodied Insignia (General Marcus Jonathan, Stormwind); Crest of Lordaeron (Lady Dena Kennedy, Stormwind); Abominable Creatures (Captain Truman, inside); Remember That I Love You (Blood-Stained Letter near Rath'mael).
 - Wowhead reported (news 2026-11-05) that some RoL dungeon quests gained new prerequisites; details not verified.
+'''
 
-### Excavation Site: Wetlands (es: Excavación: Los Humedales)
-keywords: Excavation Site, Excavation Site: Wetlands, Whelgar's Excavation Site, Excavación de Whelgar, ESW, Wetlands, Los Humedales, Explorers' League, Liga de Expedicionarios, Saltspine, Espinasal, Shadetooth, Sombradiente, Relic Guardian, Guardián de reliquias, titan
+[[sections]]
+id = "excavation-site-wetlands-es-excavacion-los-humedales"
+title = "Excavation Site: Wetlands (es: Excavación: Los Humedales)"
+keywords = [
+  "Excavation Site",
+  "Excavation Site: Wetlands",
+  "Whelgar's Excavation Site",
+  "Excavación de Whelgar",
+  "ESW",
+  "Wetlands",
+  "Los Humedales",
+  "Explorers' League",
+  "Liga de Expedicionarios",
+  "Saltspine",
+  "Espinasal",
+  "Shadetooth",
+  "Sombradiente",
+  "Relic Guardian",
+  "Guardián de reliquias",
+  "titan",
+]
+body = '''
 - Level 24-29 (Blizz); guides recommend 26-32 (last boss level 31). WH zone 16732; Whelgar's Excavation Site is the outdoor zone (es: Excavación de Whelgar).
 - Location: Wetlands, above Whelgar's Excavation near Thelgen Rock / Dun Algaz; area was inaccessible in Classic, now reached by new roads. Entrance coordinates conflict: WH guide ~47.8,56.3 (meeting stone/entry path ~53.4,65.3); fextralife 38.5,60.5.
 - Alliance: Menethil Harbor FP (Menethil now has a boat link to Stormwind via Auberdine) or run via Loch Modan. Horde: walk from Hillsbrad/Arathi (FPs Tarren Mill, Hammerfall).
 - Bosses (3): 1) Saltspine (crocolisk; Tendon Rip slow on tank; AoE -25% hit chance within 10 yd); 2) Shadetooth (raptor; 2 Thicket Hunter adds with Infected Wound -> CC/kill; Rend, 5-sec undispellable Fear, Enrage <30%; raptors spawn from tall grass - stay out of grass); 3) Relic Guardian (titan construct; inactive until you press the Archival Panel to its right; knockbacks, tank stun, Thunderclap; gear/level check).
 - Loot (fextralife; WH confirms Golemsight Long Gun = blue gun ilvl 33): Saltspine: Glinteye Slippers, Saltscale Girdle, Supple Bellyskin Leggings. Shadetooth: Garb of Florid Feathers, Raptorclaw Greaves, Raptor's Gaze, Blueprint: Greenhouse. Relic Guardian: Golemsight Long Gun, Reliquary Mantle, Ring of Power Regulation, Blueprint: Rock Garden, Titan Relic (quest item).
 - Quests (lvl 24): Alliance - Highland Hides (James Halloran, Menethil ~8,55), Horrors in the Highland (Rethiel the Greenwarden, Wetlands 56.2,40.5), Seeking Caitlin (Llana, Ashenvale ~35,48.5), Songblade Search (Dorin Songblade, Redridge ~30.8,46.6), Lost Relic Carry (Titan Relic drop). Horde - Changing Tastes (Borstan, Orgrimmar ~57,53), Dragonmaw Rumors (Zaruk, Arathi ~74,36), Elder Knowledge (Titan Relic drop).
+'''
 
-### City of Dalaran (es: Ciudad de Dalaran)
-keywords: City of Dalaran, CoD, Ciudad de Dalaran, Dalaran, Alterac Mountains, Montañas de Alterac, Kirin Tor, sewer key, Dalaran Sewer Key, llave de las cloacas, attunement, Emissary Jacques, Magus Wordeen Voidglare, Image of Archmage Modera, Shade of the Archmage, Sombra del archimago, Lyn the Ignored
+[[sections]]
+id = "city-of-dalaran-es-ciudad-de-dalaran"
+title = "City of Dalaran (es: Ciudad de Dalaran)"
+keywords = [
+  "City of Dalaran",
+  "CoD",
+  "Ciudad de Dalaran",
+  "Dalaran",
+  "Alterac Mountains",
+  "Montañas de Alterac",
+  "Kirin Tor",
+  "sewer key",
+  "Dalaran Sewer Key",
+  "llave de las cloacas",
+  "attunement",
+  "Emissary Jacques",
+  "Magus Wordeen Voidglare",
+  "Image of Archmage Modera",
+  "Shade of the Archmage",
+  "Sombra del archimago",
+  "Lyn the Ignored",
+]
+body = '''
 - Level 28-33 (Blizz); guides 28-34/35. Alterac Mountains. In Classic Dalaran was sealed in a violet dome; in Forever the barrier has fallen and the rebuilt city is open.
 - Entry is through the SEWERS. Sewer entrance is on the Lordamere Lake shore on the Silverpine Forest side: Image of Archmage Modera at Silverpine 68.5,45.2 (WH NPC API); WT gives entrance Silverpine 69.3,45.6; WH pin on Alterac map ~8.0,61.2; fextralife lists 17.9,70.5 (Alterac).
 - Access/attunement: needs the Dalaran Sewer Key (item 277507 per WT). Blizz calls it an attunement questline: Alliance starts "An Alarming Request" from Emissary Jacques, Southshore (Hillsbrad 48.3,60.1, WH confirmed); Horde starts "Key to the City" and "Prison Break-In" from Magus Wordeen Voidglare, Tarren Mill (~61.6,20.8). Per WH guide only one player needs the key to open the gate for the group; Alliance can get the key quickly from Image of Archmage Modera at the sewer entrance, Horde must do the short Tarren Mill chain first. Horde can reach it fast from The Sepulcher (Silverpine) by swimming.
@@ -61,9 +200,38 @@ keywords: City of Dalaran, CoD, Ciudad de Dalaran, Dalaran, Alterac Mountains, M
 - Almost every mob is immune to Arcane damage (no Arcane Explosion/Arcane Shot/Counterspell reliance) (WH).
 - Loot (fextralife; WH confirms Ponderous Orb = blue off-hand ilvl 35): Atrexis: Bonebinder's Signet, Gravespike Repeater (crossbow), Graveweave Bindings. Anomaly: Ephemeral Grips, Mana-Warped Chain Shirt, Runemender's Seal. Fel Ancient: Blightleaf Rope, Felbough Arm, Garb of Fallen Felbark. Mana Devourer: Manascale Treads, Slitherwrap Girdle, Spine of the Devourer. Enigma: Drape of Shifting Energy, Violet Sorcerer's Robes, Wand of Mana Concentration. Sentinel: Refractory Scaleguards, Unstable Crystalline Shoulderpads, Blueprint: Spinning Wheel. Lyn: Bonepile Gaze, Cartilage Shapers, Tendonscraper Dagger. Shade: Archmagister's Faceted Pendant, Ponderous Orb, Violet Sorcerer's Mantle, Blueprint: Arcane Salvager.
 - Quests: Alliance - Power Overwhelming (High Sorcerer Andromath, Stormwind Mage Quarter ~49,88), A Green Sample (Shylamiir, Stormwind ~31,63), Starving Arcane + Heart of Disruption (Image of Archmage Modera, after An Alarming Request). Horde - Source of Power (Doctor Martin Felben, Undercity Apothecarium ~46,74), The Grave Knight (Melisara, Tarren Mill ~62,21), Opportunistic Education (Rexxie Copperclutch, inside entrance), Heart of Disruption (Image of Archmage Modera).
+'''
 
-### The Drowned City (es: La Ciudad Sumergida)
-keywords: The Drowned City, Drowned City, DC, La Ciudad Sumergida, Ciudad Anegada, Ciudad Hundida, I'lalai, Stranglethorn Vale, Vega de Tuercespina, Grom'gol, Booty Bay, Bahía del Botín, Saltseer Pirates, Brinescale naga, Zul'Alai, Var'Taka, Captain Dreadrise, Capitán Alzapavor, Deathless Marrow, Min'loth the Serpent, Primeval Elemental, Gill, Branquia, Umbra
+[[sections]]
+id = "the-drowned-city-es-la-ciudad-sumergida"
+title = "The Drowned City (es: La Ciudad Sumergida)"
+keywords = [
+  "The Drowned City",
+  "Drowned City",
+  "DC",
+  "La Ciudad Sumergida",
+  "Ciudad Anegada",
+  "Ciudad Hundida",
+  "I'lalai",
+  "Stranglethorn Vale",
+  "Vega de Tuercespina",
+  "Grom'gol",
+  "Booty Bay",
+  "Bahía del Botín",
+  "Saltseer Pirates",
+  "Brinescale naga",
+  "Zul'Alai",
+  "Var'Taka",
+  "Captain Dreadrise",
+  "Capitán Alzapavor",
+  "Deathless Marrow",
+  "Min'loth the Serpent",
+  "Primeval Elemental",
+  "Gill",
+  "Branquia",
+  "Umbra",
+]
+body = '''
 - Level 35-40 (Blizz); WH recommends 35-42. The lost troll city of I'lalai, risen from the sea; trolls, Brinescale naga, Saltseer Pirates; open-air dungeon, weather worsens to full storm before final boss. WH zone 16550.
 - Location: off the NW coast of Stranglethorn Vale, WEST of Grom'gol, south of the Haunted Isle; entrance is an underwater sea cave on an island ~21-22,28 STV (WH pin 21,28; fextralife 22,28). You dive underwater to find the entrance. NOT the Sunken Temple (that is Swamp of Sorrows) and not Zul'Gurub.
 - Travel: Horde - zeppelin Durotar->Grom'gol (FP Grom'gol 32,28), or boat Ratchet->Booty Bay. Alliance - FP Booty Bay; if missing, fly Darkshire (Duskwood) and ride south then west along coast.
@@ -72,9 +240,32 @@ keywords: The Drowned City, Drowned City, DC, La Ciudad Sumergida, Ciudad Anegad
 - Loot (fextralife; WH confirms Maw of Min'loth = blue shield ilvl 42, Harpoon of Command = blue polearm ilvl 40): Zul'Alai: Berserker Shackles, Bloodslash Axe, Oathbound Bracers. Var'Taka: Brinebelly Leggings, Harpoon of Command. Dreadrise: Briny Sash, Dreadfrost Saber, Frosty Blunderbuss (gun). Primeval Elemental: Heart of the Primeval, Waterlogged Burial Shroud (+ trinket, mail boots per WH). Min'loth: Maw of Min'loth (shield), Serpentbane Crown (+ leather gloves per WH). Gill: Tidebound Dagger, Gill's Gills. Deathless Marrow: staff, ring, mail shoulders (WH; names not verified).
 - Quests: Alliance - Magics of the Drowned City + Take Two With Water (Loremaster Dibbs, Southshore 50.6,57.0; prereq The Second Rebellion chain from Sergeant Yohwa, STV); Ancient Gurubashi Secrets (Archmage Timear, Dalaran, Alterac 15.6,73.6). Horde - The Drowned City (Kin'weelay, Grom'gol 32.2,27.8; prereq The Vile Reef), The Only Good Brinescale... (Commander Aggro'gosh, Grom'gol 32.2,28.8), Ancient Gurubashi Idol (Mazu'kon, Mulgore ~32.6,20.6). Both - Shady Saltseers, The Saltseer Captain (Krazek, Booty Bay 27.0,77.2).
 - Hotfix Nov 9 2026 (Blizz): fixed creatures doing ~30% more damage than intended; Deathless Marrow encounter creature health -25%, Deathless Sorcerer Fireball -25%, Deathless Watcher Charge -50%, Deathless Guardian Shield Slam ~50% less often. Hotfix Nov 6: instance portal now teleports correctly. Hotfix Nov 13: non-boss enemies respawn after 2 hours instead of 1.
+'''
 
-### Krol'dok Stronghold (es: Bastión Krol'dok)
-keywords: Krol'dok Stronghold, Krol'Dok, KDS, Bastión Krol'dok, Riverglades, Clarofluvial, ogres, Twilight's Hammer, Martillo Crepuscular, Shadowhide gnolls, Slavecrusher Grox, Twilight Commander Zarmok, War Handler Ashka, Nar'gurk, Bossman Toof, Jefazo Toof, Overlord Mugg, Señor supremo Mugg
+[[sections]]
+id = "krol-dok-stronghold-es-bastion-krol-dok"
+title = "Krol'dok Stronghold (es: Bastión Krol'dok)"
+keywords = [
+  "Krol'dok Stronghold",
+  "Krol'Dok",
+  "KDS",
+  "Bastión Krol'dok",
+  "Riverglades",
+  "Clarofluvial",
+  "ogres",
+  "Twilight's Hammer",
+  "Martillo Crepuscular",
+  "Shadowhide gnolls",
+  "Slavecrusher Grox",
+  "Twilight Commander Zarmok",
+  "War Handler Ashka",
+  "Nar'gurk",
+  "Bossman Toof",
+  "Jefazo Toof",
+  "Overlord Mugg",
+  "Señor supremo Mugg",
+]
+body = '''
 - Level 40-45. Blizzard (Kaivax, forums) corrected the BlizzCon listing: "Krol'dok Stronghold will be for levels 40-45". Ranges 40-50/40-55 in some guides are outdated. WH zone 16842.
 - Location: new zone Riverglades (es: Clarofluvial, WH zone 16591), Eastern Kingdoms; capital of the Krol'dok ogre clan, allied with Twilight's Hammer and Shadowhide gnolls. Entrance directly north of Sunnyglade, just east of the closed main gate: ~37.5,37.2 (fextralife) / ~39,39 (WH pin).
 - Travel: Alliance FP Farholde Keep (~60-66,81) or enter via Redridge Mountains; Horde FP Rog'mar (~58-59,45) or enter via Badlands/Burning Steppes. Boat Steamwheedle Port (Tanaris) -> Powderfuse Port (Riverglades) per fextralife.
@@ -82,9 +273,31 @@ keywords: Krol'dok Stronghold, Krol'Dok, KDS, Bastión Krol'dok, Riverglades, Cl
 - Bosses (6, in order): Slavecrusher Grox (mines; Bloodlust, Knockdown, Force Compliance summons non-elite prisoners); Twilight Commander Zarmok (patrols with Twilight's Hammer; Rending Whirl 8-yd AoE); War Handler Ashka (pets Snarlfang and Terrorfowl - kill first; Command: Kill); Nar'gurk (2 Twilight Warlocks + Shadowhide Curseweaver; Shadow Bolt Volley; Convert mind-controls an ally 20s or until 50% HP); Bossman Toof (bridge event with Centurions and Brute waves; 2 Krol'dok Shamans; Mortal Strike, Thunderclap, Demoralizing Shout); Overlord Mugg (final; 2 Centurions; Crushing Slam leap+knockback; Mugg's Fury stacks, swaps to Set of Maces then Set of Mauls +50% dmg).
 - Loot (fextralife; WH confirms Mugg's Jabber = blue fist weapon ilvl 47, req 42): Grox: Chain of Binding, Resistance Breaker Spaulder, Slavecrusher Scepter. Zarmok: Shadecaster's Leggings, Shadowlight Athame, Zarmok's Plated Signet. Ashka: Bloodied Gutslicer, War Handler's Gaze, Worgbinder's Treads. Nar'gurk: Chain of the Corruptor, Krol'dok Warplate Chest, Krol'dok Warplate Helmet. Toof: Band of Bossman, Big-Belly Belt, Toofbreaker. Mugg: Mugg's Crosser + Mugg's Jabber (fist weapons), Emblem of Slamming (trinket), Strongly Scented Hood, Krol'dok Ogre Key.
 - Quests: Alliance - Vengeance of the Highborne (Ranath Nightstride, Dalaran, Alterac ~17.8,66); Twilight Mementos (Sergeant Riftan, Riverglades 30.6,49), Eye of Mugg (Demar Brant) and Tome of Twilight (Ashe Amberhall), both Farholde Keep 66.6,81 after Curious Trinkets / Scraps of Knowledge / Saving Sunnyglade; Krol'dok Moulding (Tunk, inside). Horde - A Token of Vengeance (Da'grosh/Commander Aggro'gosh, Krol'dok Stronghold Outskirts 33.4,38; WH confirms Da'grosh there), Tome of Twilight, Eye of Mugg; prereq chain from Clugfist / Krom'rosh at Rog'mar ~59.4,45.6.
+'''
 
-### Alcaz Prison (es: Prisión de Alcaz)
-keywords: Alcaz Prison, Alcaz Island Prison, Prisión de Alcaz, Isla de Alcaz, Dustwallow Marsh, Marjal Revolcafango, Theramore, Defias, Strashaz naga, Varian Wrynn, Tidemistress Ca'zass, Overseer Wrex, Katerina the Cleaner, Zarla Ober, Blazeroar, The Questioner, Kor'kron
+[[sections]]
+id = "alcaz-prison-es-prision-de-alcaz"
+title = "Alcaz Prison (es: Prisión de Alcaz)"
+keywords = [
+  "Alcaz Prison",
+  "Alcaz Island Prison",
+  "Prisión de Alcaz",
+  "Isla de Alcaz",
+  "Dustwallow Marsh",
+  "Marjal Revolcafango",
+  "Theramore",
+  "Defias",
+  "Strashaz naga",
+  "Varian Wrynn",
+  "Tidemistress Ca'zass",
+  "Overseer Wrex",
+  "Katerina the Cleaner",
+  "Zarla Ober",
+  "Blazeroar",
+  "The Questioner",
+  "Kor'kron",
+]
+body = '''
 - Level 48-53 (Blizz); WH recommends 49-54, WT 48-55. WH zone 16620. Stockade-like prison: Defias Brotherhood vs Strashaz naga; rumored to hold King Varian Wrynn (the dungeon does NOT confirm he is there - note says he is not inside).
 - Location: Alcaz Island, NE island of Dustwallow Marsh. Land on west side, go to the keep on the north side; portal in the keep's BASEMENT, ~75,15 Dustwallow (WH pin 75,15; WT ~75,15; another guide 75.3,14.1). No key/attunement.
 - Travel: Alliance - boat Menethil Harbor -> Theramore, go north. Horde - FP Brackenwall Village (~36,30) or from Ratchet south.
@@ -92,18 +305,65 @@ keywords: Alcaz Prison, Alcaz Island Prison, Prisión de Alcaz, Isla de Alcaz, D
 - Hotfix Nov 9 2026 (Blizz): "Defeating Zarla Ober will now drop loot."
 - Loot (WH types): Ca'zass mail shoulders/mail belt/1H mace; Wrex plate hands/ring/2H mace (WH confirms "Alcaz Willcrusher" blue 2H mace ilvl 52 exists); Questioner leather shoulders/plate belt/trinket; Katerina mail chest/necklace/dagger; Zarla cloth chest/leather legs/trinket. Item names not verified. Toy: Alcaz Operative Disguise (Alcaz Operative Insignia) via quests (WH guide).
 - Quests: Alliance prereq "Our Man in Theramore" (Mathias Shaw, Stormwind) -> Sully McCleary, Theramore graveyard 63.4,42.4 (WH confirmed): A Bit of Wet Work, The Secret Prison; The Dragon's Journal (Archmage Lan'dalock, Dalaran ~15.5,73.4). Horde prereq "The Missing Kor'kron" (Eitrigg, Orgrimmar) -> Sergeant Ulka, Alcaz Island 70.3,19.1 (WH confirmed): A Little Payback, Blood Red Bandanas, No Orc Left Behind; inside: The Honor of the Kor'kron (Commander Folkar), Bad News for Folkar (Perfumed Note). Shared inside: The Man in the Iron Chains, More Valuable Than Gold (Mason Connery; leads to Westfall treasure).
+'''
 
-### Blackmaw Hold (es: Bastión Faucenegra)
-keywords: Blackmaw Hold, BMH, Bastión Faucenegra, Blackmaw furbolgs, Faucenegra, Azshara, Winterspring, Cuna del Invierno, Varrox Bleakhoof, Ursolan, Gatekeeper Rageroar, furbolg, Impaan the Imprisoner, Withermaw, Bonesnout, Unbound Spirit, Elder Shaman Bloodmane, Blackmaw Behemoth, Clawbert
+[[sections]]
+id = "blackmaw-hold-es-bastion-faucenegra"
+title = "Blackmaw Hold (es: Bastión Faucenegra)"
+keywords = [
+  "Blackmaw Hold",
+  "BMH",
+  "Bastión Faucenegra",
+  "Blackmaw furbolgs",
+  "Faucenegra",
+  "Azshara",
+  "Winterspring",
+  "Cuna del Invierno",
+  "Varrox Bleakhoof",
+  "Ursolan",
+  "Gatekeeper Rageroar",
+  "furbolg",
+  "Impaan the Imprisoner",
+  "Withermaw",
+  "Bonesnout",
+  "Unbound Spirit",
+  "Elder Shaman Bloodmane",
+  "Blackmaw Behemoth",
+  "Clawbert",
+]
+body = '''
 - Level 55-60 (Blizz). Furbolg city of the Blackmaw clan fighting a spreading corruption; multiple routes and bosses; deepest paths lead farther below Azeroth (Blizz). Guides call it larger than Blackrock Depths. One of three entrances to the Barrow Deeps raid (Blizz).
 - Location: beyond a long-sealed gate in Azshara; enter the furbolg tunnel at ~38.7,33.4 Azshara; the actual portal is deep in the tunnel and shows on the Winterspring map ~66.6,84.4 (WT, pre-launch, per guides). A Barrow Deeps raid portal is right behind the final boss, Varrox Bleakhoof (WT).
 - Live at launch (Nov 6 hotfix mentions Blackmaw Hold creatures).
 - Bosses (WT and Method agree on 7; order differs): Impaan the Imprisoner, Withermaw, Bonesnout the Unbroken, Unbound Spirit, Elder Shaman Bloodmane, Blackmaw Behemoth and Clawbert (fought together), Varrox Bleakhoof (final; WH NPC 247234; quest "Blackmaw Reclamation" lvl 60: bring Head of Varrox Bleakhoof to Gatekeeper Rageroar at Ursolan). Method order: Impaan, Bonesnout, Withermaw, Bloodmane, Clawbert + Behemoth, Unbound Spirit, Varrox. Rares: Moontouched Wanderer, Gortek the Apprentice, Tunnelweb Matriarch, Mopes (WT), plus Sabella No-Eyes (Method).
 - Hotfixes (Blizz): Nov 16, a loot exploit was fixed (exploiters lost the gold, some were suspended); Dec 1, Blackmaw and Legashi creatures outside the dungeon leash properly; Dec 4, Elder Bloodmane's Purge no longer removes player buffs.
 - Quests (WH quest API): Blackmaw Magic (lvl 59, two faction versions: recover a Blackmaw Ritual Totem from Blackmaw Hold); Blackmaw Pouches (lvl 60: recover 5 Blackmaw Pouches for Ekkal at the Ruins of Eldarath, Azshara). Givers of Blackmaw Magic not verified.
+'''
 
-### Shaper's Terrace (es: El Bancal del Creador)
-keywords: Shaper's Terrace, The Shaper's Terrace, Terrace, El Bancal del Creador, Un'Goro Crater, Cráter de Un'Goro, power crystals, cristales de poder, Archival Panel, Panel de archivo, Nanaya, Cinder, Snowtalon, Vitrix, Bolt, Titanosaur, Pillar of Assimilation, Marshal's Refuge
+[[sections]]
+id = "shaper-s-terrace-es-el-bancal-del-creador"
+title = "Shaper's Terrace (es: El Bancal del Creador)"
+keywords = [
+  "Shaper's Terrace",
+  "The Shaper's Terrace",
+  "Terrace",
+  "El Bancal del Creador",
+  "Un'Goro Crater",
+  "Cráter de Un'Goro",
+  "power crystals",
+  "cristales de poder",
+  "Archival Panel",
+  "Panel de archivo",
+  "Nanaya",
+  "Cinder",
+  "Snowtalon",
+  "Vitrix",
+  "Bolt",
+  "Titanosaur",
+  "Pillar of Assimilation",
+  "Marshal's Refuge",
+]
+body = '''
 - Level 58-60 (Blizz). Titan facility in the northern hills of Un'Goro Crater. Open-air crater dungeon; mounts usable inside (WT). WH zone 16667.
 - Entrance: hill overlooking Marshal's Refuge, ~48.1,6.1 Un'Goro (WT).
 - Mechanic: 4 Archival Panels each need 15 Power Crystals of one color (Red, Blue, Green, Yellow), all 15 in bags; crystals gathered in Un'Goro or inside. Each panel summons a boss: Red -> Cinder (fire elemental path, west); Blue -> Snowtalon (cave behind left waterfall; Frost Nova, Cone of Cold); Green -> Vitrix (north cave; very hard, inserting crystals may be enough to progress); Yellow -> Bolt (behind Venomridge; Chain Lightning - spread). After all 4 panels, the Titan Panel on the Pillar of Assimilation activates final boss Nanaya (changes damage type via crystals; AoE stun).
@@ -112,9 +372,31 @@ keywords: Shaper's Terrace, The Shaper's Terrace, Terrace, El Bancal del Creador
 - Loot: Nanaya's Control Spire (blue staff ilvl 63, req 58, from Nanaya - WH). Other loot not verified.
 - An unknown raid portal is hidden behind a closed gate in the northern area near the waterfall (WT guide, still listed Dec 2026). Where it leads is unknown; Blizzard has said nothing about it.
 - Quests: Horde - Crystalline Elements (Mayena Earthseeker, Thunder Bluff ~34.8,22.1), Essence of Seeping Slimes (Chemist Fuely, Undercity Apothecarium), The Dark Crystal (Master Apothecary Faranell, Undercity; Achromatic Crystal in tar pits). Alliance - Mapping the Way Forward + Panic at the Digsite (Curator Thorius, Hall of Explorers, Ironforge ~72.6,14.8; kill Venomridge), Digestible Research (Partially Digested Journal inside near entrance).
+'''
 
-### Original dungeons: what Forever changed
-keywords: classic dungeons, mazmorras clásicas, Deadmines, Minas de la Muerte, Stratholme, Blackrock Depths, Profundidades de Roca Negra, Upper Blackrock Spire, Cumbre de Roca Negra Superior, Maraudon, Gnomeregan, changes, cambios, Pix Xizzix, weekly dungeon quests, Master Spelunker, Legacy
+[[sections]]
+id = "original-dungeons-what-forever-changed"
+title = "Original dungeons: what Forever changed"
+keywords = [
+  "classic dungeons",
+  "mazmorras clásicas",
+  "Deadmines",
+  "Minas de la Muerte",
+  "Stratholme",
+  "Blackrock Depths",
+  "Profundidades de Roca Negra",
+  "Upper Blackrock Spire",
+  "Cumbre de Roca Negra Superior",
+  "Maraudon",
+  "Gnomeregan",
+  "changes",
+  "cambios",
+  "Pix Xizzix",
+  "weekly dungeon quests",
+  "Master Spelunker",
+  "Legacy",
+]
+body = '''
 - All 26 original dungeon entries return; layouts and boss order largely kept; rewards updated in several (e.g., Deadmines "changed rewards", quests have "some updated rewards" - WT, specifics not published).
 - Deadmines: boss order unchanged (Rhahk'zor, Miner Johnson rare, Sneed's Shredder, Gilnid, Mr. Smite, Captain Greenskin, Edwin VanCleef, Cookie optional). New Forever quest chain in Westfall: "Destruction in Deadmines" (Alba Fairmoon, Sentinel Hill; place Extra-Destructive Explosives at the goblin forge) (WT). Hotfix: Sneed now ejects if Shredder is stunned at 0%.
 - Upper Blackrock Spire is 10-player and can drop multiple items per boss kill (fextralife).
@@ -125,18 +407,91 @@ keywords: classic dungeons, mazmorras clásicas, Deadmines, Minas de la Muerte, 
 - Legacy Challenges (account-wide achievements granting Legacy Points), e.g. "Master Spelunker" (es: Espeleólogo maestro): complete RFD, Uldaman, ZF, Maraudon, Alcaz Prison, Sunken Temple, BRD, Blackmaw Hold, LBRS, UBRS, Scholomance, Strat Live, Strat Dead, DM East/North/West, Shaper's Terrace (WH).
 - Group Finder suggested levels from beta datamine (kami-labs, Oct 2026, per guides): RFC 13, HoT 13, RoL 15, Deadmines 16, WC 17, SFK 18, BFD 22, Stockade 23, RFK 24, Gnomeregan 25, ESW 26, CoD 28, SM 30, RFD 34, Uldaman 35, Maraudon 42, ZF 42, ST 45, BRD 48, Blackrock Spire 53, Dire Maul 54, Stratholme 55, Scholomance 57.
 - Spanish names (WH locale 6): Zahúrda Rajacieno (RFD), El Templo de Atal'Hakkar, Profundidades de Roca Negra, Cumbre de Roca Negra Inferior/Superior, La Masacre: este/norte/oeste (Dire Maul), Stratholme: vivo / Stratholme: muerto.
+'''
 
-### Group finder, summons and lockouts
-keywords: LFG, Looking For Group, dungeon finder, buscador de mazmorras, buscador de grupos, meeting stone, piedra de encuentro, summon, invocar, Ritual of Summoning, lockout, reset, reinicio, instance limit, límite de instancias, raid reset, reinicio semanal, weekly reset, too many instances, demasiadas instancias
+[[sections]]
+id = "group-finder-summons-and-lockouts"
+title = "Group finder, summons and lockouts"
+keywords = [
+  "LFG",
+  "Looking For Group",
+  "dungeon finder",
+  "buscador de mazmorras",
+  "buscador de grupos",
+  "meeting stone",
+  "piedra de encuentro",
+  "summon",
+  "invocar",
+  "Ritual of Summoning",
+  "lockout",
+  "reset",
+  "reinicio",
+  "instance limit",
+  "límite de instancias",
+  "raid reset",
+  "reinicio semanal",
+  "weekly reset",
+  "too many instances",
+  "demasiadas instancias",
+]
+body = '''
 - No retail-style Dungeon Finder: no automatic matchmaking, no teleport to the dungeon (WT, BlizzCon demo + launch guide).
 - Has the Classic-style Looking For Group window: list yourself with playstyle (Learning, Relaxed, Competitive, Carry Offered), roles, "new players welcome", note; Group Browser shows groups and individual players, filter by dungeon; message then invite (WT).
 - Meeting Stones do NOT summon. Only Warlock Ritual of Summoning (needs 2 other party members present at the stone/entrance) (WT).
 - Dungeon reset: everyone leaves, leader right-clicks own portrait -> Reset. Since Nov 20 you can reset and enter each dungeon at most 5 times per hour (was 10) (Blizz hotfix).
 - Innkeepers answer "Tell me about the dungeons I can explore" with level-appropriate suggestions (Blizz hotfix Nov 10).
 - Raid lockouts: weekly; all raids of a region reset together: NA and Latin America Tuesday 7:00 a.m. PST, EU Wednesday 5:00 a.m. CET, Korea Thursday 8:00 a.m. KST, Taiwan Thursday 7:00 a.m. CST (Blizz, Dec 9, 2026).
+'''
 
-### Raids overview and dates
-keywords: raids, bandas, raid release, apertura de bandas, December 9, 9 de diciembre, Barrow Deeps, Hyjal Summit, Onyxia, Molten Core, Núcleo de Magma, Blackwing Lair, Zul'Gurub, roadmap, hoja de ruta, Scarlet Enclave, raid reset, reinicio de bandas, reinicio semanal, weekly reset, lockout, bloqueo de banda, tier set, tier 1, tier, conjunto de tier, set de tier, tier token, token, tokens, tokens de tier, ficha de tier, fichas de tier, canjear token, Harbinger, Sentinel, Warden, Loren Ravenlock, which raid, qué banda, attunement, armonización, world first
+[[sections]]
+id = "raids-overview-and-dates"
+title = "Raids overview and dates"
+keywords = [
+  "raids",
+  "bandas",
+  "raid release",
+  "apertura de bandas",
+  "December 9",
+  "9 de diciembre",
+  "Barrow Deeps",
+  "Hyjal Summit",
+  "Onyxia",
+  "Molten Core",
+  "Núcleo de Magma",
+  "Blackwing Lair",
+  "Zul'Gurub",
+  "roadmap",
+  "hoja de ruta",
+  "Scarlet Enclave",
+  "raid reset",
+  "reinicio de bandas",
+  "reinicio semanal",
+  "weekly reset",
+  "lockout",
+  "bloqueo de banda",
+  "tier set",
+  "tier 1",
+  "tier",
+  "conjunto de tier",
+  "set de tier",
+  "tier token",
+  "token",
+  "tokens",
+  "tokens de tier",
+  "ficha de tier",
+  "fichas de tier",
+  "canjear token",
+  "Harbinger",
+  "Sentinel",
+  "Warden",
+  "Loren Ravenlock",
+  "which raid",
+  "qué banda",
+  "attunement",
+  "armonización",
+  "world first",
+]
+body = '''
 - Live since December 9, 2026, all level 60 (Blizz "World of Warcraft: Forever Raids Now Live!", Dec 9): The Barrow Deeps (10 players, 8 bosses), Hyjal Summit (20 players, 13 bosses) and Onyxia's Lair (40 players, 1 boss).
 - Attunement: only Onyxia's Lair needs one (the Drakefire Amulet in your bags). Hyjal Summit needs no attunement or reputation. The Barrow Deeps has no attunement, but its last 3 bosses are behind a door opened by the Brooch of the Wardens (see The Barrow Deeps) (Blizz; WT Dec 9).
 - Weekly lockout; all raids of a region reset together (Blizz Dec 9): NA and Latin America on Tuesday at 7:00 a.m. PST; EU on Wednesday at 5:00 a.m. CET; Korea and Taiwan on Thursday (8:00 a.m. KST / 7:00 a.m. CST).
@@ -145,9 +500,54 @@ keywords: raids, bandas, raid release, apertura de bandas, December 9, 9 de dici
 - Onyxia's Lair is the ONLY returning Classic raid. Molten Core, Blackwing Lair, Zul'Gurub, AQ and Naxxramas are NOT in Forever as of Dec 15, 2026 (Blizz raid overview lists only these 3 raids). Devs say other vanilla raids will return later (WT, no names or dates); see Upcoming content and roadmap.
 - World first Hyjal Summit: guild Vexillum (Horde, EU PvP ruleset), Dec 10, 2026 (WT).
 - Datamined (not live): "Excavation Site - Bael Modan" dungeon zone exists in WH data (WH zone 16619) - possible future dungeon, unconfirmed.
+'''
 
-### The Barrow Deeps (es: Cavernas del Túmulo)
-keywords: Barrow Deeps, The Barrow Deeps, Cavernas del Túmulo, Las Cavernas del Túmulo, Túmulo, Barrow Dens, Mount Hyjal, Monte Hyjal, Winterspring, Cuna del Invierno, Kel'Theril, Blackmaw Hold, Bastión Faucenegra, Illidan prison, Watchers, The Watchers, Celadores, Brooch of the Wardens, broche, Vord'anaar, Corrupted Shard, Corrupted Gemstone, Secret of the Barrow Deeps, Thera Duskwhisper, Intricate Filigree, Nelanna Keeneye, Chillhowl, Aullido Gélido, Khalith, Amethrax, Elder Tangleclaw, Garranudo, Well of Sorrow, Pozo de las Penas, Del'lynar Songwood, Ravus, Darlissa, Sonya Darkhallow, Sonya Sombrasanto, Druids of the Claw
+[[sections]]
+id = "the-barrow-deeps-es-cavernas-del-tumulo"
+title = "The Barrow Deeps (es: Cavernas del Túmulo)"
+keywords = [
+  "Barrow Deeps",
+  "The Barrow Deeps",
+  "Cavernas del Túmulo",
+  "Las Cavernas del Túmulo",
+  "Túmulo",
+  "Barrow Dens",
+  "Mount Hyjal",
+  "Monte Hyjal",
+  "Winterspring",
+  "Cuna del Invierno",
+  "Kel'Theril",
+  "Blackmaw Hold",
+  "Bastión Faucenegra",
+  "Illidan prison",
+  "Watchers",
+  "The Watchers",
+  "Celadores",
+  "Brooch of the Wardens",
+  "broche",
+  "Vord'anaar",
+  "Corrupted Shard",
+  "Corrupted Gemstone",
+  "Secret of the Barrow Deeps",
+  "Thera Duskwhisper",
+  "Intricate Filigree",
+  "Nelanna Keeneye",
+  "Chillhowl",
+  "Aullido Gélido",
+  "Khalith",
+  "Amethrax",
+  "Elder Tangleclaw",
+  "Garranudo",
+  "Well of Sorrow",
+  "Pozo de las Penas",
+  "Del'lynar Songwood",
+  "Ravus",
+  "Darlissa",
+  "Sonya Darkhallow",
+  "Sonya Sombrasanto",
+  "Druids of the Claw",
+]
+body = '''
 - 10-player raid, level 60, 8 bosses (Blizz); live since Dec 9, 2026. Hidden beneath Kalimdor within Mount Hyjal: the prison that held Illidan Stormrage for 10,000 years (Blizz). Spanish client name "Las Cavernas del Túmulo" (Blizz es article).
 - Three entrances (Blizz: Mount Hyjal, Winterspring and Blackmaw Hold). Coordinates per WT: Mount Hyjal, east-central hills ~70,62; Winterspring, Ruins of Kel'Theril south of Lake Kel'Theril ~51,47 (a Blizzard Dec 11 hotfix confirms the Winterspring portal); Blackmaw Hold, a portal right behind its final boss Varrox Bleakhoof. Per guides (games.gg), the entrance you use decides which open boss you meet first.
 - No attunement (WT Dec 9: "Only Onyxia's Lair requires attunement").
@@ -168,9 +568,47 @@ keywords: Barrow Deeps, The Barrow Deeps, Cavernas del Túmulo, Las Cavernas del
   - Well of Sorrow: spread for Power Overwhelming (8 yards) and clear it in Corrupted Tears puddles; Frost resistance helps.
 - Loot: which tier tokens drop here is unknown (gloves and legs sources were "Unknown" on Dec 14, possibly behind the door). The "Conqueror of the Deeps" achievement (all 8 bosses) gives 1 Legacy point (WT).
 - Hotfixes (Blizz): Dec 10, enemies deal 25% less melee damage; Chillhowl -20% health and Blizzard -10% damage; Khalith and Arrax -10% health; Amethrax Geode Pulse -10%; Elder Tangleclaw and its totems -20% health; Well of Sorrow -20% health and Power Overwhelming -20% per stack. Dec 11, removed two enemies outside the Winterspring portal. Dec 14, Well of Sorrow spells no longer fail with Power Overwhelming and Clearcasting both active; better gear rewards.
+'''
 
-### Hyjal Summit (es: Cima Hyjal)
-keywords: Hyjal Summit, Cima Hyjal, Cima de Hyjal, Cumbre Hyjal, Cumbre de Hyjal, Mount Hyjal, Monte Hyjal, Nordrassil, World Tree, Árbol del Mundo, Summit of Eternity, The Wild King, El Rey Salvaje, Bandalar, Ancient Guardian, Ancient of Decay, Time-Lost Battalion, Sylvestris Dusksong, Old Gloomlurker, Gharalis, Pearls of Elune, Kathris, Anara Chillwind, Elder Minderel, Tracker Stillwind, Council of Thorns, Consejo de las Espinas, Nythus, Rootspire, Verdant Labyrinth, Undergrove, Southern Peaks, The Wild King Must Die
+[[sections]]
+id = "hyjal-summit-es-cima-hyjal"
+title = "Hyjal Summit (es: Cima Hyjal)"
+keywords = [
+  "Hyjal Summit",
+  "Cima Hyjal",
+  "Cima de Hyjal",
+  "Cumbre Hyjal",
+  "Cumbre de Hyjal",
+  "Mount Hyjal",
+  "Monte Hyjal",
+  "Nordrassil",
+  "World Tree",
+  "Árbol del Mundo",
+  "Summit of Eternity",
+  "The Wild King",
+  "El Rey Salvaje",
+  "Bandalar",
+  "Ancient Guardian",
+  "Ancient of Decay",
+  "Time-Lost Battalion",
+  "Sylvestris Dusksong",
+  "Old Gloomlurker",
+  "Gharalis",
+  "Pearls of Elune",
+  "Kathris",
+  "Anara Chillwind",
+  "Elder Minderel",
+  "Tracker Stillwind",
+  "Council of Thorns",
+  "Consejo de las Espinas",
+  "Nythus",
+  "Rootspire",
+  "Verdant Labyrinth",
+  "Undergrove",
+  "Southern Peaks",
+  "The Wild King Must Die",
+]
+body = '''
 - 20-player raid, level 60, 13 bosses (Blizz); live since Dec 9, 2026. Summit of Mount Hyjal near Nordrassil; starts with "an ancient guardian", then groups choose among multiple paths (Blizz). Set after Archimonde's death - NOT the TBC Battle for Mount Hyjal raid (no Archimonde, no Rage Winterchill waves).
 - No attunement or reputation required (Blizz; WT).
 - Entrance (two guides agree): Mount Hyjal, northeast part of the Summit of Eternity, ~89.8,32.7 (WT ~89,32; Icy Veins 89.81,32.68). Nearest flight point: Summit of Eternity.
@@ -196,9 +634,32 @@ keywords: Hyjal Summit, Cima Hyjal, Cima de Hyjal, Cumbre Hyjal, Cumbre de Hyjal
 - Loot (Method Dec 14, per guides): tier Shoulders from Kathris, Chest from The Wild King, Boots from Tracker Stillwind; The Wild King also drops Sorlandris, Branch of a Thousand Shapes and Crown of the Wild King.
 - Known issue: the quest "The Wild King Must Die" gives no rewards; Blizzard (Kaivax) said a fix comes the following week and players who finish it early get the rewards later (WT Dec 10).
 - Hotfixes (Blizz): Dec 10, enemies deal 25% less melee damage; Bandalar, Ancient of Decay and Anara Chillwind -20% health; smaller cuts to Time-Lost Battalion, Old Gloomlurker, Elder Minderel and Gharalis; The Wild King's Dreamfall -10% and fixed him sometimes not casting Dreamfall or Convoke the Spirits. Dec 11, Anara's Singularity -35% and now resistible; Lunar Mark hits 5 targets instead of 6. Dec 14, Underdusk Frenzies deal much less melee damage; better gear rewards.
+'''
 
-### Onyxia's Lair (es: Guarida de Onyxia)
-keywords: Onyxia, Onyxia's Lair, Guarida de Onyxia, Ony, Drakefire Amulet, amuleto de Onyxia, attunement, armonización, Dustwallow Marsh, Marjal Revolcafango, Wyrmbog, Helendis Riverhorn, Warlord Goretooth, Blood and Thunder, Warlord's Command, Rexxar, Drakkisath, Deep Breath
+[[sections]]
+id = "onyxia-s-lair-es-guarida-de-onyxia"
+title = "Onyxia's Lair (es: Guarida de Onyxia)"
+keywords = [
+  "Onyxia",
+  "Onyxia's Lair",
+  "Guarida de Onyxia",
+  "Ony",
+  "Drakefire Amulet",
+  "amuleto de Onyxia",
+  "attunement",
+  "armonización",
+  "Dustwallow Marsh",
+  "Marjal Revolcafango",
+  "Wyrmbog",
+  "Helendis Riverhorn",
+  "Warlord Goretooth",
+  "Blood and Thunder",
+  "Warlord's Command",
+  "Rexxar",
+  "Drakkisath",
+  "Deep Breath",
+]
+body = '''
 - 40-player, level 60, single boss Onyxia, Dustwallow Marsh; live since Dec 9, 2026 as a "retuned version" (Blizz; WT Dec 9). Three-phase fight with heavy fire; build fire resistance (Blizz).
 - Entrance: The Wyrmbog, Dustwallow Marsh, raid portal ~52,77 (WT).
 - Attunement REQUIRED (Blizz): every raider must carry the Drakefire Amulet in their bags (it need not be equipped). Per character, not account-wide, at least at launch (developer podcast, WT Oct 8).
@@ -209,9 +670,28 @@ keywords: Onyxia, Onyxia's Lair, Guarida de Onyxia, Ony, Drakefire Amulet, amule
 - Loot (Method Dec 14, per guides): tier Helm tokens (Corrupted Helm of the Harbinger, Sentinel or Warden), plus Deathbringer, Vis'kag the Bloodletter, Key to the Kingdom and Onyxia Hide Backpack. No Onyxia tuning hotfix as of Dec 15; Dec 14 hotfix improved gear rewards from all three raids (Blizz).
 
 ## Zones, leveling, travel, reputations and PvP
+'''
 
-### Zone level table (all zones)
-keywords: zone levels, level range, rango de niveles, zonas, qué nivel, mapa, Eastern Kingdoms, Reinos del Este, Kalimdor, qué zona, which zone, zona para mi nivel, zone for my level, nivel de la zona
+[[sections]]
+id = "zone-level-table-all-zones"
+title = "Zone level table (all zones)"
+keywords = [
+  "zone levels",
+  "level range",
+  "rango de niveles",
+  "zonas",
+  "qué nivel",
+  "mapa",
+  "Eastern Kingdoms",
+  "Reinos del Este",
+  "Kalimdor",
+  "qué zona",
+  "which zone",
+  "zona para mi nivel",
+  "zone for my level",
+  "nivel de la zona",
+]
+body = '''
 - Format: Zone (es) | WH-DB level range | WT "recommended minimum level to quest" | territory.
 - The WH-DB range is the creature-level span stored for the zone. It can include outliers (Dun Morogh shows 1-56). For "where should I quest" advice, prefer the WT minimum and the leveling-route section.
 - Eastern Kingdoms:
@@ -264,9 +744,27 @@ keywords: zone levels, level range, rango de niveles, zonas, qué nivel, mapa, E
 - Battlegrounds in WH-DB: Warsong Gulch (Garganta Grito de Guerra) 10-60, Arathi Basin (Cuenca de Arathi) 20-60, Alterac Valley (Valle de Alterac) 20-60 (the queue bracket is 51-60), Darkspear Islands (Islas Lanza Negra) 30-60.
 - Forever has 4 new zones: Zephras Isle, Riverglades, Shen'dralas and Mount Hyjal. All Classic zones remain. There are 1,000+ new quests across levels 1-60. The setting is "Year 1", before Kazzak reopens the Dark Portal (Blizzard).
 - Map changes (per guides, kami-labs): Thousand Needles, Redridge and Stonetalon are widened on the east side. Dalaran in Alterac Mountains has no shield and is fully drawn. Shen'dralas fills a formerly empty shelf between Mulgore and Desolace.
+'''
 
-### Zephras Isle (Skyborne starting zone)
-keywords: Zephras Isle, Isla de Zephras, Skyborne, cielonato, cielonatos, Skywall, Valanaar, Shen'dar Village, Thendal Village, skyboat, aeronave, starting zone, zona de inicio
+[[sections]]
+id = "zephras-isle-skyborne-starting-zone"
+title = "Zephras Isle (Skyborne starting zone)"
+keywords = [
+  "Zephras Isle",
+  "Isla de Zephras",
+  "Skyborne",
+  "cielonato",
+  "cielonatos",
+  "Skywall",
+  "Valanaar",
+  "Shen'dar Village",
+  "Thendal Village",
+  "skyboat",
+  "aeronave",
+  "starting zone",
+  "zona de inicio",
+]
+body = '''
 - Floating isle in Skywall (the elemental plane of air). It is the starting zone for levels 1-12 for both Skyborne variants. Alliance: High Order Skyborne. Horde: Windshaper Skyborne. Skyborne choose their faction at level 1. The race is not neutral.
 - Playing a Skyborne and its starting questline requires the Skyborne Heroic pack or a higher edition. Any race can travel to the isle without buying anything (Wowhead guide).
 - Skyborne classes: Warrior, Hunter, Rogue and Druid for both factions. Shaman is Horde-only and Mage is Alliance-only.
@@ -279,18 +777,49 @@ keywords: Zephras Isle, Isla de Zephras, Skyborne, cielonato, cielonatos, Skywal
 - Reputations: High Order (es: Orden Eminente; Alliance) and Windshapers (es: Formavientos; Horde). Quests reward the faction that matches your character's faction. There is also the neutral Nightclaw Druids faction (see Reputations).
 - Named areas (fextralife): Rise of Spirits 48.8,25.3; Ruins of Ban'aethal 57.8,29.8; Shadowgale Forest 63.2,33.4; Shrine of Akir 63.2,51.4; Sanctum of Storms 66.2,49.6; Windsong Lake 51.8,50.5; Falaath Village 48.8,55.9; Rohashi Spires 72.8,51.4; Skywall 75.8,28.0; Fairweather Stables 54.2,81.1.
 - No flight master on the isle is listed in Wowhead's flight-point guide.
+'''
 
-### Getting to and leaving Zephras Isle (skyboats)
-keywords: skyboat, aeronave, barco volador, salir de Zephras, Dalaran, Thunder Bluff, Cima del Trueno, Valanaar Skydocks, Muelles celestes
+[[sections]]
+id = "getting-to-and-leaving-zephras-isle-skyboats"
+title = "Getting to and leaving Zephras Isle (skyboats)"
+keywords = [
+  "skyboat",
+  "aeronave",
+  "barco volador",
+  "salir de Zephras",
+  "Dalaran",
+  "Thunder Bluff",
+  "Cima del Trueno",
+  "Valanaar Skydocks",
+  "Muelles celestes",
+]
+body = '''
 - Two skyboats leave Valanaar and arrive about every 5 minutes. Either faction may ride either one. The Dalaran route is intended for Alliance and the Thunder Bluff route for Horde.
 - Valanaar east dock (65.9,83.5) goes to Dalaran in Alterac Mountains. The Dalaran dock is on Dalaran's north side, Alterac Mountains 12.5,51.8.
 - Valanaar west dock (57.9,80.9) goes to Mulgore, on the cliffs just south of Skywatcher Plateau north of Thunder Bluff, Mulgore 34.3,25.8.
 - After level 12 (per guides): Alliance Skyborne land in Dalaran (Alterac Mountains, contested), next to Hillsbrad and Southshore. Horde Skyborne land in Mulgore, next to Thunder Bluff and then The Barrens.
 - WH-DB objects "Skyborne Portal to Stormwind" (Alterac Mountains, Dalaran, 12.1,56.5) and "Skyborne Portal to Dalaran" (Stormwind City 49.7,87.0; es: Portal de los cielonatos a Ventormenta/Dalaran) link Dalaran and Stormwind. Whether anyone other than Skyborne can use them is unverified.
 - High Order quartermaster Belanaa Windveil (es: Belanaa Velovento) is in Dalaran, Alterac Mountains 11.6,57.4. Windshapers Cloth Quartermaster Oura Stormspinner is at the Mulgore skyboat, 34.2,22.4. Alaana Stormwalker (Windshapers) is at Mulgore 33.4,22.4.
+'''
 
-### Riverglades (new zone, 36-44)
-keywords: Riverglades, Clarofluvial, Rive Claire, Farholde Keep, Castillo de Farholde, Rog'mar, Powderfuse Port, Bolder'ok, Krol'dok, Blood Master's Ring, Anillo del Maestro de Sangre, 35-45
+[[sections]]
+id = "riverglades-new-zone-36-44"
+title = "Riverglades (new zone, 36-44)"
+keywords = [
+  "Riverglades",
+  "Clarofluvial",
+  "Rive Claire",
+  "Farholde Keep",
+  "Castillo de Farholde",
+  "Rog'mar",
+  "Powderfuse Port",
+  "Bolder'ok",
+  "Krol'dok",
+  "Blood Master's Ring",
+  "Anillo del Maestro de Sangre",
+  "35-45",
+]
+body = '''
 - Contested zone on the east coast of the Eastern Kingdoms (south-east Khaz Modan). It borders Badlands (north-west), Burning Steppes and Redridge Mountains (west and south-west), and Swamp of Sorrows (south).
 - Level 36-44 (WH-DB). Blizzard: "mid-30s to mid-40s" with 150+ quests. Blizzard presents it as an alternative leveling path that is not mandatory (per guides).
 - Ways in:
@@ -307,9 +836,26 @@ keywords: Riverglades, Clarofluvial, Rive Claire, Farholde Keep, Castillo de Far
 - Herbs: Briarthorn, Bruiseweed, Liferoot, Fadeleaf, Wild Steelbloom, Kingsblood. Ores: Iron, Gold, Mithril (Wowhead guide item IDs).
 - Hotfixes: Nov 6, Riverglades quest items are shared with the party. Nov 10, more Glade Vipers spawn for "Poison Tips". Nov 11, Twilight enemies deal less damage. Nov 13, fixes to quests and woodpiles.
 - The RestedXP addon added the Riverglades flight point (v4.11.36, Nov 11) and its routes now include the zone (kami-labs, Nov 13).
+'''
 
-### Shen'dralas (new zone, Kalimdor)
-keywords: Shen'dralas, Shen'dralar, Valley of Bones, Valle de los Huesos, Magram Front, Forlorn Gardens, centauros, Gelkis, Magram, Dire Maul, La Masacre, Eldre'Thalas
+[[sections]]
+id = "shen-dralas-new-zone-kalimdor"
+title = "Shen'dralas (new zone, Kalimdor)"
+keywords = [
+  "Shen'dralas",
+  "Shen'dralar",
+  "Valley of Bones",
+  "Valle de los Huesos",
+  "Magram Front",
+  "Forlorn Gardens",
+  "centauros",
+  "Gelkis",
+  "Magram",
+  "Dire Maul",
+  "La Masacre",
+  "Eldre'Thalas",
+]
+body = '''
 - A zone "hidden in plain sight" between Mulgore and Desolace (south-east of Desolace, between Feralas and Mulgore). It occupies a terrain shelf that was empty in Vanilla. Contested.
 - Access is on foot via the Valley of Bones from southern Desolace (Wowhead overview). The Valley of Bones point of interest is at 24.9,25.7 (fextralife).
 - Level range: no official range, and WH-DB shows none. WT recommends level 40+. Other guides guess 40-45 or 45-53. Treat it as roughly 40+ and say it is unconfirmed.
@@ -317,9 +863,30 @@ keywords: Shen'dralas, Shen'dralar, Valley of Bones, Valle de los Huesos, Magram
 - Named areas (fextralife): Bristleback Retreat 68.7,25.6; Evenshade's Overlook 34.6,42.7; Magram Front 60.6,52.4; Forlorn Gardens 68.7,72.0; Outcast Hideaway 32.9,74.4. Races present are Highborne, centaur and quilboar (Bristleback).
 - Flight point: none appears in Wowhead's full flight-point list. Unconfirmed.
 - Hotfix Nov 11: you can now mount in Shen'dralas named areas.
+'''
 
-### Mount Hyjal (new level-60 zone)
-keywords: Mount Hyjal, Monte Hyjal, Hyjal, Darkwhisper Gorge, Garganta Negro Rumor, Guardians of Hyjal, Guardianes de Hyjal, Nordrassil, Summit of Eternity, Tainted Foothills, Barrow Deeps, Hyjal Summit, Rhylin Stonethorn, Aisarra Nightmeadow, Rousing Seed Pod, Loren Ravenlock
+[[sections]]
+id = "mount-hyjal-new-level-60-zone"
+title = "Mount Hyjal (new level-60 zone)"
+keywords = [
+  "Mount Hyjal",
+  "Monte Hyjal",
+  "Hyjal",
+  "Darkwhisper Gorge",
+  "Garganta Negro Rumor",
+  "Guardians of Hyjal",
+  "Guardianes de Hyjal",
+  "Nordrassil",
+  "Summit of Eternity",
+  "Tainted Foothills",
+  "Barrow Deeps",
+  "Hyjal Summit",
+  "Rhylin Stonethorn",
+  "Aisarra Nightmeadow",
+  "Rousing Seed Pod",
+  "Loren Ravenlock",
+]
+body = '''
 - Endgame questing zone for level 60 (Wowhead: "Level 60 zone"; WT: recommended 60). It is set in the aftermath of Archimonde's defeat. This is NOT the Cataclysm level 80-82 zone.
 - Access: through Darkwhisper Gorge in southern Winterspring.
 - Flight points (WH-DB NPCs):
@@ -330,9 +897,40 @@ keywords: Mount Hyjal, Monte Hyjal, Hyjal, Darkwhisper Gorge, Garganta Negro Rum
 - Reputation: Guardians of Hyjal (es: Guardianes de Hyjal). Quartermasters at the Summit of Eternity: Rhylin Stonethorn (Rousing Seed Pod, tabard) and Aisarra Nightmeadow (crafted Tier 1 patterns that use raid materials, first one at Friendly). Reputation from quests (150 each; "The Gods of the Summit" 200) and 275 per Hyjal Summit boss; trash only up to Friendly. Rousing Seed Pod at Revered (10g) lets you equip a second crafted tier piece; tabard at Exalted (25g) (Method Dec 10, per guides). No raid door needs this reputation; the Barrow Deeps door uses The Watchers (see The Barrow Deeps).
 - Raids (live since Dec 9, 2026): Hyjal Summit (20-player, 13 bosses), entrance in the northeast of the Summit of Eternity ~89.8,32.7; The Barrow Deeps (10-player, 8 bosses), Mount Hyjal entrance in the east-central hills ~70,62, other entrances in Winterspring (Ruins of Kel'Theril ~51,47) and behind Blackmaw Hold's last boss (WT; Icy Veins for Hyjal Summit). Loren Ravenlock in Mount Hyjal exchanges raid tier tokens (Method, per guides).
 - Hotfixes: Nov 9, players below level 60 can loot the Hyjal Owl Nests for "Feathers in Flight". Nov 13, the Crow Effigy is visible when its requirements are met. Nov 20, Toron Rockhoof's forge and anvil at the Summit of Eternity work for blacksmithing and smelting. Dec 14, more guards at the Summit of Eternity flight point "to reduce brawling".
+'''
 
-### Leveling routes by faction and bracket
-keywords: leveling route, ruta de subida, dónde subir, where to level, zonas por nivel, 1-60, Horda, Alianza, Horde, Alliance, levear, levelear, lvl, subir de nivel, subir nivel, level up, leveling, where should I level, dónde levear, dónde subo, qué zona, which zone, qué hago ahora, what should I do now, perdido, lost
+[[sections]]
+id = "leveling-routes-by-faction-and-bracket"
+title = "Leveling routes by faction and bracket"
+keywords = [
+  "leveling route",
+  "ruta de subida",
+  "dónde subir",
+  "where to level",
+  "zonas por nivel",
+  "1-60",
+  "Horda",
+  "Alianza",
+  "Horde",
+  "Alliance",
+  "levear",
+  "levelear",
+  "lvl",
+  "subir de nivel",
+  "subir nivel",
+  "level up",
+  "leveling",
+  "where should I level",
+  "dónde levear",
+  "dónde subo",
+  "qué zona",
+  "which zone",
+  "qué hago ahora",
+  "what should I do now",
+  "perdido",
+  "lost",
+]
+body = '''
 - Factions mostly level apart until about level 30. Contested zones are shared after that (per guides).
 - Alliance (boostroom, Sep 16, 2026, pre-launch; WT minimums agree):
   - 1-10: Elwynn (Human), Dun Morogh (Dwarf/Gnome), Teldrassil (Night Elf), Zephras Isle (Skyborne, 1-12).
@@ -353,9 +951,24 @@ keywords: leveling route, ruta de subida, dónde subir, where to level, zonas po
 - Dungeons along the way (WH overview, official ranges for the new ones): Hall of Thanes 13-18 (under Ironforge), Ruins of Lordaeron 16-22 (above Undercity), Excavation Site 26-32 (Wetlands), City of Dalaran 28-34 (Alterac), The Drowned City 35-40 (Stranglethorn), Krol'dok Stronghold 40-45 (Riverglades), Alcaz Island Prison 48-53 (Dustwallow), Blackmaw Hold 55-60 (Azshara), Shaper's Terrace 58-60 (Un'Goro).
 - Gelkis or Magram quests in Desolace are aimed at levels 40-43. Nightclaw Druids quests on Zephras are aimed at levels 10-12.
 - Questing beats dungeon farming: dungeon kills give little XP and repeat runs give considerably less than open-world questing. Blizzard's stated intent is that repeat clears should not be the optimal route (WT and Icy Veins via search).
+'''
 
-### XP, rested and group rules
-keywords: experiencia, XP, rested, descansado, saco de dormir, Cozy Sleeping Bag, group XP, XP en grupo, boosting, quest XP
+[[sections]]
+id = "xp-rested-and-group-rules"
+title = "XP, rested and group rules"
+keywords = [
+  "experiencia",
+  "XP",
+  "rested",
+  "descansado",
+  "saco de dormir",
+  "Cozy Sleeping Bag",
+  "group XP",
+  "XP en grupo",
+  "boosting",
+  "quest XP",
+]
+body = '''
 - XP to level (WT): 1 to 2 needs 400. 10 to 11 needs 7,600. 30 to 31 needs 47,400. 59 to 60 needs 209,800. Total to 30 is 499,000 and total to 60 is 4,084,700.
 - Rested XP: you gain 5% of a level per 8 hours in an inn or capital city, capped at 150% of a level (30 bubbles). It doubles kill XP only.
 - Forever-only rested sources: the Cozy Sleeping Bag counts as an inn. It also gives up to 3 Well-Rested stacks (+1% kill XP each) that persist through death. The Camp Tent gives a 1-hour rested-like buff. The Legacy "Well Rested" perk adds 4% per rank to rest gain and to the cap.
@@ -367,9 +980,51 @@ keywords: experiencia, XP, rested, descansado, saco de dormir, Cozy Sleeping Bag
 - Quests 5+ levels below you lose 10-20% XP per extra level. Exploration gives a little XP.
 - At 60 there is no XP-to-gold conversion. Since Nov 10, most quests of level 48+ also reward gold.
 - There are no level boosts and no catch-up mechanics. Developers have said they avoid catch-up (kami-labs).
+'''
 
-### Travel: flight points, ships, zeppelins, tram
-keywords: flight path, ruta de vuelo, maestro de vuelo, grifo, wyvern, barco, zepelín, tranvía, Deeprun Tram, transporte, viajar, viaje, ruta, cómo llego, cómo llegar, llegar a, ir a, ir hasta, get to, how do I get, route, travel, boat, ship, zeppelin, tram, Southshore, Costasur, Menethil, Puerto de Menethil, Auberdine, Theramore, Ratchet, Trinquete, Booty Bay, Bahía del Botín, Grom'gol
+[[sections]]
+id = "travel-flight-points-ships-zeppelins-tram"
+title = "Travel: flight points, ships, zeppelins, tram"
+keywords = [
+  "flight path",
+  "ruta de vuelo",
+  "maestro de vuelo",
+  "grifo",
+  "wyvern",
+  "barco",
+  "zepelín",
+  "tranvía",
+  "Deeprun Tram",
+  "transporte",
+  "viajar",
+  "viaje",
+  "ruta",
+  "cómo llego",
+  "cómo llegar",
+  "llegar a",
+  "ir a",
+  "ir hasta",
+  "get to",
+  "how do I get",
+  "route",
+  "travel",
+  "boat",
+  "ship",
+  "zeppelin",
+  "tram",
+  "Southshore",
+  "Costasur",
+  "Menethil",
+  "Puerto de Menethil",
+  "Auberdine",
+  "Theramore",
+  "Ratchet",
+  "Trinquete",
+  "Booty Bay",
+  "Bahía del Botín",
+  "Grom'gol",
+]
+body = '''
 - Flight points: Alliance has 17 in Kalimdor and 17 in the Eastern Kingdoms. Horde has 20 in Kalimdor and 13 in the Eastern Kingdoms (Wowhead travel guide). "Request Stop" drops you at the next flight point on the route.
 - New Alliance flight points: Farholde Keep in Riverglades (60.6,81.6) and Mount Hyjal (Bluebell, 55.0,82.8). The rest are Classic, including Talrendis Point (Azshara), Talonbranch Glade (Felwood), Thalanaar (Feralas), Cenarion Hold, Marshal's Refuge, Chillwind Camp and Light's Hope.
 - New Horde flight points: Rog'mar in Riverglades (59.6,45.0) and Mount Hyjal (Fayran Elthas, 68.6,44.0). The rest are Classic, including Zoram'gar, Valormok, Shadowprey, Bloodvenom, Flame Crest, Revantusk, Kargath and The Sepulcher.
@@ -388,9 +1043,23 @@ keywords: flight path, ruta de vuelo, maestro de vuelo, grifo, wyvern, barco, ze
 - Deeprun Tram links Ironforge and Stormwind. A tram arrives every minute.
 - Hotfix Nov 9: the Camp Taurajo to Thunder Bluff flight path no longer clips through objects.
 - Hearthstone: no Forever change was found in any source. Do not claim a changed cooldown.
+'''
 
-### Riding and mounts
-keywords: montura, equitación, riding, mount, nivel 40, epic mount, montura épica, Galestrider, 100%
+[[sections]]
+id = "riding-and-mounts"
+title = "Riding and mounts"
+keywords = [
+  "montura",
+  "equitación",
+  "riding",
+  "mount",
+  "nivel 40",
+  "epic mount",
+  "montura épica",
+  "Galestrider",
+  "100%",
+]
+body = '''
 - Forever has one universal Riding skill learned from your race's riding trainer (WT).
   - Apprentice: level 40, 100g training that includes your race's first mount (extra colors 20g each), 60% speed.
   - Journeyman: level 60, 1,000g training; swift mounts 200g each, 100% speed.
@@ -408,9 +1077,31 @@ keywords: montura, equitación, riding, mount, nivel 40, epic mount, montura ép
   - Tauren: Kar Stormsinger, Bloodhoof 46.8,61.9.
   - Undead: Velma Warnam, Brill 60.2,52.4.
 - There are no flying mounts.
+'''
 
-### Reputations new or changed in Forever
-keywords: reputación, facción, rep, exaltado, intendente, quartermaster, Brotherhood of the Horse, Bolder'ok, High Order, Windshapers, Nightclaw, Gelkis, Magram, Darkspear Raiders, Theramore Expeditionary Force, Azeroth Commerce Authority, Guardians of Hyjal
+[[sections]]
+id = "reputations-new-or-changed-in-forever"
+title = "Reputations new or changed in Forever"
+keywords = [
+  "reputación",
+  "facción",
+  "rep",
+  "exaltado",
+  "intendente",
+  "quartermaster",
+  "Brotherhood of the Horse",
+  "Bolder'ok",
+  "High Order",
+  "Windshapers",
+  "Nightclaw",
+  "Gelkis",
+  "Magram",
+  "Darkspear Raiders",
+  "Theramore Expeditionary Force",
+  "Azeroth Commerce Authority",
+  "Guardians of Hyjal",
+]
+body = '''
 - **Brotherhood of the Horse** (es: Hermandad de la Caballería; Alliance, Riverglades, Farholde Keep). Gained from Riverglades quests. There is a Farholde Keep Tabard (es: Tabardo del Castillo de Farholde).
 - **Bolder'ok Clan** (es: Clan Bolder'ok; Horde, Riverglades). Ogres exiled from the Twilight's Hammer.
 - **High Order** (es: Orden Eminente; Alliance Skyborne) and **Windshapers** (es: Formavientos; Horde Skyborne). Gained from Zephras Isle quests. Quartermasters are Belanaa Windveil in Dalaran (Alterac 11.6,57.4) and Oura Stormspinner in Mulgore (34.2,22.4).
@@ -434,9 +1125,26 @@ keywords: reputación, facción, rep, exaltado, intendente, quartermaster, Broth
 - **The Watchers**. Quartermaster at Lake Kel'Theril, Winterspring. Reputation from the 5 open Barrow Deeps bosses (770 each) and trash (up to Friendly); Honored is needed to buy the Intricate Filigree for the Brooch of the Wardens, the key to the last 3 Barrow Deeps bosses (Method Dec 11-12, per guides). See The Barrow Deeps.
 - Timbermaw Hold is unchanged in structure (Felwood/Winterspring, about level 55, starts at Hated).
 - Shen'dralar (Dire Maul Athenaeum) reputation comes only from quests. The "Dawn Waker" secret is believed to need Honored (per guides).
+'''
 
-### PvP: honor, ranks, rewards
-keywords: PvP, JcJ, honor, honor points, rango, rank points, Gran Mariscal, Señor de la Guerra, High Warlord, Grand Marshal, marcas de honor, Marks of Honor
+[[sections]]
+id = "pvp-honor-ranks-rewards"
+title = "PvP: honor, ranks, rewards"
+keywords = [
+  "PvP",
+  "JcJ",
+  "honor",
+  "honor points",
+  "rango",
+  "rank points",
+  "Gran Mariscal",
+  "Señor de la Guerra",
+  "High Warlord",
+  "Grand Marshal",
+  "marcas de honor",
+  "Marks of Honor",
+]
+body = '''
 - There are 2 currencies. Honor is spent on gear and comes from kills, battlegrounds and PvP quests. Rank Points advance your rank and come from battlegrounds, PvP quests and weekly seasonal tasks. Holiday weeks give more of both.
 - There are 14 ranks, topping out at Grand Marshal (Alliance) and High Warlord (Horde). Rank Points have a weekly cap that rises each week. Rank 14 needs 24,750 at the maximum cap (Wowhead guide; datamine: 2,700 in week 1). Check progress at Character pane (C), PvP tab.
 - Ranking resets with seasons, expected every few months. Each season has a journey of weekly tasks, and 3 tasks per season grant a Legacy Point.
@@ -462,9 +1170,27 @@ keywords: PvP, JcJ, honor, honor points, rango, rank points, Gran Mariscal, Señ
 - Honor cap 25,000 (raised from 15,000 on Oct 1, beta). Marks of Honor stack to 30 (Oct 16, beta). Both per guides.
 - PvP gear update announced by Blizzard (Kaivax) on Dec 15, 2026, not yet confirmed live when this guide was reviewed: epic PvP armor to item level 68, epic chests and legs 70, Rank 14 (High Warlord / Grand Marshal) weapons 68 with their stats shifted toward Stamina.
 - World PvP flagging, PvP ruleset: automatic flag in contested and enemy territory. Normal, RP and Hardcore rulesets: flagged only in enemy territory. The flag drops after 5 minutes in friendly territory.
+'''
 
-### Battlegrounds and Darkspear Islands
-keywords: battleground, campo de batalla, BG, Darkspear Islands, Islas Lanza Negra, Warsong Gulch, Garganta Grito de Guerra, Arathi Basin, Cuenca de Arathi, Alterac Valley, Valle de Alterac, battlemaster, maestro de batalla
+[[sections]]
+id = "battlegrounds-and-darkspear-islands"
+title = "Battlegrounds and Darkspear Islands"
+keywords = [
+  "battleground",
+  "campo de batalla",
+  "BG",
+  "Darkspear Islands",
+  "Islas Lanza Negra",
+  "Warsong Gulch",
+  "Garganta Grito de Guerra",
+  "Arathi Basin",
+  "Cuenca de Arathi",
+  "Alterac Valley",
+  "Valle de Alterac",
+  "battlemaster",
+  "maestro de batalla",
+]
+body = '''
 - There are 4 battlegrounds: Warsong Gulch, Arathi Basin, Alterac Valley and Darkspear Islands.
 - Brackets:
   - Warsong Gulch: 10-19, 20-29, 30-39, 40-49, 50-59, 60.
@@ -488,18 +1214,58 @@ keywords: battleground, campo de batalla, BG, Darkspear Islands, Islas Lanza Neg
   - There is a "Darkspear Islands Mark of Honor" item.
 - Hotfixes: Nov 5, Tauren Plainsrunning no longer stacks in preparation and is cancelled while carrying a flag. Nov 9, an invisible wall on the roof of the Alliance base in Warsong Gulch was removed. Nov 17, no mounting in the Warsong Gulch starting rooms; the Battle for Alterac Valley quests need level 58. Dec 10, capturing the Warsong Gulch flag gives 180 honor (was 80).
 - Alterac Valley overhaul (Blizz, Nov 25): killing the enemy General gives much less reputation and honor; towers, graveyards, mines and Lieutenants give more; the long-match reputation bonus starts after 20 minutes (was 60); all AV NPCs have more health and damage, Generals and Warmasters/Marshals get stronger while their objectives stand, and Warmasters/Marshals leash if pulled out of their rooms.
+'''
 
-### Rulesets (realms)
-keywords: ruleset, reino, servidor, Normal, PvP, Roleplay, RP-PvP, Hardcore, Extremo, cambiar de reino
+[[sections]]
+id = "rulesets-realms"
+title = "Rulesets (realms)"
+keywords = [
+  "ruleset",
+  "reino",
+  "servidor",
+  "Normal",
+  "PvP",
+  "Roleplay",
+  "RP-PvP",
+  "Hardcore",
+  "Extremo",
+  "cambiar de reino",
+]
+body = '''
 - Rulesets replace realm selection: Normal, PvP, Roleplaying and Roleplay-PvP. Hardcore is NOT available yet (as of Dec 15, 2026): Blizzard still says only "sometime after launch", with no date.
 - Grouping, dungeons and raids work only within the same ruleset.
 - Characters cannot be moved between rulesets.
 - PvP rulesets allow only one faction per account. Faction creation can be temporarily limited for balance.
 - Collections and Legacy are shared across rulesets except Hardcore.
 - Preferred-language option: Options > System > Languages and Social. It can be changed once per 24 hours.
+'''
 
-### Patch and hotfix history (1.60.x)
-keywords: parche, hotfix, hotfixes, corrección, notas del parche, patch notes, cambios, 1.60.1, build, versión, 71427, novedades, nerf, buff, mantenimiento, maintenance, último parche, latest patch, qué cambió, what changed
+[[sections]]
+id = "patch-and-hotfix-history-1-60-x"
+title = "Patch and hotfix history (1.60.x)"
+keywords = [
+  "parche",
+  "hotfix",
+  "hotfixes",
+  "corrección",
+  "notas del parche",
+  "patch notes",
+  "cambios",
+  "1.60.1",
+  "build",
+  "versión",
+  "71427",
+  "novedades",
+  "nerf",
+  "buff",
+  "mantenimiento",
+  "maintenance",
+  "último parche",
+  "latest patch",
+  "qué cambió",
+  "what changed",
+]
+body = '''
 - Version: still 1.60.1, the launch patch, with no new patch number through Dec 15, 2026. Blizzard's patch server reports 1.60.1.71427 in every region on Dec 15 (was build 70938 on Nov 13). Changes arrive as hotfixes and at weekly maintenance (NA Tuesday, EU Wednesday). The Dec 9 raid opening came with an announcement, not patch notes (Blizz).
 - Pre-launch:
   - Beta started Sep 17, 2026.
@@ -561,9 +1327,49 @@ keywords: parche, hotfix, hotfixes, corrección, notas del parche, patch notes, 
   - Warrior: Spearing Strike generates 15 Rage (was a 15 Rage cost), Mortal Strike 150% weapon damage (was 100%), Fury Enrage and Protection changes.
 - Announced Dec 15, 2026 (Kaivax), not yet live when reviewed: epic PvP armor to item level 68 (chests and legs 70), Rank 14 weapons 68 with more Stamina.
 - Open issues reported by players (not acknowledged by Blizzard again): dual spec can still reset action bars (reports Dec 8-13).
+'''
 
-### Upcoming content and roadmap
-keywords: próximo parche, próxima actualización, fase, fases, roadmap, hoja de ruta, Hardcore, raids, banda, primavera 2027, spring 2027, verano 2027, summer 2027, Scarlet Enclave, Enclave Escarlata, pirate raid, banda pirata, legendary, legendaria, Taldramir, Gilneas, what's next, what's coming, coming next, next update, next patch, upcoming, future content, contenido futuro, qué viene, qué sigue, lo que viene, nuevo contenido, contenido nuevo, new content
+[[sections]]
+id = "upcoming-content-and-roadmap"
+title = "Upcoming content and roadmap"
+keywords = [
+  "próximo parche",
+  "próxima actualización",
+  "fase",
+  "fases",
+  "roadmap",
+  "hoja de ruta",
+  "Hardcore",
+  "raids",
+  "banda",
+  "primavera 2027",
+  "spring 2027",
+  "verano 2027",
+  "summer 2027",
+  "Scarlet Enclave",
+  "Enclave Escarlata",
+  "pirate raid",
+  "banda pirata",
+  "legendary",
+  "legendaria",
+  "Taldramir",
+  "Gilneas",
+  "what's next",
+  "what's coming",
+  "coming next",
+  "next update",
+  "next patch",
+  "upcoming",
+  "future content",
+  "contenido futuro",
+  "qué viene",
+  "qué sigue",
+  "lo que viene",
+  "nuevo contenido",
+  "contenido nuevo",
+  "new content",
+]
+body = '''
 - Since Dec 9, 2026 the three launch raids are live: The Barrow Deeps (10), Hyjal Summit (20) and Onyxia's Lair (40). See Raids overview and dates. No other raid (Molten Core, Blackwing Lair...) is in the game or dated.
 - Next: Blizzard (Ion Hazzikostas, "Eclipse and the Road Ahead for The Worldsoul Saga", Dec 14, 2026) says a "close look at a major update to WoW Forever" will come "not long after Eclipse", modern WoW's patch now aimed at mid-February 2027 ("likely the 17th, subject to change"). No release date or patch number for the Forever update yet.
 - Announced plan (Blizzard roadmap image, Sep 2026, as shown by Insider Gaming Sep 18; unchanged as of Dec 15, 2026; no exact dates):
@@ -576,9 +1382,31 @@ keywords: próximo parche, próxima actualización, fase, fases, roadmap, hoja d
 - Hardcore: no date as of Dec 15, 2026; Blizzard says only "sometime after launch". The warcraft.wiki.gg roadmap says "Winter 2026/2027" (per guides). See Rulesets (realm types) and Hardcore status.
 
 ## Classes, races and talents
+'''
 
-### Talent system, dual spec, respec, Legacy
-keywords: talents, talentos, talent points, puntos de talento, milestones, dual spec, doble especialización, double spec, respec, reset talents, reiniciar talentos, legacy, legado, legacy points, puntos de legado, Talented, training cost
+[[sections]]
+id = "talent-system-dual-spec-respec-legacy"
+title = "Talent system, dual spec, respec, Legacy"
+keywords = [
+  "talents",
+  "talentos",
+  "talent points",
+  "puntos de talento",
+  "milestones",
+  "dual spec",
+  "doble especialización",
+  "double spec",
+  "respec",
+  "reset talents",
+  "reiniciar talentos",
+  "legacy",
+  "legado",
+  "legacy points",
+  "puntos de legado",
+  "Talented",
+  "training cost",
+]
+body = '''
 - First talent point at level 10; one point per level -> 51 points at 60 (WH sample builds sum to 51: e.g. 31/9/11, 35/11/5).
 - Key single-point "milestone" talents sit at 11, 16, 21 and 31 points in a tree; the 16-point milestone is NEW in Forever (Classic had 11/21/31). Rows need 0/5/10/15/20/25/30 points; 31-point capstone = row 7.
 - Each tree's 31-point capstone (WH live data): see class sections. Some trees have two row-7 talents (Feral: Primal Bite + Shifting Power).
@@ -590,9 +1418,33 @@ keywords: talents, talentos, talent points, puntos de talento, milestones, dual 
 - Legacy system (account-wide, separate from class talents): first Legacy point at character level 25 (or 150 in a non-gathering tradeskill); 65 Legacy Challenges (1 point each) at launch; max 16 points spent per character; 3 trees: Professions (e.g. Bartering 2 ranks, -5% vendor prices), Adventure (e.g. Talented 5 ranks: talent points earlier, from level 9), Resourcefulness (e.g. Diplomat +2% rep/rank; The Quick and the Dead: faster while dead, free helpful spells 1 min after res). Legacy talents are changed at the class trainer. Reward milestones 15/25/40/55 points (toy/pet/tabard/mount) from Innkeeper Wiley in Ratchet (per guides).
 - Campfires (new): professions give a campfire item that grants class-like buffs to anyone (e.g. Blacksmithing Sharpening Wheel = Strength, Skinning Camp Chair = crit, Tailoring Faction Banner = Spirit, Enchanting Enchanted Lute = armor, Alchemy Mana Well, Herbalism Incense Candle, Leatherworking Camp Tent = rested XP) (per guides).
 - Mana regen: Spirit regen resumes 5 sec after your last mana-spending cast (per guides). Hit, crit and Haste are general stats; Expertise replaces weapon-skill bonuses; Spell Pierce is a stat (per guides).
+'''
 
-### Race and class combinations
-keywords: race class combinations, combinaciones raza clase, new combos, nuevas combinaciones, gnome priest, gnomo sacerdote, human hunter, humano cazador, dwarf shaman, enano chamán, orc mage, orco mago, troll warlock, trol brujo, undead paladin, no-muerto paladín, renegado paladín, horde paladin, alliance shaman
+[[sections]]
+id = "race-and-class-combinations"
+title = "Race and class combinations"
+keywords = [
+  "race class combinations",
+  "combinaciones raza clase",
+  "new combos",
+  "nuevas combinaciones",
+  "gnome priest",
+  "gnomo sacerdote",
+  "human hunter",
+  "humano cazador",
+  "dwarf shaman",
+  "enano chamán",
+  "orc mage",
+  "orco mago",
+  "troll warlock",
+  "trol brujo",
+  "undead paladin",
+  "no-muerto paladín",
+  "renegado paladín",
+  "horde paladin",
+  "alliance shaman",
+]
+body = '''
 - 6 new combos: Orc Mage, Troll Warlock, Undead Paladin (Horde); Human Hunter, Gnome Priest, Dwarf Shaman (Alliance). Paladins are no longer Alliance-only, Shamans no longer Horde-only; every class exists on both factions.
 - Human: Hunter (new), Mage, Paladin, Priest, Rogue, Warlock, Warrior.
 - Dwarf: Hunter, Paladin, Priest, Rogue, Shaman (new), Warrior.
@@ -605,29 +1457,166 @@ keywords: race class combinations, combinaciones raza clase, new combos, nuevas 
 - High Order Skyborne (Alliance): Druid, Hunter, Mage, Rogue, Warrior. Windshaper Skyborne (Horde): Druid, Hunter, Rogue, Shaman, Warrior.
 - Only Horde paladin race = Undead. Only Alliance shaman races = Dwarf. Druids: Night Elf, High Order Skyborne / Tauren, Windshaper Skyborne.
 - Race choice is permanent (guides warn; no race change mentioned). Racial throughput differences are small (Maxroll).
+'''
 
-### Racials overview (all races)
-keywords: racials, raciales, racial abilities, habilidades raciales, racial traits, rasgos raciales, removed racials, weapon specialization racial, resistance racial
+[[sections]]
+id = "racials-overview-all-races"
+title = "Racials overview (all races)"
+keywords = [
+  "racials",
+  "raciales",
+  "racial abilities",
+  "habilidades raciales",
+  "racial traits",
+  "rasgos raciales",
+  "removed racials",
+  "weapon specialization racial",
+  "resistance racial",
+]
+body = '''
 - Every race has 2 active + 2 passive racials. All weapon-skill racials (Sword/Mace/Axe/Gun/Bow specialization) and all resistance racials (Frost, Nature, Arcane, Shadow resistance) were REMOVED. Human Diplomacy removed (reputation bonus now the Legacy talent Diplomat).
 - Beta names that are NOT live: Dwarf "Earth Fury", Orc "Savage", Human "Sword Specialization"/"Mace Specialization", Dwarf "Mace Specialization", Orc "Axe Specialization" (these appeared in pre-launch articles; WH live data has Ruthless/Artisan's Precision/Command instead).
 - Druids can use racials while shapeshifted (per guides).
+'''
 
-### Alliance races: Human, Dwarf, Night Elf, Gnome
-keywords: human, humano, dwarf, enano, night elf, elfo de la noche, gnome, gnomo, Will to Survive, Voluntad de supervivencia, Perception, Percepción, Ruthless, Crueldad, The Human Spirit, El espíritu humano, Stoneform, Petraforma, Find Treasure, Buscar tesoro, Artisan's Precision, Precisión de artesano, Big Game Hunter, Caza mayor, Elune's Light, Luz de Elune, Shadowmeld, Fusión de las Sombras, Quickness, Prontitud, Wisp Spirit, Espíritu de fuego fatuo, Escape Artist, Artista del escape, Eureka, ¡Eureka!, Expansive Mind, Mente expansiva, Engineering Specialization, Especialización de ingeniería
+[[sections]]
+id = "alliance-races-human-dwarf-night-elf-gnome"
+title = "Alliance races: Human, Dwarf, Night Elf, Gnome"
+keywords = [
+  "human",
+  "humano",
+  "dwarf",
+  "enano",
+  "night elf",
+  "elfo de la noche",
+  "gnome",
+  "gnomo",
+  "Will to Survive",
+  "Voluntad de supervivencia",
+  "Perception",
+  "Percepción",
+  "Ruthless",
+  "Crueldad",
+  "The Human Spirit",
+  "El espíritu humano",
+  "Stoneform",
+  "Petraforma",
+  "Find Treasure",
+  "Buscar tesoro",
+  "Artisan's Precision",
+  "Precisión de artesano",
+  "Big Game Hunter",
+  "Caza mayor",
+  "Elune's Light",
+  "Luz de Elune",
+  "Shadowmeld",
+  "Fusión de las Sombras",
+  "Quickness",
+  "Prontitud",
+  "Wisp Spirit",
+  "Espíritu de fuego fatuo",
+  "Escape Artist",
+  "Artista del escape",
+  "Eureka",
+  "¡Eureka!",
+  "Expansive Mind",
+  "Mente expansiva",
+  "Engineering Specialization",
+  "Especialización de ingeniería",
+]
+body = '''
 - HUMAN (WH): Will to Survive (es: Voluntad de supervivencia) active, 3 min CD: removes all Stun effects (NEW; replaces the old human racial set). Perception (es: Percepción) active, 3 min CD: greatly increases stealth detection for 20 sec. Ruthless (es: Crueldad) passive: +1% crit chance with all spells and attacks (was 2% in beta). The Human Spirit (es: El espíritu humano) passive: +10% Spirit (was 5%).
 - DWARF (WH): Stoneform (es: Petraforma) active, 3 min CD: removes and grants immunity to Bleed, Poison and Disease, and -10% Physical damage taken for 8 sec (no longer +10% armor). Find Treasure (es: Buscar tesoro) active/tracking: shows treasure on minimap, sometimes increases treasure found; works alongside other tracking (per guides). Artisan's Precision (es: Precisión de artesano) passive: +1% hit with all spells and attacks (NEW, replaced beta Earth Fury). Big Game Hunter (es: Caza mayor) passive: +5% damage vs Beasts (NEW).
 - NIGHT ELF (WH): Elune's Light (es: Luz de Elune) active, 3 min CD: +10% crit with all spells/attacks for 15 sec (NEW). Shadowmeld (es: Fusión de las Sombras) active: 10 sec CD out of combat; usable in combat (discourages attacks / drops threat) but then CD becomes 2 min. Quickness (es: Prontitud) passive: +1% dodge, +2% movement speed, NE rogues/druids stealth as if 1 level higher. Wisp Spirit (es: Espíritu de fuego fatuo) passive: wisp on death, +75% move speed.
 - GNOME (WH): Escape Artist (es: Artista del escape) active, 2 min CD: removes movement-impairing effects and 3 sec immunity to them. Eureka! (es: ¡Eureka!) active, 2 min CD, NEW: for 8 sec your damaging (priest: damaging or healing) abilities cost 10% less (Mana/Rage/Energy by class) and deal/heal 10% more (non-periodic for warrior/rogue/warlock/priest). Expansive Mind (es: Mente expansiva) passive: +5% max Mana (warrior: +5% max Rage, rogue: +5% max Energy). Engineering Specialization (es: Especialización de ingeniería) passive: engineering devices fail/backfire 20% less (no longer +15 Engineering skill). Arcane Resistance removed.
+'''
 
-### Horde races: Orc, Undead, Tauren, Troll
-keywords: orc, orco, undead, no-muerto, renegado, forsaken, tauren, troll, trol, Blood Fury, Furia sangrienta, Shatter Curse, Trizar maldición, Command, Ordenar, Hardiness, Firmeza, Will of the Forsaken, Voluntad de los Renegados, Cannibalize, Canibalizar, Underwater Breathing, Respiración subacuática, Touch of the Grave, Toque de la tumba, War Stomp, Pisotón de guerra, Cultivation, Cultivo, Plainsrunning, Correr planicies, Endurance, Aguante, Berserking, Iracundia, Rapid Regeneration, Regeneración rápida, Beast Slaying, Matanza de bestias, Regeneration, Regeneración
+[[sections]]
+id = "horde-races-orc-undead-tauren-troll"
+title = "Horde races: Orc, Undead, Tauren, Troll"
+keywords = [
+  "orc",
+  "orco",
+  "undead",
+  "no-muerto",
+  "renegado",
+  "forsaken",
+  "tauren",
+  "troll",
+  "trol",
+  "Blood Fury",
+  "Furia sangrienta",
+  "Shatter Curse",
+  "Trizar maldición",
+  "Command",
+  "Ordenar",
+  "Hardiness",
+  "Firmeza",
+  "Will of the Forsaken",
+  "Voluntad de los Renegados",
+  "Cannibalize",
+  "Canibalizar",
+  "Underwater Breathing",
+  "Respiración subacuática",
+  "Touch of the Grave",
+  "Toque de la tumba",
+  "War Stomp",
+  "Pisotón de guerra",
+  "Cultivation",
+  "Cultivo",
+  "Plainsrunning",
+  "Correr planicies",
+  "Endurance",
+  "Aguante",
+  "Berserking",
+  "Iracundia",
+  "Rapid Regeneration",
+  "Regeneración rápida",
+  "Beast Slaying",
+  "Matanza de bestias",
+  "Regeneration",
+  "Regeneración",
+]
+body = '''
 - ORC (WH): Blood Fury (es: Furia sangrienta) active, 2 min CD (was 3): +10% Attack Power AND Spell Power for 15 sec (no healing debuff). Shatter Curse (es: Trizar maldición) active, 3 min CD, NEW: removes all Curses and Banes and -5% Magical damage taken for 8 sec. Command (es: Ordenar) passive: Hunter and Warlock pet damage +5%. Hardiness (es: Firmeza) passive: stun duration -20%. Axe Specialization removed.
 - UNDEAD (WH): Will of the Forsaken (es: Voluntad de los Renegados) active, 2 min CD: removes Charm, Fear, Sleep. Cannibalize (es: Canibalizar) active, 2 min CD: 7% of max Health and Mana every 2 sec for 10 sec from a Humanoid/Undead corpse within 5 yd; broken by movement/action/damage (now also restores mana). Underwater Breathing (es: Respiración subacuática) passive: breath lasts 300% longer. Touch of the Grave (es: Toque de la tumba) passive, NEW: spells/attacks have a chance (WH shows 30% and 20% variants; 20% for paladins per guides) to drain Health up to 5% of your max Health, 15 sec internal CD. Shadow Resistance removed.
 - TAUREN (WH): War Stomp (es: Pisotón de guerra) active, 0.5 sec cast, 1.5 min CD: stuns up to 5 enemies within 8 yd for 2 sec. Cultivation (es: Cultivo) active, 15 min CD, NEW: duplicates a nearby herb you can harvest without Herbalism (each herb once). Plainsrunning (es: Correr planicies) passive, NEW: +2% move speed per 5 sec moving, max +60%; reduced by taking damage or standing still; does not affect mounted speed. Endurance (es: Aguante) passive: +5% total Health. Nature Resistance removed.
 - TROLL (WH): Berserking (es: Iracundia) active, 3 min CD: +10% casting and attack speed for 15 sec (flat 10%, not health-based). Rapid Regeneration (es: Regeneración rápida) active, 3 min CD, NEW: channel 6 sec, regenerate 50% of max Health; cancelled by movement/action/damage. Beast Slaying (es: Matanza de bestias) passive: +5% damage vs Beasts. Regeneration (es: Regeneración) passive: +20% health regen and 20% of regen continues in combat. Any old weapon-skill racial is gone (all weapon-skill racials removed).
+'''
 
-### Skyborne (new race: High Order and Windshapers)
-keywords: Skyborne, cielonato, cielonatos, High Order Skyborne, Alto Orden, Windshaper Skyborne, Windshapers, formavientos, Zephras Isle, Isla de Zephras, Thendal Village, Valanaar, Walk on Air, Caminar sobre el aire, Read Leyline, Leer línea Ley, Skysight, Visión cielonata, Wind Blessed, Bendición del viento, Elemental Insight, Perspicacia elemental, Galestrider, Zancavendavales, Attuned, Charged, Skywall
+[[sections]]
+id = "skyborne-new-race-high-order-and-windshapers"
+title = "Skyborne (new race: High Order and Windshapers)"
+keywords = [
+  "Skyborne",
+  "cielonato",
+  "cielonatos",
+  "High Order Skyborne",
+  "Alto Orden",
+  "Windshaper Skyborne",
+  "Windshapers",
+  "formavientos",
+  "Zephras Isle",
+  "Isla de Zephras",
+  "Thendal Village",
+  "Valanaar",
+  "Walk on Air",
+  "Caminar sobre el aire",
+  "Read Leyline",
+  "Leer línea Ley",
+  "Skysight",
+  "Visión cielonata",
+  "Wind Blessed",
+  "Bendición del viento",
+  "Elemental Insight",
+  "Perspicacia elemental",
+  "Galestrider",
+  "Zancavendavales",
+  "Attuned",
+  "Charged",
+  "Skywall",
+]
+body = '''
 - New race (es: cielonato, confirmed via "Tabardo cielonato"/"Visión cielonata"). Descendants of Highborne exiles who bonded with wind spirits (Skywall link); the island's wind spirits vanished, which drives the starting story.
 - Two branches: High Order Skyborne = Alliance; Windshaper Skyborne = Horde. Same model, different faction, classes and one racial.
 - Classes: High Order = Druid, Hunter, Mage, Rogue, Warrior. Windshapers = Druid, Hunter, Rogue, Shaman, Warrior. (No Skyborne priest, paladin or warlock; no High Order shaman; no Windshaper mage.)
@@ -640,9 +1629,42 @@ keywords: Skyborne, cielonato, cielonatos, High Order Skyborne, Alto Orden, Wind
 - Druid: Skyborne druids get unique bird-like (beaked, feathered) Bear, Cat and Travel forms (travel form is ground-based); default blue/white; 4 color schemes at the barber (Default Blue and White, Deep Purple and Blue, Umber, Empyrean). HD models only at launch, SD planned 2027 (per guides). Bear Form quest "The Great Ursera Spirit" (es: El gran espíritu de Ursera) lvl 10 on Zephras Isle; Cat Form "The Great Windborne Cat Spirit" in Moonglade (see Druid).
 - Mounts: Galestrider (es: Zancavendavales), learned with Galestrider Riding from Genn Fairweather (stablemaster and riding trainer, Zephras Isle 53.8, 81.2) for BOTH factions; quest "Your First Riding Galestrider" lets you pick Empyrean, Stormy or Umber Galestrider (lvl 40, account-wide mount). Swift versions at 60 (a "very fast" crane, e.g. Swift Empyrean Galestrider, es: Zancavendavales empíreo presto). Skyborne must return to Zephras Isle to learn riding (per guides).
 - Customization: face, skin, hair, eyes, ears, eyebrows, feathers, tattoos, earrings/jewelry; HD only at launch.
+'''
 
-### Priest racial spells (every race)
-keywords: priest racials, raciales de sacerdote, Divine Grace, Gracia divina, Feedback, Rebote, Desperate Prayer, Rezo desesperado, Chastise, Castigar, Starshards, Fragmentos estelares, Elune's Grace, Gracia de Elune, Confounding Flash, Destello desconcertante, Contingency Plan, Plan de contingencia, Touch of Weakness, Toque de debilidad, Dark Sacrifice, Sacrificio oscuro, Hex of Weakness, Maleficio de debilidad, Shadowguard, Guardia de las Sombras, Fear Ward, Devouring Plague
+[[sections]]
+id = "priest-racial-spells-every-race"
+title = "Priest racial spells (every race)"
+keywords = [
+  "priest racials",
+  "raciales de sacerdote",
+  "Divine Grace",
+  "Gracia divina",
+  "Feedback",
+  "Rebote",
+  "Desperate Prayer",
+  "Rezo desesperado",
+  "Chastise",
+  "Castigar",
+  "Starshards",
+  "Fragmentos estelares",
+  "Elune's Grace",
+  "Gracia de Elune",
+  "Confounding Flash",
+  "Destello desconcertante",
+  "Contingency Plan",
+  "Plan de contingencia",
+  "Touch of Weakness",
+  "Toque de debilidad",
+  "Dark Sacrifice",
+  "Sacrificio oscuro",
+  "Hex of Weakness",
+  "Maleficio de debilidad",
+  "Shadowguard",
+  "Guardia de las Sombras",
+  "Fear Ward",
+  "Devouring Plague",
+]
+body = '''
 - Every priest race now has TWO race spells, earned via class quests at level 10 and 20 (higher ranks from trainer). Fear Ward (es: Custodia de miedo, 3 min CD) and Devouring Plague (es: Peste devoradora) are now baseline for ALL priests at level 20 (WH).
 - Human: 10 Divine Grace (es: Gracia divina, NEW: instant heal on ally below 50% HP, removes Weakened Soul, not self, 10 min CD); 20 Feedback (es: Rebote; quest "Arcane Feedback").
 - Dwarf: 10 Desperate Prayer (es: Rezo desesperado, self heal, 10 min CD); 20 Chastise (es: Castigar, NEW: Holy damage + immobilize 2 sec, Humanoids only, 2 min CD).
@@ -651,9 +1673,48 @@ keywords: priest racials, raciales de sacerdote, Divine Grace, Gracia divina, Fe
 - Undead: 10 Touch of Weakness (es: Toque de debilidad); 20 Dark Sacrifice (es: Sacrificio oscuro, NEW: convert own Health to Mana over 15 sec, 10 min CD).
 - Troll: 10 Hex of Weakness (es: Maleficio de debilidad); 20 Shadowguard (es: Guardia de las Sombras).
 - Maxroll's race summary swaps the 10/20 order for Dwarf/NE/Undead; WH trainer data and quest tables use the order above.
+'''
 
-### Warrior
-keywords: warrior, guerrero, arms, armas, fury, furia, protection, protección, tank, Victory Rush, Ataque de la victoria, Tactical Mastery, Maestría táctica, Slam, Embate, Mortal Strike, Golpe mortal, Bloodthirst, Sed de sangre, Shield Slam, Embate con escudo, Death Wish, Deseo de la Muerte, Reckless Swings, Golpes temerarios, Weaponmaster, Maestro de armas, Spearing Strike, Lanzazo, Vanguard, Vanguardia, Defensive Stance quest, Berserker Stance quest, The Islander
+[[sections]]
+id = "warrior"
+title = "Warrior"
+keywords = [
+  "warrior",
+  "guerrero",
+  "arms",
+  "armas",
+  "fury",
+  "furia",
+  "protection",
+  "protección",
+  "tank",
+  "Victory Rush",
+  "Ataque de la victoria",
+  "Tactical Mastery",
+  "Maestría táctica",
+  "Slam",
+  "Embate",
+  "Mortal Strike",
+  "Golpe mortal",
+  "Bloodthirst",
+  "Sed de sangre",
+  "Shield Slam",
+  "Embate con escudo",
+  "Death Wish",
+  "Deseo de la Muerte",
+  "Reckless Swings",
+  "Golpes temerarios",
+  "Weaponmaster",
+  "Maestro de armas",
+  "Spearing Strike",
+  "Lanzazo",
+  "Vanguard",
+  "Vanguardia",
+  "Defensive Stance quest",
+  "Berserker Stance quest",
+  "The Islander",
+]
+body = '''
 - Rage: from damage dealt based on weapon speed, crits give 75% more Rage; Rage from damage taken ignores armor and absorbs.
 - New/changed baseline: Tactical Mastery baseline at 14 (keep 10 Rage on stance swap; 25 with talent) (es: Maestría táctica). Victory Rush at 20 (es: Ataque de la victoria; usable 20 sec after killing a non-trivial enemy, heals 10% max HP, 30 sec CD). Slam reworked: 15 Rage, 1.5 sec cast, 15 sec CD (was 18) (es: Embate). Berserker Rage at 30. Recklessness, Retaliation and Shield Wall no longer share a CD; Retaliation and Shield Wall 15 min. Thunder Clap scales with AP, 6 sec CD, usable in Defensive Stance; Rend scales with AP. Defensive Stance threat bonus 80% (from 30%). Several old talents made baseline (Improved Battle/Demoralizing Shout, Improved Shield Block, Improved Taunt).
 - Removed: weapon specialization talents (Axe/Mace/Sword/Polearm) merged into Weaponmaster; One-Handed Weapon Spec. Beta talents Raging Blows, Boundless Rage not live.
@@ -663,9 +1724,51 @@ keywords: warrior, guerrero, arms, armas, fury, furia, protection, protección, 
 - Leveling (per guides): Arms 2H (Mortal Strike) for most; Protection 1H+shield is safe/no downtime for solo grinding (Method); Fury weak until ~36 (Maxroll). Endgame: Fury = main PvE DPS, Arms leans PvP, Protection = main tank (per guides).
 - Class quests: lvl 10 Defensive Stance (also Sunder Armor, Taunt): Alliance "A Warrior's Training" (Goldshire/Dolanaar/Kharanos), Horde "Veteran Uzzek" (Razor Hill/Bloodhoof/Brill). Lvl 30 Berserker Stance: "The Islander" from any capital warrior trainer except Darnassus -> Klannoc Macleod on Fray Island, The Barrens; also Intercept; Whirlwind Axe chain (Alterac Mountains, Cyclonian) (per guides; quest names WH).
 - Proficiencies: cloth, leather, mail, shield from 1; Plate at 40 from class trainer; all weapons except wands; polearms at 20.
+'''
 
-### Paladin
-keywords: paladin, paladín, holy, sagrado, retribution, reprensión, protection, protección, Holy Strike, Golpe Sagrado, Seal of Fury, Sello de furia, Consecration, Righteous Fury, Unsealed Wrath, Cólera desellada, Light's Vigil, Vigilia de la Luz, Shieldsworn, Juramento de escudo, Templar's Bulwark, Baluarte de templario, Swift Judgement, Juicio presto, Oath of Light, Juramento de luz, Sacred Arbiter, Seal of Command, undead paladin, Bandarion Keep, Danitha Morr, Summon Warhorse, Invocar corcel de guerra, Summon Charger, Forsaken Charger, Invocar destrero de los Renegados, Tome of Nobility
+[[sections]]
+id = "paladin"
+title = "Paladin"
+keywords = [
+  "paladin",
+  "paladín",
+  "holy",
+  "sagrado",
+  "retribution",
+  "reprensión",
+  "protection",
+  "protección",
+  "Holy Strike",
+  "Golpe Sagrado",
+  "Seal of Fury",
+  "Sello de furia",
+  "Consecration",
+  "Righteous Fury",
+  "Unsealed Wrath",
+  "Cólera desellada",
+  "Light's Vigil",
+  "Vigilia de la Luz",
+  "Shieldsworn",
+  "Juramento de escudo",
+  "Templar's Bulwark",
+  "Baluarte de templario",
+  "Swift Judgement",
+  "Juicio presto",
+  "Oath of Light",
+  "Juramento de luz",
+  "Sacred Arbiter",
+  "Seal of Command",
+  "undead paladin",
+  "Bandarion Keep",
+  "Danitha Morr",
+  "Summon Warhorse",
+  "Invocar corcel de guerra",
+  "Summon Charger",
+  "Forsaken Charger",
+  "Invocar destrero de los Renegados",
+  "Tome of Nobility",
+]
+body = '''
 - Races: Human, Dwarf (Alliance); Undead (Horde, NEW). No Blood Elves.
 - New baseline: Holy Strike at 6 (es: Golpe Sagrado, 10 sec CD, weapon dmg + Holy). Seal of Fury at 10 (es: Sello de furia: tank seal, bonus Holy damage per swing, absorb with a shield; its Judgement taunts 3 sec). Righteous Fury at 10 (+33% threat, +90% threat from Holy damage). Consecration and Blessing of Kings baseline at 20. Lay on Hands CD 20 min. Judgement no longer consumes the Seal; Seals last 30 sec; Judgement counts as a ranged attack (Nov 11). Baseline seal twisting removed. Resistance auras raid-wide 30 yd; blessings 1 hour (per guides).
 - Removed (Nov 3): Blessing of Salvation, Mass Salvation, Revoke, Blessing of Light; Twist of Light, Instrument of Law, Improved Seal of Fury talents. Also Blessing of Sanctuary, Sanctity Aura (deep dive). Voice of Truth is listed as trainable at 20 in WH data (unclear).
@@ -676,9 +1779,45 @@ keywords: paladin, paladín, holy, sagrado, retribution, reprensión, protection
 - Class quests ALLIANCE: lvl 12 Redemption "Tome of Divinity" (Duthorian Rall, Cathedral, Stormwind); lvl 40 FREE mount "The Tome of Nobility" (Duthorian Rall; Ironforge trainers send you) -> Summon Warhorse (es: Invocar corcel de guerra); lvl 60 epic Summon Charger (es: Invocar a cargador) chain starting "Lord Grayson Shadowbreaker" (Stormwind), ends in Scholomance (~350g materials per guides).
 - Class quests UNDEAD (Forever-exclusive, hub Bandarion Keep, Whispering Wood, NW Tirisfal ~21.5, 48): lvl ~11 "A Second Home" from Shari Stilwell (paladin trainer, Brill) -> Breton Samuels; Redemption via "A Lesson in Divinity" chain from Danitha Morr (wiki; Maxroll says "A Second Home"); lvl 40 FREE mount quest "A Paladin's Steed" (WH quest 94971, from Danitha Morr, rewards Summon Warhorse); lvl 60 Summon Forsaken Charger (es: Invocar destrero de los Renegados) chain beginning "A Worthy Endeavor" (Danitha Morr) incl. Ott of Tarren Mill, Nathanos Blightcaller, Dire Maul (WH quests; order per research). Names "A Trusty Steed"/"Justice and Retribution" are beta datamines, NOT found on WH.
 - Proficiencies: cloth, leather, mail, shield from 1; Plate at 40 (trainer); 1H/2H maces start; 1H/2H axes and swords trainable; polearms at 20; Librams.
+'''
 
-### Hunter
-keywords: hunter, cazador, beast mastery, bestias, marksmanship, puntería, survival, supervivencia, Aimed Shot, Disparo apuntado, traps, trampas, Summon Hawk, Invocar halcón, Lone Wolf, Lobo solitario, Sniper Shot, Disparo de francotirador, Careful Aim, Afinar la puntería, Lacerating Strikes, Golpes lacerantes, Strider Kick, Patada de zancudo, Expose Prey, Exponer presa, Bestial Wrath, Ira de bestias, Taming the Beast, human hunter, dead zone
+[[sections]]
+id = "hunter"
+title = "Hunter"
+keywords = [
+  "hunter",
+  "cazador",
+  "beast mastery",
+  "bestias",
+  "marksmanship",
+  "puntería",
+  "survival",
+  "supervivencia",
+  "Aimed Shot",
+  "Disparo apuntado",
+  "traps",
+  "trampas",
+  "Summon Hawk",
+  "Invocar halcón",
+  "Lone Wolf",
+  "Lobo solitario",
+  "Sniper Shot",
+  "Disparo de francotirador",
+  "Careful Aim",
+  "Afinar la puntería",
+  "Lacerating Strikes",
+  "Golpes lacerantes",
+  "Strider Kick",
+  "Patada de zancudo",
+  "Expose Prey",
+  "Exponer presa",
+  "Bestial Wrath",
+  "Ira de bestias",
+  "Taming the Beast",
+  "human hunter",
+  "dead zone",
+]
+body = '''
 - Races: Dwarf, Night Elf, Human (NEW), High Order Skyborne / Orc, Tauren, Troll, Windshaper Skyborne.
 - Changes: Aimed Shot baseline at 20 (no talent). Traps usable in combat; all traps share one 30 sec CD (Nov 3). Arcane Shot no longer shares CD with Aimed Shot. 8-yd dead zone remains. Enchanted Flare at 32 (stealth reveal); Aspect of the Falcon at 60; Aspect of the Beast gives melee AP. Removed: Wyvern Sting, Killer Instinct, Monster/Humanoid Slaying, Improved Feign Death. Trueshot Aura only gives Ranged AP. Nov 10: Arcane Shot and Summon Hawk cost 11% base mana; hawk melee +80%.
 - Beast Mastery (WH): 16 Summon Hawk (es: Invocar halcón, NEW, learned at 25: dive-bomb + hawk attacks 18 sec, up to 2 hawks, shares 6 sec CD with Arcane Shot); 21 Intimidation; 31 Bestial Wrath (es: Ira de bestias). Row1: Focused Fire, Deadly Aspects.
@@ -688,16 +1827,70 @@ keywords: hunter, cazador, beast mastery, bestias, marksmanship, puntería, surv
 - Leveling: Beast Mastery (Maxroll "clear winner", Method, WT). Endgame: Marksmanship most likely best; Survival = melee-weaving (per guides).
 - Class quest: "Taming the Beast" chain at lvl 10 (Tame Beast; final turn-in in capital gives Feed Pet, Beast Training, Revive Pet). Human hunters: Josephine Carson, Goldshire (41.2, 66.2), tame a Rockhide Boar. Skyborne: Quel'ana Quickgale, Valanaar. Orc/Troll Razor Hill, Tauren Bloodhoof, Dwarf Kharanos, NE Dolanaar.
 - Proficiencies: cloth, leather; Mail at 40 (trainer); bows, guns, crossbows, daggers, fist, 1H/2H axes and swords, staves, thrown; polearms at 20; dual wield at 20.
+'''
 
-### Hunter pets
-keywords: hunter pets, mascotas de cazador, pet families, familias de mascotas, fox, zorro, Trickster's Dance, Baile de timador, pet abilities, tame, domesticar, pet scaling, happiness
+[[sections]]
+id = "hunter-pets"
+title = "Hunter pets"
+keywords = [
+  "hunter pets",
+  "mascotas de cazador",
+  "pet families",
+  "familias de mascotas",
+  "fox",
+  "zorro",
+  "Trickster's Dance",
+  "Baile de timador",
+  "pet abilities",
+  "tame",
+  "domesticar",
+  "pet scaling",
+  "happiness",
+]
+body = '''
 - Pets scale from the hunter: 10% of hunter AP and 100% of hunter crit (per guides; Method adds 30% armor and 2 HP per hunter Stamina). Pets no longer receive player buffs (per guides). Focus regenerates continuously. Pet health 115% of normal after Nov 10 fix. Dec 8 hotfix (Blizz): hunter and warlock pets get 25% more base health and health scaling, deal 20% less auto-attack damage (a bug fix), and Mend Pet heals 25% more; pet hit chance now comes from the hunter's ranged hit.
 - Each family has ONE unique special ability (deep dive/WT): Bat Sonic Blast; Bear Swipe (multi-target); Bird of Prey (ex-Owl) Mine! (disarm); Boar Charge; Carrion Bird Demoralizing Screech; Cat Prowl; Core Hound Lava Breath; Crab Pinch; Crocolisk Dismember (-50% healing); Fox Trickster's Dance; Gorilla Thunderstomp; Hyena Tendon Rip; Raptor Savage Rend (bleed); Scorpid Scorpid Poison; Spider Web; Tallstrider Dust Cloud (armor reduction); Turtle Shell Shield; Wind Serpent Lightning Breath; Wolf Furious Howl (party AP; no stack with Battle Shout).
 - Fox = NEW family (offensive), Trickster's Dance (es: Baile de timador: +dodge and attack speed 12 sec), diet fruit and meat.
 - First tame at 10. Pet training points/Beast Training still used (per guides).
+'''
 
-### Rogue
-keywords: rogue, pícaro, assassination, asesinato, combat, combate, subtlety, sutileza, Shank, Apuñalar, Poised, Disposición, Mutilate, Mutilar, Adrenaline Rush, Subidón de adrenalina, Death Mark, Marca de muerte, Venom, Veneno, Blade Flurry, Hack and Slash, Cortar y rebanar, Flawless Execution, Ejecución impecable, Sap, Zapar, axes, hachas, poisons, venenos
+[[sections]]
+id = "rogue"
+title = "Rogue"
+keywords = [
+  "rogue",
+  "pícaro",
+  "assassination",
+  "asesinato",
+  "combat",
+  "combate",
+  "subtlety",
+  "sutileza",
+  "Shank",
+  "Apuñalar",
+  "Poised",
+  "Disposición",
+  "Mutilate",
+  "Mutilar",
+  "Adrenaline Rush",
+  "Subidón de adrenalina",
+  "Death Mark",
+  "Marca de muerte",
+  "Venom",
+  "Veneno",
+  "Blade Flurry",
+  "Hack and Slash",
+  "Cortar y rebanar",
+  "Flawless Execution",
+  "Ejecución impecable",
+  "Sap",
+  "Zapar",
+  "axes",
+  "hachas",
+  "poisons",
+  "venenos",
+]
+body = '''
 - Races: Human, Dwarf, Night Elf, Gnome, High Order Skyborne / Orc, Troll, Undead, Windshaper Skyborne.
 - Changes: Rogues can use One-Handed Axes. Sap does NOT break Stealth (es: Zapar). Poisons have more charges, scale with AP, can crit, and stack with sharpening stones / temporary enchants and Windfury Totem. Shank NEW at 24 (es: Apuñalar: 5 Energy, 10 sec CD, off-hand 50% weapon dmg, generates 15 Energy, cannot miss; rank 2 at 44 = 25 Energy). Poised NEW at 18 (es: Disposición: at full Energy out of combat, next ability -10 Energy). Deadly/Instant poison AP scaling doubled (Nov 3).
 - Assassination (WH): 11 Vigor, Blood Splatter (NEW), Lethality; 16 Cold Blood, Vile Poisons, Improved Poisons; 21 Relentless Strikes, Venom (es: Veneno, NEW: Shank -> +30% poison dmg, +20% application 6 sec); 26 Seal Fate; 31 Mutilate (es: Mutilar, now capstone). Murder removed.
@@ -706,9 +1899,39 @@ keywords: rogue, pícaro, assassination, asesinato, combat, combate, subtlety, s
 - Leveling: Combat (solo); Subtlety for groups/daggers (Method Nov 14). Assassination not recommended to start (WT). Endgame: all melee DPS; Combat = cleave (per guides).
 - Class quests: lvl 20 poisons chain per guides: Alliance Master Mathias Shaw, Stormwind ("Mathias and the Defias" -> Westfall -> "Klaven's Tower"); Horde Shenthul, Cleft of Shadow, Orgrimmar ("The Shattered Salute" -> "Deep Cover"). Lockpicking at 16 from trainer.
 - Proficiencies: cloth, leather; daggers, fist, 1H axes (NEW), 1H maces, 1H swords, bows, crossbows, guns, thrown.
+'''
 
-### Priest
-keywords: priest, sacerdote, discipline, disciplina, holy, sagrado, shadow, sombras, Penance, Penitencia, Power Infusion, Infusión de poder, Prayer of Mending, Rezo de alivio, Shadowform, Forma de las Sombras, Shadow Word: Death, Palabra de las Sombras: muerte, Divine Spirit, Espíritu divino, Holy Binding, Devouring Contagion, Contagio devorador, Divine Aegis, gnome priest
+[[sections]]
+id = "priest"
+title = "Priest"
+keywords = [
+  "priest",
+  "sacerdote",
+  "discipline",
+  "disciplina",
+  "holy",
+  "sagrado",
+  "shadow",
+  "sombras",
+  "Penance",
+  "Penitencia",
+  "Power Infusion",
+  "Infusión de poder",
+  "Prayer of Mending",
+  "Rezo de alivio",
+  "Shadowform",
+  "Forma de las Sombras",
+  "Shadow Word: Death",
+  "Palabra de las Sombras: muerte",
+  "Divine Spirit",
+  "Espíritu divino",
+  "Holy Binding",
+  "Devouring Contagion",
+  "Contagio devorador",
+  "Divine Aegis",
+  "gnome priest",
+]
+body = '''
 - Races: Human, Dwarf, Night Elf, Gnome (NEW) / Undead, Troll. No Skyborne/Tauren/Orc priests.
 - Changes: Fear Ward and Devouring Plague for ALL priests at 20 (WH). Divine Spirit baseline at 30 (es: Espíritu divino). Shadow Word: Death baseline at 32 (es: Palabra de las Sombras: muerte; 30% max HP backlash if target survives). Lightwell baseline at 40. Holy Nova is a Holy talent. Prayer of Healing affects the target's party; multiple priests' Renews stack. Power Word: Shield can be overwritten by equal/higher rank. Binding Heal removed (replaced by Holy Binding).
 - Discipline (WH): 11 Inner Focus, Meditation, Mental Agility; 16 Soul Warding; 21 Penance (es: Penitencia), Renewed Hope; 26 Divine Aegis; 31 Power Infusion (es: Infusión de poder).
@@ -717,9 +1940,47 @@ keywords: priest, sacerdote, discipline, disciplina, holy, sagrado, shadow, somb
 - Leveling: healing/Disc-leaning build to ~39 then Shadow at 40 (Method); Maxroll: Shadow solo, Disc for dungeons. Endgame (per guides): Holy raid healer, Disc tank healer (Power Infusion), Shadow DPS.
 - Class quests: race spells at 10 and 20 (see Priest racial spells).
 - Proficiencies: cloth; daggers, 1H maces, staves, wands.
+'''
 
-### Shaman
-keywords: shaman, chamán, elemental, enhancement, mejora, restoration, restauración, totems, tótems, Call of the Elements, Llamada de los elementos, Totemic Call, Llamada totémica, Totemic Recall, Regreso totémico, Lightning Mastery, Maestría de Relámpago, Call of Thunder, Llamada del trueno, Rage of the Farseer, Ira del clarividente, Maelstrom Weapon, Arma vorágine, Stormstrike, Golpe de tormenta, Riptide, Mareas vivas, Water Shield, Escudo de agua, Lava Burst, dwarf shaman, totem quests, Call of Earth
+[[sections]]
+id = "shaman"
+title = "Shaman"
+keywords = [
+  "shaman",
+  "chamán",
+  "elemental",
+  "enhancement",
+  "mejora",
+  "restoration",
+  "restauración",
+  "totems",
+  "tótems",
+  "Call of the Elements",
+  "Llamada de los elementos",
+  "Totemic Call",
+  "Llamada totémica",
+  "Totemic Recall",
+  "Regreso totémico",
+  "Lightning Mastery",
+  "Maestría de Relámpago",
+  "Call of Thunder",
+  "Llamada del trueno",
+  "Rage of the Farseer",
+  "Ira del clarividente",
+  "Maelstrom Weapon",
+  "Arma vorágine",
+  "Stormstrike",
+  "Golpe de tormenta",
+  "Riptide",
+  "Mareas vivas",
+  "Water Shield",
+  "Escudo de agua",
+  "Lava Burst",
+  "dwarf shaman",
+  "totem quests",
+  "Call of Earth",
+]
+body = '''
 - Races: Dwarf (NEW, only Alliance shaman) / Orc, Tauren, Troll, Windshaper Skyborne.
 - Changes: totem buffs persist 5 min; totem GCD 1 sec (deep dive; not visible in tooltips); totem tracking UI. Weapon imbues last 60 min and stack with temporary enchants; Windfury and Flametongue (weapon/totem) are party-wide; imbues and weapon totems usable together (Nov 10). Fire Nova is a spell at 12 (explodes around your Fire totem). Call of the Elements at 20 (es: Llamada de los elementos: drop up to 4 totems from the Totem Bar), Call of the Ancestors 30, Call of the Spirits 40; Totemic Recall 20 (es: Regreso totémico, refunds 25% mana); Totemic Call 22 (es: Llamada totémica: relocates your totems to you, 30 sec CD; formerly "Totemic Projection" in guides). Lightning Bolt/Chain Lightning retuned (Chain Lightning 2.5 sec cast).
 - Elemental (WH): 16 Earthbound (es: Vinculado a la tierra: Earthbind roots 5 sec); 21 Call of Thunder (es: Llamada del trueno: +5% crit LB/CL; REPLACED Lava Burst, which was removed Nov 3), Lightning Overload 30%; 26 Elemental Fury; 31 Lightning Mastery (es: Maestría de Relámpago; renamed Elemental Mastery: LB -0.5 sec cast and Chain Lightning no CD for 15 sec).
@@ -728,9 +1989,48 @@ keywords: shaman, chamán, elemental, enhancement, mejora, restoration, restaura
 - Leveling: Enhancement (Method, Maxroll; Stormstrike at 25, Rage of the Farseer at 40). Endgame (per guides): Elemental ranged, Enhancement melee (tanking possible but not realized), Restoration healer.
 - Totem quests: Earth lvl 4 "Call of Earth" (Orc/Troll Valley of Trials; Tauren Seer Ravenfeather; DWARF Teo Hammerstorm, Anvilmar, Dun Morogh 28.8, 66.2: Iceclaw Bear Pendants, Earth Sapta, Rough Quartz -> Earth Totem; WINDSHAPER Windshaper Boro, Thendal Village, Zephras Isle 42.7, 23.5). Fire lvl 10 "Call of Fire" (Horde Searn Firewarder, Orgrimmar; Alliance Ingrid Dunwald, Kharanos, or Eldrun Stormbreaker, Ironforge -> Bruegs Kindleborn, Dun Morogh -> Braldir Ashmantle, Loch Modan). Water lvl 20 "Call of Water" (Horde Searn Firewarder; Alliance Eldrun Stormbreaker -> Norric Lochthane, Loch Modan -> Hervdana Saegrund, Wetlands). Air lvl 30 "Call of Air" (Horde -> Prate Cloudseer, Thousand Needles; Alliance -> Veyric Thundervein, Arathi Highlands).
 - Proficiencies: cloth, leather, shield; Mail at 40 from class trainer; maces, staves start; axes, 2H axes/maces, fist, daggers from weapon trainer; totems in relic slot.
+'''
 
-### Mage
-keywords: mage, mago, arcane, arcano, fire, fuego, frost, escarcha, Frostfire Bolt, Descarga de Pirofrío, Comprehend Scroll, Entender pergamino, Comprehension, comprensión, Arcane Blast, Explosión Arcana, Arcane Wrath, Cólera Arcana, Missile Barrage, Tromba de misiles, Ice Lance, Lanza de hielo, Fingers of Frost, Dedos de Escarcha, Heating Up, Calentamiento, Accelerant, Acelerante, Ice Barrier, Barrera de hielo, Combustion, Arcane Power, Teleport Dalaran, orc mage
+[[sections]]
+id = "mage"
+title = "Mage"
+keywords = [
+  "mage",
+  "mago",
+  "arcane",
+  "arcano",
+  "fire",
+  "fuego",
+  "frost",
+  "escarcha",
+  "Frostfire Bolt",
+  "Descarga de Pirofrío",
+  "Comprehend Scroll",
+  "Entender pergamino",
+  "Comprehension",
+  "comprensión",
+  "Arcane Blast",
+  "Explosión Arcana",
+  "Arcane Wrath",
+  "Cólera Arcana",
+  "Missile Barrage",
+  "Tromba de misiles",
+  "Ice Lance",
+  "Lanza de hielo",
+  "Fingers of Frost",
+  "Dedos de Escarcha",
+  "Heating Up",
+  "Calentamiento",
+  "Accelerant",
+  "Acelerante",
+  "Ice Barrier",
+  "Barrera de hielo",
+  "Combustion",
+  "Arcane Power",
+  "Teleport Dalaran",
+  "orc mage",
+]
+body = '''
 - Races: Human, Gnome, High Order Skyborne / Undead, Troll, Orc (NEW).
 - Changes: Frostfire Bolt baseline trainer spell from level 40 (ranks 40/50/60) (es: Descarga de Pirofrío; Fire+Frost, uses the lower resistance, DoT + slow); Maxroll's "level 50" is rank 2. Comprehend Scroll at 6 (es: Entender pergamino): new mage minor tradeskill Comprehension, deciphers untranslated scrolls from the world (rewards consumables/gear e.g. Coldflame Saber); failure can turn you into a sheep (per guides). Teleport: Dalaran at 50. Ignite gives each mage a unique debuff. Frost Blast removed. Arcane Focus merged into Precision; Piercing Ice removed.
 - Arcane (WH): row2 Missile Barrage (es: Tromba de misiles); 11 Arcane Blast talent (es: Explosión Arcana; 4 stacks, 18 sec); 16 Arcane Wrath (es: Cólera Arcana, 3.5 sec cast, 6 sec CD), Arcane Meditation; 21 Presence of Mind, Arcane Mind; 26 Arcane Instability; 31 Arcane Power (es: Poder Arcano).
@@ -739,9 +2039,48 @@ keywords: mage, mago, arcane, arcano, fire, fuego, frost, escarcha, Frostfire Bo
 - Leveling: Frost recommended (WT); Fire leveling poor; many builds take Missile Barrage early. Maxroll lists all three. Endgame (per guides): Arcane and Fire raid builds, Frostfire hybrid; Frost competitive.
 - Class quests (per guides, guides conflict): lvl 10 chain (Bink/Jennea, Anastasia/Un'thuwa; Skyborne "Speak with Belann"), robe quests (Manaweave/Spellfire Robe ~15; Astral Knot / Nether-lace Garment 26), wand quests "Journey to the Marsh"/"Return to the Marsh" (quest names exist in WH; levels unverified).
 - Proficiencies: cloth; staves, wands; daggers, 1H swords from weapon trainer.
+'''
 
-### Warlock
-keywords: warlock, brujo, affliction, aflicción, demonology, demonología, destruction, destrucción, banes, terrores, Bane of Agony, Terror de agonía, Bane of Doom, Terror de fatalidad, Bane of Havoc, Terror de caos, Wrack, Arruinar, Demonic Pact, Pacto demoníaco, Incinerate, Incinerar, Firestone, Crear piedra de fuego, Spellstone, Crear piedra de hechizos, Incubus, Invocar íncubo, Felsteed, Invocar a corcel nefasto, Dreadsteed, Invocar a corcel de la muerte, grimoire, troll warlock
+[[sections]]
+id = "warlock"
+title = "Warlock"
+keywords = [
+  "warlock",
+  "brujo",
+  "affliction",
+  "aflicción",
+  "demonology",
+  "demonología",
+  "destruction",
+  "destrucción",
+  "banes",
+  "terrores",
+  "Bane of Agony",
+  "Terror de agonía",
+  "Bane of Doom",
+  "Terror de fatalidad",
+  "Bane of Havoc",
+  "Terror de caos",
+  "Wrack",
+  "Arruinar",
+  "Demonic Pact",
+  "Pacto demoníaco",
+  "Incinerate",
+  "Incinerar",
+  "Firestone",
+  "Crear piedra de fuego",
+  "Spellstone",
+  "Crear piedra de hechizos",
+  "Incubus",
+  "Invocar íncubo",
+  "Felsteed",
+  "Invocar a corcel nefasto",
+  "Dreadsteed",
+  "Invocar a corcel de la muerte",
+  "grimoire",
+  "troll warlock",
+]
+body = '''
 - Races: Human, Gnome / Orc, Undead, Troll (NEW).
 - Changes: Curse of Agony and Curse of Doom became BANES (Bane of Agony es: Terror de agonía, lvl 8; Bane of Doom es: Terror de fatalidad, lvl 60, may summon a Doomguard, not on players); only one Bane per warlock per target; curses separate. Curse of Shadow removed (Curse of the Elements covers all magic schools per guides). Firestone (lvl 28) and Spellstone (lvl 36) are weapon imbues (Spellstone: Shadow damage + spell haste; Firestone: Fire damage + spell crit). Pets scale from warlock stats (2 HP per warlock Stamina). Pet abilities bought as Grimoires from demon trainers (per guides). Incubus available (Summon Incubus es: Invocar íncubo, lvl 20, alongside Succubus; "Sayaad"). DoTs can crit, update dynamically. Life Tap scales with Spirit. Warlocks start without a demon; the Imp comes from a level-1 starting quest (per guides).
 - Affliction (WH): 11 Pandemic, Amplify Curse; 16 Curse of Exhaustion (now talent), Nightfall, Malevolence; 21 Siphon Life, Soul Siphon; 26 Shadow Mastery; 31 Wrack (es: Arruinar: 6 sec channel; while channeling your DoTs tick 100% faster; Nov 10 nerf -30%).
@@ -751,9 +2090,44 @@ keywords: warlock, brujo, affliction, aflicción, demonology, demonología, dest
 - Demon quests (WH quest names; levels per guides): Voidwalker 10 ("Gakin's Summons" Stormwind / "Halgar's Summons" Brill-Undercity / "Gan'rul's Summons" Orgrimmar); Succubus 20 ("Devourer of Souls"); Incubus 20 ("What Is Love?" Stormwind, "Love Hurts" Orgrimmar, "Hearts of the Lovers" Undercity); Felhunter 30 ("Seeking Strahad", Strahad Farsan, Ratchet/The Barrens); Infernal 50 (Inferno; "What Niby Commands", Niby the Almighty, Felwood); Doomguard 60 (Ritual of Doom / Bane of Doom).
 - Mounts: lvl 40 Felsteed via quest "Summon Felsteed" from Strahad Farsan in Ratchet (es: Invocar a corcel nefasto) - free class mount per guides; lvl 60 Dreadsteed via "Dreadsteed of Xoroth" (es: Invocar a corcel de la muerte).
 - Proficiencies: cloth; daggers, wands; staves, 1H swords from weapon trainer.
+'''
 
-### Druid
-keywords: druid, druida, balance, equilibrio, feral, restoration, restauración, Moonkin Form, Forma de lechúcico lunar, Wild Growth, Crecimiento salvaje, Bloom, Primal Bite, Mordisco primigenio, Shifting Power, Poder cambiante, Lacerate, Lacerar, Revive, Revivir, Poised, Disposición, Eclipse, Genesis, Tiger's Fury, forms, formas, consumables in form, polearms, skyborne druid
+[[sections]]
+id = "druid"
+title = "Druid"
+keywords = [
+  "druid",
+  "druida",
+  "balance",
+  "equilibrio",
+  "feral",
+  "restoration",
+  "restauración",
+  "Moonkin Form",
+  "Forma de lechúcico lunar",
+  "Wild Growth",
+  "Crecimiento salvaje",
+  "Bloom",
+  "Primal Bite",
+  "Mordisco primigenio",
+  "Shifting Power",
+  "Poder cambiante",
+  "Lacerate",
+  "Lacerar",
+  "Revive",
+  "Revivir",
+  "Poised",
+  "Disposición",
+  "Eclipse",
+  "Genesis",
+  "Tiger's Fury",
+  "forms",
+  "formas",
+  "consumables in form",
+  "polearms",
+  "skyborne druid",
+]
+body = '''
 - Races: Night Elf, High Order Skyborne / Tauren, Windshaper Skyborne.
 - Changes: shapeshifted druids can use most potions/consumables, weapon procs, racials and interact with objects without leaving form (healing spells still need caster form). Revive at 12 (es: Revivir: out-of-combat resurrection). Poised at 32 (es: Disposición). Omen of Clarity baseline at 20; Faerie Fire baseline. Lacerate is a FERAL TALENT (not baseline; Nov 3). Tiger's Fury removed per beta sources (still in WH trainer list = likely stale). Berserk and Gift of the Earthmother removed. Swiftmend no longer consumes the HoT (must be your own HoT). HoTs from different druids stack. Bear threat 115%. Polearms usable from 20. No Tree of Life or Flight Form.
 - Balance (WH): row1 Improved Wrath, Genesis; 11 Nature's Splendor; 16 Insect Swarm; 21 Eclipse (Wrath -> faster Starfire), Nature's Grace; 26 Moonfury; 31 Moonkin Form (es: Forma de lechúcico lunar: party crit aura, more Omen procs).
@@ -762,9 +2136,31 @@ keywords: druid, druida, balance, equilibrio, feral, restoration, restauración,
 - Leveling: Feral (WT "smoothest"); Maxroll lists all three. Endgame (per guides): Balance support DPS (Moonkin aura), Feral hybrid cat/bear, Resto with Wild Growth.
 - Class quests: lvl 10 Bear Form "Heeding the Call" (Mathrengyl Bearwalker, Darnassus / Turak Runetotem, Thunder Bluff); lvl 10 Teleport: Moonglade quest; lvl 14 Cure Poison "Lessons Anew"; lvl 16 Aquatic Form "A Lesson to Learn" (Dendrite Starblaze, Moonglade); lvl 20 Cat Form "The Great Cat Spirit" (NEW chain via Moonglade, Stormrage Barrow Den relics; gives Cat Form, Claw, Prowl, Rip). Travel Form at 30 from trainer. Skyborne: Bear "The Great Ursera Spirit" (Lotheluum Starbreeze, Valanaar -> Urs'endris -> kill Ur'endra), Cat "The Great Windborne Cat Spirit" (Avatar of Saeyleenan, Moonglade).
 - Proficiencies: cloth, leather; daggers, fist, 1H/2H maces, staves, polearms (20, NEW); idols.
+'''
 
-### Weapon masters, riding and class mounts
-keywords: weapon master, maestro de armas, weapon trainer, instructor de armas, weapon skills, polearms, riding, equitación, mount, montura, riding trainer, class mount, montura de clase, epic mount, montura épica, paladin mount, warlock mount
+[[sections]]
+id = "weapon-masters-riding-and-class-mounts"
+title = "Weapon masters, riding and class mounts"
+keywords = [
+  "weapon master",
+  "maestro de armas",
+  "weapon trainer",
+  "instructor de armas",
+  "weapon skills",
+  "polearms",
+  "riding",
+  "equitación",
+  "mount",
+  "montura",
+  "riding trainer",
+  "class mount",
+  "montura de clase",
+  "epic mount",
+  "montura épica",
+  "paladin mount",
+  "warlock mount",
+]
+body = '''
 - Weapon masters (per WT): Woo Ping, Stormwind 63.8, 69.0 (swords, polearms, staves, daggers, crossbows); Bixi Wobblebonk and Buliwyf Stonehand, Ironforge (axes, maces, fist, guns, crossbows, thrown); Ilyenia Moonfire, Darnassus 57.6, 46.7 (bows, daggers, fist, staves, thrown); Hanashi/Sayoc, Orgrimmar 81.5, 19.6 (axes, bows, staves, thrown, daggers, fist); Ansekhwa, Thunder Bluff 40.9, 62.7 (maces, guns, staves); Archibald, Undercity 57.3, 32.8 (swords, polearms, daggers, crossbows). Most skills 10s at level 1; Polearms need level 20 and cost 1g. Wands, Defense, Unarmed are default.
 - Plate (warrior, paladin) and Mail (hunter, shaman) are learned at 40 from the class trainer.
 - Riding: Apprentice at 40 = 100g training (includes first mount), extra mounts 20g, 60% speed; Journeyman at 60 = 1000g, epic mounts 200g, 100% speed (Method Oct 21 and Warcraft Tavern agree). No flying. Honored with home faction = 10% off training and racial mounts (Blizzard's Nov 19 hotfix confirms the Honored discount on Apprentice and Journeyman Riding). Riding is learned from your race's own riding trainer (other races need Exalted) (per guides).
@@ -772,9 +2168,30 @@ keywords: weapon master, maestro de armas, weapon trainer, instructor de armas, 
 - Epic class mounts at 60: Paladin Summon Charger (Alliance) / Summon Forsaken Charger (Undead); Warlock Summon Dreadsteed (quest "Dreadsteed of Xoroth": read Mor'zul's Instructions, summon and defeat a Xorothian Dreadsteed, bind its spirit). Since Nov 25 (Blizz) finishing "Justice and Retribution" (Forsaken paladins), "Judgment and Redemption" (Dwarf and Human paladins) or "Dreadsteed of Xoroth" (all warlocks) also grants Journeyman Riding. Players who finished them earlier learn it free from Danitha Morr (Bandarion Keep), Lord Grayson Shadowbreaker (Stormwind Cathedral), Zevrost (Cleft of Shadow, Orgrimmar) or Ursula Deline (The Slaughtered Lamb, Stormwind).
 
 ## Systems, professions and economy
+'''
 
-### Riding skill and first mount (level 40)
-keywords: riding, mount, montura, equitación, ride, montar, learn to ride, aprender a montar, Apprentice Riding, Aprendiz jinete, level 40 mount, montura nivel 40, riding trainer, instructor de equitación, first mount, primera montura
+[[sections]]
+id = "riding-skill-and-first-mount-level-40"
+title = "Riding skill and first mount (level 40)"
+keywords = [
+  "riding",
+  "mount",
+  "montura",
+  "equitación",
+  "ride",
+  "montar",
+  "learn to ride",
+  "aprender a montar",
+  "Apprentice Riding",
+  "Aprendiz jinete",
+  "level 40 mount",
+  "montura nivel 40",
+  "riding trainer",
+  "instructor de equitación",
+  "first mount",
+  "primera montura",
+]
+body = '''
 - Apprentice Riding (es: Aprendiz jinete), WH spell 33388: ride basic mounts (riding skill 75), +60% speed. Level 40.
 - Cost: 100g at your race's riding trainer, and the FIRST MOUNT IS INCLUDED. After training you get a quest "Your First Riding X" (level 40, WH: e.g. Your First Riding Ram / Raptor / Wolf / Kodo / Galestrider, Your First Horse, Your First Mechanostrider, Your First Feline Friend) where you inspect and choose one of 3 colors for free. (Method + Warcraft Tavern + Kami-labs + MeinMMO.)
 - Extra colors of your race's mount: 20g each (Method, Warcraft Tavern).
@@ -786,9 +2203,24 @@ keywords: riding, mount, montura, equitación, ride, montar, learn to ride, apre
 - Budget tip from guides: about 100g at level 40, or 150g if you also buy dual spec (50g) (MeinMMO).
 - Paladin: free class mount via quest (Alliance "The Tome of Nobility" from Mystic Ward, Ironforge or Cathedral of Light, Stormwind; Horde equivalent "A Trusty Steed"; Forsaken Paladins have their own mount quests). Warlock: free mount from Strahad Farsan in Ratchet, level 40 quest (per guides: Method, Fextralife).
 - Store mounts still require you to buy the riding skill (Method).
+'''
 
-### Riding trainers and mount vendors (WH-verified coordinates)
-keywords: riding trainer location, dónde aprender a montar, aprender a montar, learn to ride, to ride, montar, entrenador de equitación, instructor de equitación, mount vendor, vendedor de monturas
+[[sections]]
+id = "riding-trainers-and-mount-vendors-wh-verified-coordinates"
+title = "Riding trainers and mount vendors (WH-verified coordinates)"
+keywords = [
+  "riding trainer location",
+  "dónde aprender a montar",
+  "aprender a montar",
+  "learn to ride",
+  "to ride",
+  "montar",
+  "entrenador de equitación",
+  "instructor de equitación",
+  "mount vendor",
+  "vendedor de monturas",
+]
+body = '''
 - Human: Randal Hunter (trainer) and Katie Hunter (vendor), Eastvale Logging Camp, Elwynn Forest 84.2,65. Unger Statforth in Menethil Harbor (Wetlands) also sells horses, including Black Stallion (per guides).
 - Dwarf: Ultham Ironhorn and Veron Amberstill, Amberstill Ranch, Dun Morogh 63.8,50.2.
 - Gnome: Binjy Featherwhistle and Milli Featherwhistle, Steelgrill's Depot, Dun Morogh 49.2,48.0.
@@ -798,9 +2230,22 @@ keywords: riding trainer location, dónde aprender a montar, aprender a montar, 
 - Troll: Xar'Ti and Zjolnir, Sen'jin Village, Durotar 55.2,75.5.
 - Tauren: Kar Stormsinger and Harb Clawhoof, Bloodhoof Village, Mulgore 47.5,58.5.
 - Undead: Velma Warnam and Zachariah Post, Brill, Tirisfal Glades 60.0,52.5.
+'''
 
-### Epic riding and swift mounts (level 60)
-keywords: epic mount, montura épica, Journeyman Riding, Oficial jinete, swift mount, montura presta, level 60 mount, 100% speed
+[[sections]]
+id = "epic-riding-and-swift-mounts-level-60"
+title = "Epic riding and swift mounts (level 60)"
+keywords = [
+  "epic mount",
+  "montura épica",
+  "Journeyman Riding",
+  "Oficial jinete",
+  "swift mount",
+  "montura presta",
+  "level 60 mount",
+  "100% speed",
+]
+body = '''
 - Journeyman Riding (es: Oficial jinete), WH spell 33391: ride swift mounts (riding skill 150), +100% speed. Level 60. Cost 1,000g (Method, Warcraft Tavern, MeinMMO).
 - Swift/epic racial mounts: 200g each (Method, Warcraft Tavern). Guides list 1,000g training and 200g mounts separately, so plan on about 1,200g before discounts. Whether training includes a free swift mount is NOT confirmed.
 - Honored home-faction discount: -10% on Apprentice and Journeyman Riding (confirmed by Blizzard's Nov 19 hotfix, which fixed it for Skyborne at Genn Fairweather, Zephras Isle) and on racial mounts (per guides).
@@ -808,23 +2253,59 @@ keywords: epic mount, montura épica, Journeyman Riding, Oficial jinete, swift m
 - Gift of Galloping (es: Don del galope), WH item 271871: level 60, BoP, +10% mounted speed for 360 h, stacks with other mount-speed bonuses. The tooltip says it expires while offline. Sold by Mister Graphed (Black Market agent, Riverglades) for 150g (beta price per Kami-labs).
 - Deathcharger's Reins seen on the Black Market Auction House in beta with a 3,000g starting bid (per guides).
 - Tauren Plainsrunning no longer increases mounted speed (Oct 26 beta notes).
+'''
 
-### Dual specialization
-keywords: dual spec, doble especialización, doble spec, second spec, especialización secundaria, talent switch
+[[sections]]
+id = "dual-specialization"
+title = "Dual specialization"
+keywords = [
+  "dual spec",
+  "doble especialización",
+  "doble spec",
+  "second spec",
+  "especialización secundaria",
+  "talent switch",
+]
+body = '''
 - Level 40, costs 50g, bought from your class trainer (Wowhead news "Dual Spec Costs 50 Gold at Level 40", Destructoid Nov 11, MeinMMO Nov 10).
 - Unlocks a second talent tree. It starts empty with the same number of talent points (Destructoid).
 - Switch with "Activate Secondary Spec" (es: Activar especialización secundaria), WH spell 63644: 5-second cast, out of combat.
 - Pre-launch guides (Kami-labs Oct 31, Timesaver) said the price was unannounced. Post-launch sources all report 50g.
+'''
 
-### Talent respec
-keywords: respec, reset talents, resetear talentos, reiniciar talentos, talent reset cost, coste de reinicio
+[[sections]]
+id = "talent-respec"
+title = "Talent respec"
+keywords = [
+  "respec",
+  "reset talents",
+  "resetear talentos",
+  "reiniciar talentos",
+  "talent reset cost",
+  "coste de reinicio",
+]
+body = '''
 - Done at your class trainer. The first respec costs 1g and the price rises with each reset (Destructoid). Blizzard (TechRadar interview) said respec costs decrease once per week (per guides). The exact Forever price ladder is not published. Guides that quote 5g, then +5g up to 50g, are citing Classic.
 - The 1-silver respec was beta-only (Blizzard beta notes Sep 24).
 - Talent points: 1 per level from level 10, 51 total at level 60. The Legacy perk Talented gives points up to 5 levels earlier, but the total is still 51.
 - Legacy talent respec: at a class trainer in a major city, 10g in beta. The final price is unconfirmed (Method, Oct 9).
+'''
 
-### Legacy system (overview and points)
-keywords: Legacy, Legado, legacy points, puntos de legado, account-wide progression, progresión de cuenta, Legacy Challenges, desafíos de legado, hotkey Y
+[[sections]]
+id = "legacy-system-overview-and-points"
+title = "Legacy system (overview and points)"
+keywords = [
+  "Legacy",
+  "Legado",
+  "legacy points",
+  "puntos de legado",
+  "account-wide progression",
+  "progresión de cuenta",
+  "Legacy Challenges",
+  "desafíos de legado",
+  "hotkey Y",
+]
+body = '''
 - Account-wide horizontal progression with 3 parts: Legacy Challenges, Legacy Perks and Legacy Rewards. Open it with the shield icon or the Y key (Blizzard).
 - It unlocks with your first Legacy Point. Usually that's when your first character reaches level 25, but it can also come from 150 in a non-gathering primary profession or from exploring the whole world map (Blizzard).
 - 65 challenges, each worth 1 point. Points are shared across the account, but each character spends them separately (Blizzard).
@@ -837,9 +2318,23 @@ keywords: Legacy, Legado, legacy points, puntos de legado, account-wide progress
 - SPENDING CAP: 16 points per character at launch. Blizzard says one character alone can reach up to 29 points without alts, and the cap will rise in later updates.
 - Hardcore: points earned on Hardcore count on all other rulesets, but not the other way round. PvP challenges can't be done on Hardcore, which will have 12 challenges of its own (Blizzard).
 - Rewards are account-wide cosmetics claimed from Innkeeper Wiley in Ratchet (NPC per Warcraft Tavern): 15 points Replica Ironforge Air Rifle (toy), 25 Spectral Bear Cub (pet), 40 Spectral Bear Tabard, 55 Reins of the Spectral Bear (100% speed mount). More rewards will come each season.
+'''
 
-### Legacy perks (3 trees; ranks per Warcraft Tavern, names per Blizzard)
-keywords: legacy perks, ventajas de legado, legacy talents, talentos de legado, Bartering, Well Rested, Talented, Frequent Flier, Reagent Economy
+[[sections]]
+id = "legacy-perks-3-trees-ranks-per-warcraft-tavern-names-per-blizzard"
+title = "Legacy perks (3 trees; ranks per Warcraft Tavern, names per Blizzard)"
+keywords = [
+  "legacy perks",
+  "ventajas de legado",
+  "legacy talents",
+  "talentos de legado",
+  "Bartering",
+  "Well Rested",
+  "Talented",
+  "Frequent Flier",
+  "Reagent Economy",
+]
+body = '''
 - Some perks need 5 or 10 points spent in their tree first (Method). Builds are per character.
 - Professions tree:
   - Working Overtime (5 ranks): +4% chance per rank to gain skill from crafting.
@@ -866,9 +2361,29 @@ keywords: legacy perks, ventajas de legado, legacy talents, talentos de legado, 
   - For Great Honor (5 ranks): +2% per rank Honor.
   - Reagent Economy (1 rank): class spells need no vendor reagents, and tier 1 camp features need no materials.
 - Popular builds (Method): leveling = Thrill of Adventure 5 + Well Rested + Talented; gathering = Bountiful Harvest + Bartering + Dedicated Study + Master Chef + Luremaster; dungeons and raids = Reinforce + Diplomat + Quick and the Dead + Reagent Economy + Gourmand.
+'''
 
-### Camping and campfires
-keywords: camping, acampada, campfire, hoguera, campsite, campamento, camp features, funciones de acampada, Basic Campfire, Hoguera básica, Journeyman Campfire, Hoguera de oficial, Expert Campfire, Hoguera de experto, The Great Outdoors
+[[sections]]
+id = "camping-and-campfires"
+title = "Camping and campfires"
+keywords = [
+  "camping",
+  "acampada",
+  "campfire",
+  "hoguera",
+  "campsite",
+  "campamento",
+  "camp features",
+  "funciones de acampada",
+  "Basic Campfire",
+  "Hoguera básica",
+  "Journeyman Campfire",
+  "Hoguera de oficial",
+  "Expert Campfire",
+  "Hoguera de experto",
+  "The Great Outdoors",
+]
+body = '''
 - The Cooking campfire becomes a shared campsite. Players sit or craft nearby for 1 minute to get the benefits of every camp feature placed there (WH tooltip). Buffs work while sitting, in chairs, sleeping, lying down or kneeling (beta notes).
 - Intro quest "The Great Outdoors" at about level 5 (Method). Profession "Camping 101: <profession>" quests teach the tier 1 objects (e.g. Camping 101: First Aid, Camping 101: Herbalism).
 - Basic Campfire (es: Hoguera básica), WH spell 818: Cooking 1, Simple Wood plus Flint and Tinder, 10 s cast, 5 min cooldown. +4 Spirit and allows cooking. Holds 3 features. Burns about 10 minutes (Warcraft Tavern).
@@ -894,9 +2409,25 @@ keywords: camping, acampada, campfire, hoguera, campsite, campamento, camp featu
 - Pouch of Violet Dust: toy that doubles camp benefit duration (2 h instead of 1) for everyone at the camp. It does not affect the Camp Tent. It was a Twitch drop (ended Nov 13) and will be removed in early December (Method).
 - Legacy perks: Field Guide shortens the feature cooldown, Permanence makes camp buffs last +50%, and Reagent Economy makes T1 features free.
 - Campfires don't damage players below level 5 (beta notes).
+'''
 
-### Rested XP, Well Fed XP and the Cozy Sleeping Bag
-keywords: rested XP, experiencia por descanso, descansado, Well Fed, bien alimentado, food XP, comida experiencia, Cozy Sleeping Bag, Saco de dormir acogedor, Well-Rested, XP bonus
+[[sections]]
+id = "rested-xp-well-fed-xp-and-the-cozy-sleeping-bag"
+title = "Rested XP, Well Fed XP and the Cozy Sleeping Bag"
+keywords = [
+  "rested XP",
+  "experiencia por descanso",
+  "descansado",
+  "Well Fed",
+  "bien alimentado",
+  "food XP",
+  "comida experiencia",
+  "Cozy Sleeping Bag",
+  "Saco de dormir acogedor",
+  "Well-Rested",
+  "XP bonus",
+]
+body = '''
 - Well Fed (WH food tooltips; es: "bien alimentado"): eat at least 10 s for a 15-minute stat buff plus +5% XP from KILLS. It does not boost quest XP and is lost on death (Warcraft Tavern). Most cooked food gives it (Blizzard deep dive, Sep 13). Example: Brilliant Smallfish (es: Pececito luminoso) gives +2 attack power, Spiced Wolf Meat gives +1 Agility, Fillet of Frenzy gives +5 Fishing. Many recipes were retuned around one primary stat.
 - Rested XP: 5% of a level per 8 hours in an inn or capital, capped at 150% of a level. It doubles kill XP and does not affect quest XP (Warcraft Tavern). Legacy Well Rested gives +4% per rank to both rate and cap.
 - Cozy Sleeping Bag (es: Saco de dormir acogedor), WH 211527: unique BoP, 1-hour cooldown. Each minute inside gives one Well-Rested stack (+1% XP), up to 3 (+3%). The bag counts as a rested area. It can't be used in cities or inns, any party member can use it, and it disappears if you go about 100 yards away. It stacks with Well Fed and camp buffs. You get it from a no-combat chain of clickable objects starting at level 14: Westfall Nailed Plank 37,50, then Barrens Burned-Out Remains 46,74 (Horde starts here), Stonetalon, Loch Modan Carved Figurine 49,12, and finally Hillsbrad Thoradin Wall ("This Must Be the Place") (Warcraft Tavern).
@@ -904,15 +2435,43 @@ keywords: rested XP, experiencia por descanso, descansado, Well Fed, bien alimen
 - XP curve unchanged per Blizzard: 4,084,700 total XP to reach 60 (Warcraft Tavern).
 - Dungeon quests give 50% less bonus XP (beta). Nov 9 hotfix: dungeon kill XP +50%. Nov 13 hotfix: dungeon kills give 0 XP to the whole party if the mob is trivial to anyone (anti-boosting).
 - At level 60, quest XP no longer converts to gold. To compensate, most quests of level 48+ now give gold (Nov 10 hotfix).
+'''
 
-### Hearthstone, travel and flight paths
-keywords: hearthstone, piedra de hogar, hearth cooldown, innkeeper, tabernero, flight path, ruta de vuelo
+[[sections]]
+id = "hearthstone-travel-and-flight-paths"
+title = "Hearthstone, travel and flight paths"
+keywords = [
+  "hearthstone",
+  "piedra de hogar",
+  "hearth cooldown",
+  "innkeeper",
+  "tabernero",
+  "flight path",
+  "ruta de vuelo",
+]
+body = '''
 - Hearthstone (es: Piedra de hogar), WH 6948: BoP, unique, "Speak to an Innkeeper in a different place to change your home location." No Forever-specific change to the Hearthstone or its cooldown was found in any source. Do not claim a changed cooldown. The exact cooldown is UNVERIFIED for Forever.
 - Legacy Frequent Flier: -50% flight cost, flights 20% faster.
 - Mages: Scroll of Liminal Passage can teleport to a party member on a sleeping bag (Warcraft Tavern).
+'''
 
-### Bags, reagent bag and bank
-keywords: bags, bolsas, reagent bag, bolsa de componentes, bank, banco, bank alt, personaje banco, bag slots, ranuras de bolsa, one-bag
+[[sections]]
+id = "bags-reagent-bag-and-bank"
+title = "Bags, reagent bag and bank"
+keywords = [
+  "bags",
+  "bolsas",
+  "reagent bag",
+  "bolsa de componentes",
+  "bank",
+  "banco",
+  "bank alt",
+  "personaje banco",
+  "bag slots",
+  "ranuras de bolsa",
+  "one-bag",
+]
+body = '''
 - 5 normal bag slots (backpack + 4) plus a dedicated REAGENT BAG slot (Warcraft Tavern, Method). Reagent bags hold crafting materials, seeds and tools. Warlocks can put a soul shard bag there, but hunter quivers can't go in it.
 - Bags no longer auto-equip and must be equipped manually (Nov 3 notes). The one-bag (combined) view is on in the Enhanced preset and off in Classic.
 - Crafted reagent bags: Linen Reagent Bag 6 slots (Tailoring 5), Woolen Reagent Bag 8 (Tailoring 70), Silk Reagent Bag 10 (Tailoring 125), Light Leather Reagent Bag 6 (Leatherworking 30). Mageweave and Runecloth Reagent Bags come from Merchant's Favor vendors.
@@ -924,23 +2483,64 @@ keywords: bags, bolsas, reagent bag, bolsa de componentes, bank, banco, bank alt
 - Hyjal Postal Satchel (18 slots, free, level 56): "Mending Communications" chain from Sebelia, Summit of Eternity, Mount Hyjal 70.8,51.4. Also rewards the Hyjal Postal Clasp trinket (+5% run and swim speed) (Method, Nov 14).
 - Bank: bigger than Classic. Reported as 48 slots plus 8 bank bag slots, first bag slot 10s (per guides: Conquest Capped, Mobalytics). A Blizzard dev guessed "96 slots or something like that" (Warcraft Tavern, Sep 16). The exact number is UNVERIFIED.
 - There is NO account-wide (warband) bank at launch. Blizzard said it is "considering" one. Use bank alts.
+'''
 
-### Mail
-keywords: mail, correo, buzón, mailbox, bank alt, enviar objetos
+[[sections]]
+id = "mail"
+title = "Mail"
+keywords = [
+  "mail",
+  "correo",
+  "buzón",
+  "mailbox",
+  "bank alt",
+  "enviar objetos",
+]
+body = '''
 - Mail between your own characters arrives instantly. Sending an item stack costs 30 copper. Mail is kept 30 days, then returned (Method, Oct 27).
 - Mail can't cross factions, rulesets or regions (Method).
 - Nov 10 hotfix: some mail arrived in about 2 minutes instead of the intended 60 minutes; fixed. Also fixed unread mail falsely showing "Stormwind Auction House" as the sender.
+'''
 
-### Auction house and Black Market
-keywords: auction house, casa de subastas, subasta, AH deposit, depósito, Black Market, mercado negro, Madam Swyndle, Mister Graphed, Maese Graphed, Powderfuse Port
+[[sections]]
+id = "auction-house-and-black-market"
+title = "Auction house and Black Market"
+keywords = [
+  "auction house",
+  "casa de subastas",
+  "subasta",
+  "AH deposit",
+  "depósito",
+  "Black Market",
+  "mercado negro",
+  "Madam Swyndle",
+  "Mister Graphed",
+  "Maese Graphed",
+  "Powderfuse Port",
+]
+body = '''
 - Each capital city has an Auction House. Mail and the AH work only within your ruleset and faction. Blizzard said it might link auction houses if a ruleset becomes unviable (per guides).
 - MINIMUM DEPOSIT: 1 silver at launch. The Nov 10 hotfixes cut it to 1 copper, but on Nov 12 Blizzard pulled the Auction House changes and said they would go live with weekly maintenance on Nov 17 (EU Nov 18). Blizzard never re-listed them in the hotfix notes, but players report the 1-copper minimum live since Nov 17-18 (forum posts); treat it as live, not officially confirmed. The same pulled notes fixed auction mail showing "Stormwind Auction House" as sender and mail arriving in 2 minutes instead of 60; whether those shipped is unknown. Deposits are lost if the auction is cancelled or expires.
 - New AH columns: equippable level; suffix stats display correctly (beta notes).
 - Black Market Auction House: run by Madam Swyndle in the red-and-cream striped tent at Powderfuse Port, Riverglades (es: Clarofluvial; zone level 36-44, contested). Reach it by boat from Steamwheedle Port, Tanaris (per guides). Random rotating lots, highest bidder wins, and the gold leaves the economy. Beta lots included Deathcharger's Reins (3,000g starting bid) and level 55-58 dungeon set pieces (400g).
 - Mister Graphed (es: Maese Graphed), WH NPC 263384, "Agent of the Black Market", Riverglades 78.2,51.8: fixed-price vendor. Beta prices (Kami-labs): Pristine Hide 20g, Pristine Scale 50g, Black Lotus 50g, Arcane Crystal 50g, Gift of Galloping 150g.
+'''
 
-### Transmogrification
-keywords: transmog, transfiguración, transmogrifier, transfigurador, appearance, apariencia, outfits, conjuntos, situations
+[[sections]]
+id = "transmogrification"
+title = "Transmogrification"
+keywords = [
+  "transmog",
+  "transfiguración",
+  "transmogrifier",
+  "transfigurador",
+  "appearance",
+  "apariencia",
+  "outfits",
+  "conjuntos",
+  "situations",
+]
+body = '''
 - Opt-in: toggle it at a Transmogrifier NPC. It's on by default in the Enhanced preset and off in Classic. With transmog off you still collect appearances and can build outfits, and other players see your real gear (Method, Blizzard).
 - NPCs: Mon'ye, Cleft of Shadow, Orgrimmar (Horde); Fyrenz Vishonar, Mage Quarter, Stormwind (Alliance); Spellweaver Thaldris, Talismanic Textiles, Dalaran (Alliance) (Method, Oct 19).
 - Appearances are account-wide.
@@ -951,15 +2551,52 @@ keywords: transmog, transfiguración, transmogrifier, transfigurador, appearance
   - Epic and raid BoP drops unlock only for whoever binds them.
 - Restrictions: same armor type only (no plate look on a cloth wearer). Below 60, you can't use appearances above your level. Class-restricted looks stay class-restricted.
 - Outfits: creating or editing costs gold, and switching is free. You start with 2 outfit slots, expandable to 50 (10s up to 100g each, account-wide). Individual slots can be hidden. "Situations" auto-swap outfits by location, mounted or swimming, weather and time of day.
+'''
 
-### Store, editions and Skyborne access
-keywords: shop, tienda, store mount, montura de la tienda, Skyborne Heroic Pack, Epic Pack, Forever Collection, subscription, suscripción
+[[sections]]
+id = "store-editions-and-skyborne-access"
+title = "Store, editions and Skyborne access"
+keywords = [
+  "shop",
+  "tienda",
+  "store mount",
+  "montura de la tienda",
+  "Skyborne Heroic Pack",
+  "Epic Pack",
+  "Forever Collection",
+  "subscription",
+  "suscripción",
+]
+body = '''
 - Forever is included in the regular WoW subscription or Game Time. There is no separate box (Blizzard).
 - Playing the Skyborne race requires the Skyborne Heroic Pack. Prices per guides (consistent): Heroic Pack $29.99, Epic Pack $59.99, Warcraft Forever Collection $79.99. Each tier includes the one below.
 - Store mounts: Veteran Adventurer's Loyal Companion (Epic Pack and Collection; level 40 swift per Fextralife) and Cerulean Prideclaw (Heroic, Epic and Collection; possibly level 60). You still need riding training (Method).
+'''
 
-### Rulesets (realm types) and Hardcore status
-keywords: realm, reino, servidor, ruleset, reglas, PvP, Roleplay, rol, RP-PvP, Normal, Hardcore, extremo, hardcore realms, reinos hardcore, cuándo sale hardcore, when is hardcore, names, nombres
+[[sections]]
+id = "rulesets-realm-types-and-hardcore-status"
+title = "Rulesets (realm types) and Hardcore status"
+keywords = [
+  "realm",
+  "reino",
+  "servidor",
+  "ruleset",
+  "reglas",
+  "PvP",
+  "Roleplay",
+  "rol",
+  "RP-PvP",
+  "Normal",
+  "Hardcore",
+  "extremo",
+  "hardcore realms",
+  "reinos hardcore",
+  "cuándo sale hardcore",
+  "when is hardcore",
+  "names",
+  "nombres",
+]
+body = '''
 - No realm list. You pick a RULESET: Normal, PvP, Roleplay, or Roleplay-PvP (RP-PvP added Oct 22). You can group, guild, run dungeons, raid, trade and mail only within the same ruleset and faction. Battlegrounds can mix rulesets (except Hardcore) (Blizzard, Maxroll).
 - On a PvP ruleset you can only have characters of ONE faction. Normal, RP and Hardcore allow both factions.
 - No free transfers between rulesets.
@@ -967,9 +2604,34 @@ keywords: realm, reino, servidor, ruleset, reglas, PvP, Roleplay, rol, RP-PvP, N
 - You can set a preferred language (Options > System > Languages and Social, changeable every 24 h).
 - HARDCORE IS NOT AVAILABLE YET (as of Dec 15, 2026). Blizzard still says only "sometime after launch" (ruleset post, Sep 21) and gave no date in its Dec 9 raid post or Dec 14 roadmap post; players were still asking on the forums Dec 13-15 with no blue reply. The warcraft.wiki.gg roadmap says "Winter 2026/2027" and esports.gg said Winter 2026 (per guides). Announced rules: Hardcore is a fully enclosed ecosystem; a dead Hardcore character can move to another ruleset; collections and Legacy progress flow out of Hardcore but nothing flows in; grouping and battlegrounds only within Hardcore (Blizzard, Sep 21). Classic-style restrictions on trading, mail or the auction house have not been announced.
 - Experience presets: Classic vs Enhanced (presentation only, not gameplay).
+'''
 
-### Professions: overview and Forever changes
-keywords: professions, profesiones, oficios, max skill, habilidad máxima, crafting window, profession changes, cambios de profesiones, Alquimia, Herrería, Encantamiento, Ingeniería, Herboristería, Minería, Desollar, Peletería, Sastrería, Cocina, Primeros auxilios, Pesca
+[[sections]]
+id = "professions-overview-and-forever-changes"
+title = "Professions: overview and Forever changes"
+keywords = [
+  "professions",
+  "profesiones",
+  "oficios",
+  "max skill",
+  "habilidad máxima",
+  "crafting window",
+  "profession changes",
+  "cambios de profesiones",
+  "Alquimia",
+  "Herrería",
+  "Encantamiento",
+  "Ingeniería",
+  "Herboristería",
+  "Minería",
+  "Desollar",
+  "Peletería",
+  "Sastrería",
+  "Cocina",
+  "Primeros auxilios",
+  "Pesca",
+]
+body = '''
 - 9 primaries (pick 2): Alchemy (es: Alquimia), Blacksmithing (Herrería), Enchanting (Encantamiento), Engineering (Ingeniería), Herbalism (Herboristería), Leatherworking (Peletería), Mining (Minería), Skinning (Desollar), Tailoring (Sastrería). 3 secondaries, all learnable: Cooking (Cocina), First Aid (Primeros auxilios), Fishing (Pesca). There is NO Jewelcrafting and NO Inscription.
 - Max skill 300. Ranks: Apprentice (to 75), Journeyman (to 150, level 10), Expert (to 225, level 20), Artisan (to 300, level 35). Skill caps by character level: 75 at level 1, 150 at 10, 225 at 20, 300 at 35.
 - Retail-style Professions window (hotkey K) with search and filters, tracked recipes, Create All, and profession links. Gathering professions also have a crafting menu (camp items, smelting). Skill-up colors: orange is guaranteed, yellow likely, green unlikely, gray never.
@@ -986,9 +2648,31 @@ keywords: professions, profesiones, oficios, max skill, habilidad máxima, craft
 - Specializations: Blacksmithing (Armorsmith, or Weaponsmith with Axe, Sword or Hammer), Engineering (Gnomish or Goblin, 200+ skill, quest chain; switching requires unlearning) and Leatherworking (Tribal, Dragonscale or Elemental; choose at 225 to continue toward 300). Exact Forever quest requirements are unverified (per guides).
 - Profession titles: Profession Certification costs 1,000 Merchant's Favor and requires 300 skill. It gives a title to all your 300-skill characters in that profession (Alchemy, BS, Enchanting, Engineering, LW, Tailoring).
 - Vendor-sell loop nerfed: Nov 10 hotfix cut vendor prices of some crafted LW, Tailoring and BS armor. Many crafted items sell for very little.
+'''
 
-### Artisan and Expert trainers (where to train 225-300)
-keywords: artisan trainer, instructor artesano, maestro artesano, Expert trainer, where to train artisan, dónde aprender artesano, artesano, artisan, experto, 150, 225, 300, entrenar profesión, entreno, train profession, profession trainer, instructor de profesión
+[[sections]]
+id = "artisan-and-expert-trainers-where-to-train-225-300"
+title = "Artisan and Expert trainers (where to train 225-300)"
+keywords = [
+  "artisan trainer",
+  "instructor artesano",
+  "maestro artesano",
+  "Expert trainer",
+  "where to train artisan",
+  "dónde aprender artesano",
+  "artesano",
+  "artisan",
+  "experto",
+  "150",
+  "225",
+  "300",
+  "entrenar profesión",
+  "entreno",
+  "train profession",
+  "profession trainer",
+  "instructor de profesión",
+]
+body = '''
 - Per Warcraft Tavern trainer list (Nov 2026). Two new NPCs verified on WH.
 - Alchemy: Artisan Kylanna Windwhisper (Feathermoon Stronghold, Feralas, Alliance); Rogvar (Stonard, Swamp of Sorrows, Horde); Master Mycologist Shurome (es: Maestro micólogo Shurome), both factions, Emerald Sanctuary, Felwood 51.4,82 (WH). Expert trainers in Darnassus, Dalaran, Undercity.
 - Blacksmithing: Artisan Brikk Keencraft, Booty Bay (both). Expert: Bengus Deepforge (Ironforge), Alard Schmied (Dalaran), Saru Steelfury (Orgrimmar).
@@ -997,33 +2681,94 @@ keywords: artisan trainer, instructor artesano, maestro artesano, Expert trainer
 - Leatherworking: Artisan Drakk Stonehand, Aerie Peak, Hinterlands (Alliance); Hahrana Ironhide, Camp Mojache, Feralas (Horde). Expert: Telonis (Darnassus), Una (Thunder Bluff).
 - Tailoring: Artisan Timothy Worthington, Theramore (Alliance); Daryl Stack, Tarren Mill (Horde). Expert: Georgio Bolero (Stormwind), Josef Gregorian (Undercity), Charles Worth (Dalaran) and others.
 - Herbalism, Mining and Skinning: every non-starter trainer teaches all ranks up to Artisan, including Zephras Isle and Riverglades trainers (e.g. Grungle, Powderfuse Port, for Mining).
+'''
 
-### First Aid (healing potions moved here)
-keywords: first aid, primeros auxilios, bandages, vendas, healing potion, poción de sanación, Triage, Under Wraps, poultice, tourniquet, artisan first aid
+[[sections]]
+id = "first-aid-healing-potions-moved-here"
+title = "First Aid (healing potions moved here)"
+keywords = [
+  "first aid",
+  "primeros auxilios",
+  "bandages",
+  "vendas",
+  "healing potion",
+  "poción de sanación",
+  "Triage",
+  "Under Wraps",
+  "poultice",
+  "tourniquet",
+  "artisan first aid",
+]
+body = '''
 - BIG CHANGE: Healing Potions are now made with FIRST AID, not Alchemy ("Alchemists no longer make Healing Potions", Warcraft Tavern). Minor (skill 1), Lesser (55) and Healing (110) come from the trainer. Greater (155, manual drops from Syndicate Mercenary), Superior (215, Gordunni Shaman) and Major (275, quest "A Rest Without Pain" or vendor Pexmit) are manuals (Method, Nov 15).
 - New curatives (not usable in combat): Simple Poultice (90), Clever (140), Superior (210) and Powerful (280) poultices; Woolen (120), Leather (200) and Surgical (265) tourniquets; Anti-Venom; Potent Anti-Venom (215).
 - Expert (to 225): book "Expert First Aid - Under Wraps" (WH 16084, needs First Aid 125). Sold by Deneb Walker, Stromgarde, Arathi Highlands (Alliance) and Balai Lok'Wein, Brackenwall Village, Dustwallow Marsh (Horde).
 - Artisan (to 300): quest "Triage" (level 45 quest, WH 6624 Alliance / 6622 Horde; es: "Atenciones médicas" Alliance, "La selección" Horde). Save 15 patients before 6 die. Requires skill 225 and character level 35. Givers: Doctor Gustaf VanHowzen, Theramore Isle, Dustwallow Marsh (Alliance); Doctor Gregory Victor, Hammerfall, Arathi Highlands (Horde).
 - Camp objects: First Aid Kit (skill 20), Toxin Study (140, blueprint from Commander Springvale), Plague Doctor's Laboratory (300, blueprint from Doctor Theolen Krastinov).
+'''
 
-### Cooking
-keywords: cooking, cocina, recipes, recetas, Expert Cookbook, Clamlette Surprise, Sorpresa de almejas, Well Fed, campfire
+[[sections]]
+id = "cooking"
+title = "Cooking"
+keywords = [
+  "cooking",
+  "cocina",
+  "recipes",
+  "recetas",
+  "Expert Cookbook",
+  "Clamlette Surprise",
+  "Sorpresa de almejas",
+  "Well Fed",
+  "campfire",
+]
+body = '''
 - Most cooked food gives Well Fed +5% kill XP (see XP section). New or changed recipes: Brilliant Smallfish and Longjaw Mud Snapper are now attack power or spell power foods; Bristle Whisker Catfish gives Fishing skill; Plated Armorfish; Savory Whimsyfin Delight (transforms you into a Murloc or Ogre). Merchant's Favor "Smoothie" recipes are also new.
 - Cooking unlocks campfires (Basic 1, Journeyman 90, Expert 220) plus Cookie's Feast (140) and Iron Oven (300).
 - Expert (to 225): Expert Cookbook (WH 16072, needs Cooking 125). Shandrina, Silverwind Refuge, Ashenvale (Alliance); Wulan, Shadowprey Village, Desolace (Horde).
 - Artisan (to 300): quest "Clamlette Surprise" (WH quest 6610, level 45, both factions) from Dirge Quikcleave, Gadgetzan, Tanaris. Bring 12 Giant Egg, 10 Zesty Clam Meat and 20 Alterac Swiss (Method; untested in beta).
 - Cookie's Stirring Rod (Deadmines, from Cookie): +25% cooking speed.
+'''
 
-### Fishing
-keywords: fishing, pesca, fishing trainer, The Bass and You, Nat Pagle, lures, cebos, Fishing Extravaganza, concurso de pesca
+[[sections]]
+id = "fishing"
+title = "Fishing"
+keywords = [
+  "fishing",
+  "pesca",
+  "fishing trainer",
+  "The Bass and You",
+  "Nat Pagle",
+  "lures",
+  "cebos",
+  "Fishing Extravaganza",
+  "concurso de pesca",
+]
+body = '''
 - Expert (to 225): book "Expert Fishing - The Bass and You" (WH 16083, level 20, Fishing 125). Costs 1g from Old Man Heming, Booty Bay; tradeable.
 - Artisan (to 300): quest "Nat Pagle, Angler Extreme" from Nat Pagle, Dustwallow Marsh 58.6,60. Needs skill 225 and level 35. Catch Feralas Ahi, Misty Reed Mahi Mahi, Sar'theris Striker and Savage Coast Blue Sailfin.
 - New: fish schools and floating wreckage (rare fish, materials, 14-slot bags). Lure fishing in open water can give uncommon or rare "bloated" fish. Fishing Rack and Fishing Hut camp objects give lures and better fish. The Fishing Rack blueprint drops from Gelihast, Blackfathom Deeps.
 - New trainers: Baelann Swiftcurrent and Fenn Fairweather (Zephras Isle), Krix (Riverglades).
 - Legacy perk Luremaster gives a chance of extra fish when using lures.
+'''
 
-### Herbalism, Mining and Skinning (gathering)
-keywords: herbalism, herboristería, mining, minería, skinning, desollar, scarce materials, materiales escasos, seeds, semillas, Greenhouse, Rock Garden
+[[sections]]
+id = "herbalism-mining-and-skinning-gathering"
+title = "Herbalism, Mining and Skinning (gathering)"
+keywords = [
+  "herbalism",
+  "herboristería",
+  "mining",
+  "minería",
+  "skinning",
+  "desollar",
+  "scarce materials",
+  "materiales escasos",
+  "seeds",
+  "semillas",
+  "Greenhouse",
+  "Rock Garden",
+]
+body = '''
 - "Scarce" materials are a new rarity, boosted by the Legacy perk Bountiful Harvest. Ore nodes spawn faster when more players are in an area (Warcraft Tavern).
 - Herbalism:
   - Seeds drop from herb nodes.
@@ -1031,9 +2776,21 @@ keywords: herbalism, herboristería, mining, minería, skinning, desollar, scarc
   - The Seed Hybridizer (T3, skill 300) multiplies seeds or upgrades them to a rarer tier. Its blueprint source is unknown (Method, Oct 28). Nov 19 hotfix (Blizz): re-enabled with adjusted values and a chance of failure; Scarce Herb Seeds can no longer be used in it.
 - Mining: Rock Garden (T2) spawns a common ore node. Molten Foundry (T3) is needed for high-end smelting. Rockslicer (Deadmines, from Rhahk'Zor) mines low-level veins without the profession (30 uses).
 - Skinning: a Skinning Knife in your bags is enough. Pristine Leather, Hide and Scale are Scarce drops used by many new recipes. A creature can be skinned only once.
+'''
 
-### Crafting professions: notable Forever changes
-keywords: alchemy changes, blacksmithing changes, engineering changes, enchanting changes, tailoring changes, leatherworking changes, Merchant's Favor recipes
+[[sections]]
+id = "crafting-professions-notable-forever-changes"
+title = "Crafting professions: notable Forever changes"
+keywords = [
+  "alchemy changes",
+  "blacksmithing changes",
+  "engineering changes",
+  "enchanting changes",
+  "tailoring changes",
+  "leatherworking changes",
+  "Merchant's Favor recipes",
+]
+body = '''
 - Alchemy:
   - No healing potions; they moved to First Aid.
   - Makes dyes, which some crafted items need.
@@ -1057,9 +2814,25 @@ keywords: alchemy changes, blacksmithing changes, engineering changes, enchantin
   - Camp objects give no buff (vendor and repair bots).
 - Leatherworking: hundreds of new patterns. Dragonscale was reworked by role (Green = healer, Blue = caster, Black = physical). New Forceful and Mystic Rugged Armor Kits. Tanning Rack is at skill 125.
 - Tailoring: reagent bags. Mooncloth is a bottleneck with a 4-day cooldown (per guides). Many new cloth patterns.
+'''
 
-### Merchant's Favor, Azeroth Commerce Authority and Durotar Supply and Logistics
-keywords: Merchant's Favor, Favor de mercader, Azeroth Commerce Authority, Autoridad Comercial de Azeroth, Durotar Supply and Logistics, Suministros y Logística de Durotar, Waylaid Crate, Cajón saqueado, Craftsman's Writ, crates, recipes vendor
+[[sections]]
+id = "merchant-s-favor-azeroth-commerce-authority-and-durotar-supply-and-logistics"
+title = "Merchant's Favor, Azeroth Commerce Authority and Durotar Supply and Logistics"
+keywords = [
+  "Merchant's Favor",
+  "Favor de mercader",
+  "Azeroth Commerce Authority",
+  "Autoridad Comercial de Azeroth",
+  "Durotar Supply and Logistics",
+  "Suministros y Logística de Durotar",
+  "Waylaid Crate",
+  "Cajón saqueado",
+  "Craftsman's Writ",
+  "crates",
+  "recipes vendor",
+]
+body = '''
 - Merchant's Favor (es: Favor de mercader), WH currency 3402: Forever-only currency for recipes, titles, mounts and toys from these two factions.
 - Alliance hub: Azeroth Commerce Authority, Three Corners, Redridge Mountains 9.7,71.8. Horde hub: Durotar Supply and Logistics, near the Crossroads, The Barrens 49.4,28.9 (Method, Nov 3).
 - How to earn it:
@@ -1068,9 +2841,20 @@ keywords: Merchant's Favor, Favor de mercader, Azeroth Commerce Authority, Autor
   - Craftsman's Writs drop from mobs and start a timed delivery quest (about 9 h). Since Dec 8 (Blizz) they are one-time quests (were daily) and pay more: Journeyman 175 reputation and up to 1g; Expert 225 and up to 2g 50s (level 20); Artisan 300 and up to 6g (level 35). Writs are slightly more common than crates, and their destination shows on the map even before you have the item. Two new one-time quests from Dokimi and Marcy Baker: "You're Hired!" (after "Shipping Label": 3 more stocked Waylaid Crates; 3,000 reputation, 25 Merchant's Favor, a Sealed Journeyman Writ) and then "Special Deliveries" (3 Craftsman's Writs; 4,000 reputation, 30 Merchant's Favor, choice of a sealed writ).
 - Costs: recipes 30-360 Merchant's Favor depending on profession and reputation tier (Friendly or Honored gated). Profession Certification (title) 1,000. Advertising License Application toy 1,200 (Honored). Packmule Treat pet 1,500 (Revered). Tabard 200 (Exalted). Reins of the Pack Kodo mount 6,000 (Exalted).
 - Legacy Performance Bonus: chance of double Merchant's Favor from crates.
+'''
 
-### Best profession combos (Forever guides)
-keywords: best professions, mejores profesiones, profesiones por clase, profession pairing, combos, gold professions
+[[sections]]
+id = "best-profession-combos-forever-guides"
+title = "Best profession combos (Forever guides)"
+keywords = [
+  "best professions",
+  "mejores profesiones",
+  "profesiones por clase",
+  "profession pairing",
+  "combos",
+  "gold professions",
+]
+body = '''
 - General pairings (Warcraft Tavern): Herbalism + Alchemy (gold, self-sufficiency); Mining + Blacksmithing (plate); Mining + Engineering (PvP and utility); Tailoring + Enchanting (cloth casters); Skinning + Leatherworking (leather and mail). Cooking and Fishing for everyone, and First Aid too, since it now makes healing potions.
 - Per class, pre-raid gear view (Kami-labs, Oct 25; beta data):
   - Mage, Warlock, Priest: Tailoring + Enchanting.
@@ -1083,9 +2867,22 @@ keywords: best professions, mejores profesiones, profesiones por clase, professi
   - Casters and priests: Tailoring + Enchanting.
   - PvP for everyone: Engineering + Alchemy or Mining.
 - Gold while leveling: two gathering professions (Skinning + Mining or Herbalism) and drop them later (MeinMMO).
+'''
 
-### Gold making by level (Forever guides)
-keywords: gold, oro, farm gold, farmear oro, make money, ganar oro, gold guide, vendor shuffle
+[[sections]]
+id = "gold-making-by-level-forever-guides"
+title = "Gold making by level (Forever guides)"
+keywords = [
+  "gold",
+  "oro",
+  "farm gold",
+  "farmear oro",
+  "make money",
+  "ganar oro",
+  "gold guide",
+  "vendor shuffle",
+]
+body = '''
 - No source publishes verified Forever gold-per-hour rankings yet. Guides say AH prices vary by ruleset.
 - Levels 1-39:
   - Gather: Skinning sells well even to vendors; add Herbalism or Mining.
@@ -1099,9 +2896,20 @@ keywords: gold, oro, farm gold, farmear oro, make money, ganar oro, gold guide, 
 - Forever-specific income: Waylaid Crates and Merchant's Favor; Pristine materials (Scarce); herb seeds; tailored bags and reagent bags at launch; necklace enchants; SAF-T explosives for non-engineers; selling Black Market-tier materials.
 - The crafted-armor "vendor shuffle" was nerfed on Nov 10.
 - Bank or AH alts in capitals are recommended. Mail between your own characters is instant.
+'''
 
-### Common service costs (verified or reported)
-keywords: training cost, coste de entrenamiento, repair cost, reparación, prices, precios
+[[sections]]
+id = "common-service-costs-verified-or-reported"
+title = "Common service costs (verified or reported)"
+keywords = [
+  "training cost",
+  "coste de entrenamiento",
+  "repair cost",
+  "reparación",
+  "prices",
+  "precios",
+]
+body = '''
 - Riding 100g at level 40 (mount included), 1,000g at level 60, swift mount 200g. Dual spec 50g. First talent respec 1g, then rising.
 - Legacy respec 10g (beta). Transmog outfit slots 10s-100g. Expert fishing book 1g. Merchant's Favor certifications 1,000.
 - First bank bag slot 10s (per guides). Mail stack 30c. AH minimum deposit 1s (1c expected after Nov 17 maintenance).
@@ -1110,9 +2918,41 @@ keywords: training cost, coste de entrenamiento, repair cost, reparación, price
 - Blacksmiths do NOT have a confirmed "Repair All" ability (single unverified source). Repairs in the field come from the Engineering Repair Bot (camp T2) or Field Repair Bot 74A.
 
 ## Macros
+'''
 
-### Macros: modern syntax, commands and limits
-keywords: macro, macros, make a macro, make me a macro, create a macro, new macro, macro syntax, macro commands, macro rules, how do macros work, macro not working, unknown macro option, spell rank macro, mouse button macro, btn, click macro, hacer un macro, hazme un macro, crear un macro, macro no funciona, makro, makros, castsequence, cast sequence, showtooltip, conditionals, condiciones de macro
+[[sections]]
+id = "macros-modern-syntax-commands-and-limits"
+title = "Macros: modern syntax, commands and limits"
+keywords = [
+  "macro",
+  "macros",
+  "make a macro",
+  "make me a macro",
+  "create a macro",
+  "new macro",
+  "macro syntax",
+  "macro commands",
+  "macro rules",
+  "how do macros work",
+  "macro not working",
+  "unknown macro option",
+  "spell rank macro",
+  "mouse button macro",
+  "btn",
+  "click macro",
+  "hacer un macro",
+  "hazme un macro",
+  "crear un macro",
+  "macro no funciona",
+  "makro",
+  "makros",
+  "castsequence",
+  "cast sequence",
+  "showtooltip",
+  "conditionals",
+  "condiciones de macro",
+]
+body = '''
 - FOREVER RUNS THE MODERN CLIENT: macros follow the modern client's rules, not the 2004 ones (Blizz dev Q&A Sep 17; MM client tables). The modern unit ids and conditions all work ([@mouseover], [@focus], [@cursor], /castsequence reset=, /ping...). Never tell a player Forever only accepts era-old macro syntax, and never rewrite a working modern macro into old syntax.
 - Limits (client tables, MM): 255 characters per macro (spaces and line breaks count), 16 per name; the macro window holds 120 General (account-wide) macros and 30 for each character. Macros are stored on Blizzard's servers; log out normally after editing so they save (per guides).
 - One press casts ONE global-cooldown spell. GCD-free lines can ride along before it: /startattack, /stopcasting, /petattack, a trinket (/use 13 or /use 14) (per guides). A macro never waits between lines and never picks a spell by cooldowns or buffs (WH beginner guide).
@@ -1130,9 +2970,53 @@ keywords: macro, macros, make a macro, make me a macro, create a macro, new macr
 - /click <buttonname> presses a named interface button, and its confirmed macro use is /click StaticPopup1Button1: the first button of the game's own standard popup (StaticPopup1), whose name comes from the client's own interface code. Every Forever poison and weapon-stone macro ends with it so the "replace enchant?" dialog answers itself (Blizzard forums macro compendium; foreverwow; per guides).
 - Macros can also chat (/s, /p, /y, /party, /raid...), and in the message %t is replaced by the current target's name, e.g. /p All CC on %t, the way Ritual of Summoning macros call for the reagent carrier (per guides).
 - Unconfirmed, do not build on it: whether /click can still press another macro's button (Retail stopped it in patch 11.0), and whether Retail's March 2026 macro limits (marks on at most 3 units in a very short time; no macro chat to guild channels during boss fights) apply to Forever (per guides; MM).
+'''
 
-### Macros: proven patterns and examples
-keywords: macro, macros, makro, macro example, example macro, mouseover macro, mouseover heal, heal macro, healing macro, dispel macro, interrupt macro, focus macro, burst macro, trinket macro, one button macro, weapon swap macro, fishing macro, pet attack macro, hunter macro, buff macro, aspect macro, self cast macro, poison macro, apply poison, poisons, crippling poison, instant poison, sharpening stone, weightstone, left click right click, mouse button, ejemplo de macro, macro para curar, macro de curacion, macro de interrupcion, macro de mascota, macro de pesca, macro de burst, makro beispiel
+[[sections]]
+id = "macros-proven-patterns-and-examples"
+title = "Macros: proven patterns and examples"
+keywords = [
+  "macro",
+  "macros",
+  "makro",
+  "macro example",
+  "example macro",
+  "mouseover macro",
+  "mouseover heal",
+  "heal macro",
+  "healing macro",
+  "dispel macro",
+  "interrupt macro",
+  "focus macro",
+  "burst macro",
+  "trinket macro",
+  "one button macro",
+  "weapon swap macro",
+  "fishing macro",
+  "pet attack macro",
+  "hunter macro",
+  "buff macro",
+  "aspect macro",
+  "self cast macro",
+  "poison macro",
+  "apply poison",
+  "poisons",
+  "crippling poison",
+  "instant poison",
+  "sharpening stone",
+  "weightstone",
+  "left click right click",
+  "mouse button",
+  "ejemplo de macro",
+  "macro para curar",
+  "macro de curacion",
+  "macro de interrupcion",
+  "macro de mascota",
+  "macro de pesca",
+  "macro de burst",
+  "makro beispiel",
+]
+body = '''
 - The names below are the English client's; on a Spanish or German client write the names the player's spell data shows (commands and conditions stay English). Ranks are left out on purpose: the macro then casts the highest rank known. "then" means the next line of the macro.
 - Mouseover heal, the healer staple (per guides): `#showtooltip` then `/cast [@mouseover,help,nodead][help,nodead][@player] Flash Heal` (es: Maceta Curativa). Heals the friendly unit under the cursor, else a friendly target, else yourself.
 - Interrupt the focus (per guides): `/stopcasting` then `/cast [@focus,harm,nodead][] Counterspell`.
@@ -1148,9 +3032,30 @@ keywords: macro, macros, makro, macro example, example macro, mouseover macro, m
 - Self-cast on Shift (per guides; Alt is the client's default self-cast key): `/cast [mod:shift,@player][] Renew`.
 - Poison both weapons from one button, no bags (Blizzard forums macro compendium; foreverwow, endgametools): `#showtooltip` then `/use [nomod] Instant Poison; [mod:shift] Crippling Poison; [mod:ctrl] Mind-Numbing Poison` then `/use [btn:1] 16; [btn:2] 17` then `/click StaticPopup1Button1`. Left click coats the main hand, right click the off hand, and the last line answers the "replace enchant?" popup by itself. Write the poison with the exact rank the bags show, use the macro out of combat, and edit the rank when the player learns the next one (per guides). The same shape works for sharpening stones and weightstones.
 - Two spells, one per mouse button (per guides): `/cast [button:2] Frost Nova; [button:1] Frostbolt`.
+'''
 
-### Built-in features that replace macros (/cc, /cdm, Mouseover Cast)
-keywords: click cast bindings, cc command, cdm, macro, macros, cooldown manager, mouseover cast setting, mouseover option, press and hold casting, auto shot setting, auto attack setting, edit mode, radial menu, gamepad macros, opciones de mouseover, sustituye un macro
+[[sections]]
+id = "built-in-features-that-replace-macros-cc-cdm-mouseover-cast"
+title = "Built-in features that replace macros (/cc, /cdm, Mouseover Cast)"
+keywords = [
+  "click cast bindings",
+  "cc command",
+  "cdm",
+  "macro",
+  "macros",
+  "cooldown manager",
+  "mouseover cast setting",
+  "mouseover option",
+  "press and hold casting",
+  "auto shot setting",
+  "auto attack setting",
+  "edit mode",
+  "radial menu",
+  "gamepad macros",
+  "opciones de mouseover",
+  "sustituye un macro",
+]
+body = '''
 - Mouseover Cast option: search "mouseover" in Options; it casts spells on the unit under the cursor without any macro. It reacts to keyboard presses but not to mouse clicks (per guides: Method).
 - Click Cast Bindings (/cc): bind spells or macros to clicks on party and raid frames, with Shift/Ctrl/Alt variants; it does the job of mouseover macros on frames. While its window is open, the macro window's New button greys out (MM client data).
 - Cooldown Manager (/cdm): shows key cooldowns and buffs on screen, the job of many cooldown addons and macros; off by default; in Options under Gameplay Enhancement or Advanced (Blizz; MM).
@@ -1158,3 +3063,4 @@ keywords: click cast bindings, cc command, cdm, macro, macros, cooldown manager,
 - Press and Hold Casting: holding the bar key keeps casting the spell, including with a gamepad since Oct 16; a mouse click still casts once (MM client data).
 - Edit Mode (/editmode): moves and sizes every bar and frame, so no interface script is needed (Blizz; MM).
 - Gamepad support: the radial menu includes the player's macros; its action bar is set up in Edit Mode (MM client data).
+'''

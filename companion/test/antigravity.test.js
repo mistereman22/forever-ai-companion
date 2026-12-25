@@ -620,6 +620,12 @@ if (args[0] === 'acp' && args.includes('--login')) {
 }
 `;
 
+// startAntigravityLogin spawns agy.cmd (cmd.exe -> node) before anything can
+// answer: under the parallel suite the child can take seconds just to start,
+// so a settle budget that a returned phase must fall inside has to cover
+// child startup on top of the fake's reply time.
+const SETTLE_BUDGET_MS = 4000;
+
 test('startAntigravityLogin runs headless ACP OAuth and falls back to in-app code paste', { skip: !isWin }, async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-agy login '));
   fs.writeFileSync(path.join(dir, 'fake-login-agy.mjs'), FAKE_LOGIN_AGY);
@@ -665,7 +671,7 @@ test('startAntigravityLogin runs headless ACP OAuth and falls back to in-app cod
   // 2. Immediate keyring auth succeeds before settleMs.
   process.env.FAKE_ACP_MODE = 'immediate';
   const s2 = await startAntigravityLogin(bin, dir, {
-    settleMs: 600,
+    settleMs: SETTLE_BUDGET_MS,
     openUrl: (u) => opened.push(u),
     onLoggedIn: () => { loggedInCount++; },
   });
@@ -676,7 +682,7 @@ test('startAntigravityLogin runs headless ACP OAuth and falls back to in-app cod
   process.env.FAKE_ACP_MODE = 'no-browser';
   try { fs.unlinkSync(authFile); } catch {}
   const s3 = await startAntigravityLogin(bin, dir, {
-    settleMs: 1000,
+    settleMs: SETTLE_BUDGET_MS,
     openUrl: (u) => opened.push(u),
     onLoggedIn: () => { loggedInCount++; },
   });
@@ -734,12 +740,12 @@ test('startAntigravityLogin runs headless ACP OAuth and falls back to in-app cod
 
   // 7. Denied consent and outdated CLI errors map cleanly.
   process.env.FAKE_ACP_MODE = 'denied';
-  const sDenied = await runInLang('en', () => startAntigravityLogin(bin, dir, { settleMs: 1000 }));
+  const sDenied = await runInLang('en', () => startAntigravityLogin(bin, dir, { settleMs: SETTLE_BUDGET_MS }));
   assert.equal(sDenied.phase, 'failed');
   assert.match(sDenied.error, /cancelled or not approved/);
 
   process.env.FAKE_LOGIN_OLD_CLI = '1';
-  const sOld = await runInLang('en', () => startAntigravityLogin(bin, dir, { settleMs: 1000 }));
+  const sOld = await runInLang('en', () => startAntigravityLogin(bin, dir, { settleMs: SETTLE_BUDGET_MS }));
   assert.equal(sOld.phase, 'failed');
   assert.match(sOld.error, /too old/);
 });
@@ -793,12 +799,16 @@ test('controller and server handle Antigravity auto-fallback and in-app code sub
   const loginRes = await post('antigravity-login', { mode: 'auto' });
   assert.equal(loginRes.status, 200);
   assert.equal(loginRes.json.loggedIn, false);
-  assert.equal(loginRes.json.login.phase, 'code');
+  assert.ok(['browser', 'code'].includes(loginRes.json.login.phase), 'the ACP flow is underway');
+  const codeDeadline = Date.now() + 8000;
+  let stCode = (await post('antigravity-status')).json;
+  while (Date.now() < codeDeadline && stCode.login?.phase !== 'code' && !stCode.loggedIn) {
+    await new Promise((r) => setTimeout(r, 50));
+    stCode = (await post('antigravity-status')).json;
+  }
+  assert.equal(stCode.login.phase, 'code', 'the no-browser fallback reaches the code phase');
+  assert.equal(stCode.loggedIn, false);
   assert.equal(openedUrls.length, 1);
-
-  const stCode = await post('antigravity-status');
-  assert.equal(stCode.json.loggedIn, false);
-  assert.equal(stCode.json.login.phase, 'code');
 
   const badSubmit = await post('antigravity-login-code', { code: 'bad\ncode' });
   assert.equal(badSubmit.status, 400);
