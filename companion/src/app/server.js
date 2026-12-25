@@ -53,6 +53,8 @@ export function createServer(controller, {
     'update-install': () => controller.installUpdate(),
     knowledge: () => controller.openKnowledge(),
     'close-action': (body) => controller.setCloseAction(body),
+    'set-channel': (body) => controller.setChannel(body),
+    'reader-restart': () => controller.restartReader(),
     'web-search': (body) => controller.setWebSearch(body),
     'context-tools': (body) => controller.setContextTools(body),
     'window-closed': (body) => {

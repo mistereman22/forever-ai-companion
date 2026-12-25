@@ -37,7 +37,7 @@ import { err, getAppLang, setAppLang, t } from '../i18n.js';
 import { TOPICS_FILE, currentGuide, guideFreshness, startGuideUpdates, topicsUrl } from '../guide.js';
 import { createUpdater } from '../updater.js';
 
-export const VERSION = '1.13.1';
+export const VERSION = '1.14.0';
 
 // Where the silent voice's DLL lives (it is loaded by the game while in use).
 // Only programs running as the player load this copy (per-user registration);
@@ -280,6 +280,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
   beacon = startBeacon({
     paths: () => (addonOk() ? wowPaths(cfg.wowDir) : null),
     reason: notReadyReason,
+    stripOnly: () => cfg.channel === 'strip',
     log,
   });
   checkLogin();
@@ -323,6 +324,13 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
         },
         running: Boolean(watcher),
         problem: watcherError,
+        channel: {
+          chosen: cfg.channel || 'voice',
+          // What the game last did with a question, and whether the helper
+          // that reads the screen is up (see watcher.js).
+          last: watcher ? watcher.lastChannel() : null,
+          reader: watcher ? watcher.readerStatus() : null,
+        },
         events: [...events].reverse(),
         autostart: autostart === undefined ? (autostart = await sys.getAutostart()) : autostart,
         closeAction: cfg.closeAction || 'ask',
@@ -378,6 +386,16 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
       if (!['ask', 'tray', 'quit'].includes(action)) throw err('unknownOption');
       save({ closeAction: action });
       return { closeAction: action };
+    },
+    setChannel({ channel }) {
+      if (!['voice', 'strip'].includes(channel)) throw err('unknownOption');
+      save({ channel });
+      return { channel };
+    },
+    // "Restart" on the dashboard: the on-screen helper comes back with the watcher.
+    restartReader() {
+      if (watcher) restartWatcher();
+      return {};
     },
 
     detectWow() {

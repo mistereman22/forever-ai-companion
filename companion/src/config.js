@@ -96,6 +96,11 @@ export const DEFAULTS = {
   // in the menu bar) | "quit".
   closeAction: 'ask',
 
+  // How the question travels from the game: "voice" (invisible sending when
+  // it is installed, the on-screen line otherwise) or "strip" (always the
+  // on-screen line; tips on their own, which only go by voice, stop).
+  channel: 'voice',
+
   // macOS: false when the player turned invisible sending off (the silent
   // voice ships inside the app and is on by default; see mac-voice.js).
   macVoice: true,

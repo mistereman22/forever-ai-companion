@@ -1459,7 +1459,7 @@ function UI:RefreshStatusBar()
   elseif waitingLong then
     fill(self.dot, C.warn)
     self.channel:SetText(L.NO_SIGNAL)
-  elseif ns.Voice and ns.Voice:Find() and not ns.Voice.broken then
+  elseif ns.Voice and ns.Voice:Find() and not ns.Voice.broken and not ns.Live:StripOnly() then
     fill(self.dot, C.ok)
     self.channel:SetText(p.name .. " · " .. p.statusOnline .. " · " .. L.VIA_VOICE)
   else

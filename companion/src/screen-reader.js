@@ -159,8 +159,10 @@ ${CSHARP}
 }
 
 // Starts the helper and restarts it if it dies. onFrame({ seq, attempt, width, height, channels, data }).
+// onStatus({ up, reason }): false after a few restarts fail one after another,
+// true again when the helper says READY (the app window shows this).
 // wholeScreen: watch the top of the primary screen instead of the WoW window (tests).
-export function startScreenReader({ onFrame, log = () => {}, captureHeight = CAPTURE_HEIGHT, wholeScreen = false, helper = nativeHelper }) {
+export function startScreenReader({ onFrame, log = () => {}, onStatus = () => {}, captureHeight = CAPTURE_HEIGHT, wholeScreen = false, helper = nativeHelper }) {
   const mac = process.platform === 'darwin';
   if (process.platform !== 'win32' && !mac) return { stop() {} };
   const macExe = mac ? helper() : null;
@@ -169,7 +171,13 @@ export function startScreenReader({ onFrame, log = () => {}, captureHeight = CAP
   let stopped = false;
   let restartTimer = null;
   let noPermission = false;
+  let fails = 0; // restarts without a "READY" in a row
+  let reportedDown = false;
   const encoded = mac ? null : Buffer.from(helperScript(captureHeight, wholeScreen), 'utf16le').toString('base64');
+
+  const noteFailure = (reason) => {
+    if (++fails >= 3 && !reportedDown) { reportedDown = true; onStatus({ up: false, reason }); }
+  };
 
   const launch = () => {
     child = mac
@@ -183,7 +191,13 @@ export function startScreenReader({ onFrame, log = () => {}, captureHeight = CAP
     child.stdin?.on('error', () => {});
     const lines = readline.createInterface({ input: child.stdout, crlfDelay: Infinity });
     lines.on('line', (line) => {
-      if (line === 'READY') { noPermission = false; log('Screen reader active.'); return; }
+      if (line === 'READY') {
+        noPermission = false;
+        fails = 0;
+        if (reportedDown) { reportedDown = false; onStatus({ up: true }); }
+        log('Screen reader active.');
+        return;
+      }
       if (line === 'NOPERM') {
         if (!noPermission) log('Screen reader: no Screen Recording permission (only needed for the on-screen line).');
         noPermission = true;
@@ -210,16 +224,35 @@ export function startScreenReader({ onFrame, log = () => {}, captureHeight = CAP
       // No permission yet (macOS): checked again every half a minute, quietly.
       if (mac && code === 3) { restartTimer = setTimeout(launch, 30000); return; }
       log(`The screen reader exited (code ${code}); restarting in 3 s.`);
+      noteFailure(`code ${code}`);
       restartTimer = setTimeout(launch, 3000);
     });
-    child.on('error', (e) => log(`Could not start the screen reader: ${e.message}`));
+    child.on('error', (e) => {
+      // A start that never began sends no "exit": restart from here too,
+      // backing off so a blocked PowerShell costs nothing while it stays so.
+      child = null;
+      if (stopped) return;
+      if (!fails) log(`Could not start the screen reader: ${e.message}`);
+      noteFailure(e.message);
+      restartTimer = setTimeout(launch, Math.min(3000 * 2 ** (fails - 1), 30000));
+    });
   };
   launch();
+
+  // A fatal exit never runs stop(), and the Windows helper never notices this
+  // process dying: kill it on every exit path so it cannot outlive the app.
+  const kill = () => {
+    stopped = true;
+    clearTimeout(restartTimer);
+    try { if (child) child.kill(); } catch { /* already gone */ }
+  };
+  process.on('exit', kill);
 
   return {
     stop() {
       stopped = true;
       clearTimeout(restartTimer);
+      process.off('exit', kill);
       if (child) child.kill();
     },
   };

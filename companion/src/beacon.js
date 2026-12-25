@@ -9,12 +9,15 @@
 //                 Both silent: the app is closed. One stuck: it crashed or froze.
 //   need-ai, need-login, problem
 //                 at most one plays: why the app can't answer yet.
+//   strip         plays while the player chose the on-screen line in the app:
+//                 the addon then uses it even when the silent voice is there.
 import fs from 'node:fs';
 import path from 'node:path';
 import { silentWav, writeAtomic } from './inbox.js';
 
 export const BEAT_MS = 3000;
 export const REASONS = ['need-ai', 'need-login', 'problem'];
+export const CHOICES = ['strip'];
 const BEATS = ['beat1', 'beat2'];
 const SILENT = Buffer.alloc(0);
 const SOUND = silentWav();
@@ -30,7 +33,7 @@ export function createStatusFiles(paths) {
   fs.mkdirSync(paths.sigDir, { recursive: true });
   const marker = statusFile(paths, 'st');
   if (!fs.existsSync(marker)) writeAtomic(marker, SOUND);
-  for (const name of [...BEATS, ...REASONS]) {
+  for (const name of [...BEATS, ...REASONS, ...CHOICES]) {
     const file = statusFile(paths, name);
     if (!fs.existsSync(file)) writeAtomic(file, SILENT);
   }
@@ -39,7 +42,8 @@ export function createStatusFiles(paths) {
 // Keeps the status files up to date while the app runs.
 // paths(): the addon's paths, or null when there is no game folder or addon.
 // reason(): null when ready, or one of REASONS.
-export function startBeacon({ paths: getPaths, reason: getReason, log = () => {}, intervalMs = BEAT_MS }) {
+// stripOnly(): true while the player chose the on-screen line (cfg.channel).
+export function startBeacon({ paths: getPaths, reason: getReason, stripOnly: getStrip = () => false, log = () => {}, intervalMs = BEAT_MS }) {
   let beat = 1;
   let ticks = 0;
   let written = new Map(); // file -> playing, for the reason files
@@ -64,6 +68,12 @@ export function startBeacon({ paths: getPaths, reason: getReason, log = () => {}
           written.set(file, on);
         }
       }
+      const stripFile = statusFile(p, 'strip');
+      const stripOn = Boolean(getStrip());
+      if (written.get(stripFile) !== stripOn) {
+        writeAtomic(stripFile, stripOn ? SOUND : SILENT);
+        written.set(stripFile, stripOn);
+      }
       // The old beat goes silent before the new one plays: for an instant
       // none plays (the addon waits for two silent checks), never both.
       if (beats) {
@@ -83,7 +93,7 @@ export function startBeacon({ paths: getPaths, reason: getReason, log = () => {}
   // Closed: every file silent, so the addon shows the app as closed.
   const clear = () => {
     if (!lastPaths) return;
-    for (const name of [...BEATS, ...REASONS]) {
+    for (const name of [...BEATS, ...REASONS, ...CHOICES]) {
       try { writeAtomic(statusFile(lastPaths, name), SILENT); } catch { /* folder gone */ }
     }
   };

@@ -237,9 +237,13 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
 
   // Strip read from the screen.
   const doneSeqs = new Set();
+  let readerUp = null; // null until the helper first says READY or fails enough to be called down
+  let readerReason = null;
+  let lastChannel = null; // 'voice' | 'strip' | 'screenshot': how the last question arrived
   const reader = screenReader
     ? startScreenReader({
       log,
+      onStatus: (s) => { readerUp = s.up; readerReason = s.reason || null; },
       onFrame: (img) => {
         if (doneSeqs.has(img.seq)) return;
         let payload;
@@ -255,6 +259,7 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
         }
         if (!payload) return;
         doneSeqs.add(img.seq);
+        lastChannel = 'strip';
         try {
           enqueue(parseRequest(payload));
         } catch (e) {
@@ -269,6 +274,7 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
     log,
     onPayload: (payload) => {
       try {
+        lastChannel = 'voice';
         enqueue(parseRequest(payload));
       } catch (e) {
         log(`Invalid voice request: ${e.message}`);
@@ -305,6 +311,7 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
         }
         if (!req) { seen.add(name); continue; }
         fs.rmSync(file, { force: true });
+        lastChannel = 'screenshot';
         await enqueue(req);
       }
     } catch (e) {
@@ -317,6 +324,9 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
   poll();
 
   return {
+    // For the app window (see controller.status()).
+    readerStatus: () => (reader ? { up: readerUp, reason: readerReason } : null),
+    lastChannel: () => lastChannel,
     stop: () => {
       clearInterval(timer);
       itemNames.stop();
