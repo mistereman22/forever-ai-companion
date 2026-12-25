@@ -385,8 +385,7 @@ test('openai-compatible: calls without ids pair up, only wire fields replay (plu
 });
 
 test('openai-compatible: every request of a tool loop gets its own timeout', async () => {
-  // Two rounds, each answering after a delay. timeoutMs fits one round but not
-  // both, so a deadline shared across the loop aborts the second request.
+  // Each 250ms round fits timeoutMs; two back to back do not.
   const replies = [
     { choices: [{ message: { tool_calls: [{ id: 'c1', type: 'function', function: { name: 'get_bank', arguments: '{}' } }] } }], usage: { prompt_tokens: 10, completion_tokens: 1, total_tokens: 11 } },
     { choices: [{ message: { content: 'Wool sells at 1s50c.' } }], usage: { prompt_tokens: 12, completion_tokens: 2, total_tokens: 14 } },

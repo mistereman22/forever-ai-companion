@@ -247,8 +247,7 @@ async function openaiCompatible(cfg, system, messages, req, dataPlane = null, de
   const headers = { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) };
   const sendRaw = async (body) => {
     const payload = JSON.stringify(body);
-    // A fresh timer per request, tool rounds and busy retries alike: timeoutMs
-    // budgets one round trip, matching the Anthropic path's per-request timeout.
+    // Per attempt: timeoutMs budgets one round trip, so the signal stays here.
     const doFetch = () => fetch(url, { method: 'POST', headers, body: payload, signal: AbortSignal.timeout(cfg.timeoutMs) }).catch((e) => {
       // A server that is off, or a wrong port or address: say so instead of
       // the raw "fetch failed". The request's own timeout keeps its error.
