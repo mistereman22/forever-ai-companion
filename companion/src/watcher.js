@@ -237,7 +237,7 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
 
   // Strip read from the screen.
   const doneSeqs = new Set();
-  let readerUp = null; // null until the helper first says READY or fails enough to be called down
+  let readerUp = null; // null until the helper confirms READY or is called down
   let readerReason = null;
   let lastChannel = null; // 'voice' | 'strip' | 'screenshot': how the last question arrived
   const reader = screenReader
@@ -324,7 +324,6 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
   poll();
 
   return {
-    // For the app window (see controller.status()).
     readerStatus: () => (reader ? { up: readerUp, reason: readerReason } : null),
     lastChannel: () => lastChannel,
     stop: () => {

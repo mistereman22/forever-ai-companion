@@ -117,8 +117,7 @@ function Live:Init()
   C_Timer.NewTicker(APP_TICK, function()
     if ns.UI:IsShown() then Live:CheckApp() end
   end)
-  -- Once without the window open too: the app's channel choice must be known
-  -- by the first question, not only after the window has been shown.
+  -- The channel choice must be known by the first question, not only once the window is open.
   C_Timer.After(1, function() Live:CheckApp() end)
 end
 

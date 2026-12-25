@@ -326,8 +326,6 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
         problem: watcherError,
         channel: {
           chosen: cfg.channel || 'voice',
-          // What the game last did with a question, and whether the helper
-          // that reads the screen is up (see watcher.js).
           last: watcher ? watcher.lastChannel() : null,
           reader: watcher ? watcher.readerStatus() : null,
         },
@@ -392,7 +390,6 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
       save({ channel });
       return { channel };
     },
-    // "Restart" on the dashboard: the on-screen helper comes back with the watcher.
     restartReader() {
       if (watcher) restartWatcher();
       return {};

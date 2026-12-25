@@ -159,8 +159,8 @@ ${CSHARP}
 }
 
 // Starts the helper and restarts it if it dies. onFrame({ seq, attempt, width, height, channels, data }).
-// onStatus({ up, reason }): false after a few restarts fail one after another,
-// true again when the helper says READY (the app window shows this).
+// onStatus({ up, reason }): false after repeated startup failures with no
+// "READY" in between, true again when the helper says "READY".
 // wholeScreen: watch the top of the primary screen instead of the WoW window (tests).
 export function startScreenReader({ onFrame, log = () => {}, onStatus = () => {}, captureHeight = CAPTURE_HEIGHT, wholeScreen = false, helper = nativeHelper }) {
   const mac = process.platform === 'darwin';
@@ -228,8 +228,7 @@ export function startScreenReader({ onFrame, log = () => {}, onStatus = () => {}
       restartTimer = setTimeout(launch, 3000);
     });
     child.on('error', (e) => {
-      // A start that never began sends no "exit": restart from here too,
-      // backing off so a blocked PowerShell costs nothing while it stays so.
+      // A failed spawn sends "error" but no "exit": restart from here too.
       child = null;
       if (stopped) return;
       if (!fails) log(`Could not start the screen reader: ${e.message}`);
@@ -239,8 +238,7 @@ export function startScreenReader({ onFrame, log = () => {}, onStatus = () => {}
   };
   launch();
 
-  // A fatal exit never runs stop(), and the Windows helper never notices this
-  // process dying: kill it on every exit path so it cannot outlive the app.
+  // The Windows helper never notices this process dying: kill it on every exit path.
   const kill = () => {
     stopped = true;
     clearTimeout(restartTimer);

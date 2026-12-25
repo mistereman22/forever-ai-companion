@@ -2347,7 +2347,6 @@ function renderDash() {
   const aiIssue = !p ? null : s.ai.issue === 'need-login' ? t('dash.needLogin') : s.ai.issue === 'need-ai' ? t('dash.needKey') : null;
   // macOS: invisible sending off and no permission to read the screen: questions can't get out.
   const screenBlocked = isMacUI && voice && !voice.active && voice.screen === 'denied';
-  // The channel row: the player's choice, and what actually carries the questions.
   const ch = s.channel || {};
   const stripChosen = ch.chosen === 'strip';
   const readerDown = Boolean(ch.reader && ch.reader.up === false);
@@ -2665,7 +2664,6 @@ const ACTIONS = {
     }
     await checkVoice();
   }),
-  // The on-screen reader stopped: start it again (see watcher.js).
   readerRestart: () => run('readerRestart', async () => {
     await api('reader-restart');
     toast('ok', t('dash.chRestartDone'));
