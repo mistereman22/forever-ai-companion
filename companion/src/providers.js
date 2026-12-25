@@ -365,6 +365,17 @@ export function sandboxDir() {
   return dir;
 }
 
+// What a crashed or killed run left here holds question and character data,
+// so the app empties the folder on every start. A file another process still
+// has open stays for a later start.
+export function sweepSandbox(dir = sandboxDir()) {
+  let names;
+  try { names = fs.readdirSync(dir); } catch { return; }
+  for (const name of names) {
+    try { fs.rmSync(path.join(dir, name), { recursive: true, force: true }); } catch { /* in use */ }
+  }
+}
+
 // Arguments for `claude -p` so it behaves as a plain chat model, not as a
 // coding agent: our own system prompt instead of Claude Code's (which alone
 // is ~38k tokens of the plan's limit per question), no user/project settings,
@@ -518,8 +529,10 @@ async function codex(cfg, system, messages, req, dataPlane = null) {
     return run(file, shell ? shellQuote(args) : args, flattenPrompt(null, messages), cfg.timeoutMs, work, shell);
   };
   let out;
+  let answer = '';
   try {
     out = await callWithoutFeatures(call);
+    try { answer = fs.readFileSync(outFile, 'utf8'); } catch { /* use the event stream */ }
   } catch (e) {
     out = e.stdout;
     const parsed = parseCodexEvents(out);
@@ -531,12 +544,11 @@ async function codex(cfg, system, messages, req, dataPlane = null) {
     throw e;
   } finally {
     fs.rmSync(instructionsFile, { force: true });
+    fs.rmSync(outFile, { force: true });
     if (snapshotFile) fs.rmSync(snapshotFile, { force: true });
   }
   const parsed = parseCodexEvents(out);
-  let text = parsed.text;
-  try { text = fs.readFileSync(outFile, 'utf8') || text; } catch { /* use the event stream */ }
-  fs.rmSync(outFile, { force: true });
+  const text = answer || parsed.text;
   if (!text.trim()) {
     if (parsed.error) {
       const f = codexFailure(parsed.error);

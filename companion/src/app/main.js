@@ -30,6 +30,7 @@ import { err, t } from '../i18n.js';
 import { migrateDataDir, removeLegacyInstallDir, tidyLegacyDataDir } from '../migrate.js';
 import { isLegacyEngineRegistered, isLegacyVoiceVisible } from '../tts-voice.js';
 import { maybeRunContextMcpServer } from '../mcp.js';
+import { sweepSandbox } from '../providers.js';
 
 const args = process.argv.slice(2);
 // --background: started with Windows, no window. --no-window: for testing.
@@ -204,6 +205,10 @@ async function main() {
       try { fs.writeFileSync(marker, VERSION); } catch { /* ignore */ }
     }
   }
+
+  // Only now: a running copy's live question files must survive. One sweep per
+  // start clears what a crashed run left in the shared CLI folder.
+  sweepSandbox();
 
   let tray = null;
   // A newer version on GitHub: a notice next to the clock (click opens the window).
