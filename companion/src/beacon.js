@@ -9,8 +9,8 @@
 //                 Both silent: the app is closed. One stuck: it crashed or froze.
 //   need-ai, need-login, problem
 //                 at most one plays: why the app can't answer yet.
-//   strip         plays while the player chose the on-screen line in the app:
-//                 the addon then uses it even when the silent voice is there.
+//   strip         plays while the player chose the on-screen line: the addon
+//                 then uses it even with the silent voice installed.
 import fs from 'node:fs';
 import path from 'node:path';
 import { silentWav, writeAtomic } from './inbox.js';

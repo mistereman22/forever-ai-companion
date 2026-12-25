@@ -159,8 +159,7 @@ ${CSHARP}
 }
 
 // Starts the helper and restarts it if it dies. onFrame({ seq, attempt, width, height, channels, data }).
-// onStatus({ up, reason }): false after repeated startup failures with no
-// "READY" in between, true again when the helper says "READY".
+// onStatus({ up, reason }): false after repeated startup failures, true again on "READY".
 // wholeScreen: watch the top of the primary screen instead of the WoW window (tests).
 export function startScreenReader({ onFrame, log = () => {}, onStatus = () => {}, captureHeight = CAPTURE_HEIGHT, wholeScreen = false, helper = nativeHelper }) {
   const mac = process.platform === 'darwin';

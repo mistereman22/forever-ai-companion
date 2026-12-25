@@ -237,9 +237,9 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
 
   // Strip read from the screen.
   const doneSeqs = new Set();
-  let readerUp = null; // null until the helper confirms READY or is called down
+  let readerUp = null; // null until READY or called down
   let readerReason = null;
-  let lastChannel = null; // 'voice' | 'strip' | 'screenshot': how the last question arrived
+  let lastChannel = null; // 'voice' | 'strip' | 'screenshot'
   const reader = screenReader
     ? startScreenReader({
       log,

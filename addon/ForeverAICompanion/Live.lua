@@ -117,7 +117,7 @@ function Live:Init()
   C_Timer.NewTicker(APP_TICK, function()
     if ns.UI:IsShown() then Live:CheckApp() end
   end)
-  -- The channel choice must be known by the first question, not only once the window is open.
+  -- The channel choice must be known by the first question, not only when the window opens.
   C_Timer.After(1, function() Live:CheckApp() end)
 end
 
@@ -185,8 +185,7 @@ function Live:ApplyAppCheck(plays)
     app.pattern, app.changedAt = nil, nil
   end
   app.lastCheck = now
-  -- The player's channel choice (sig/strip.wav, see beacon.js): only trusted
-  -- where the game can tell an empty file from a real one.
+  -- Only trusted where the game tells an empty file from a real one.
   app.stripOnly = (not self.noSignals) and plays("strip") or false
   if self.noSignals then
     app.state = "unknown"
@@ -225,7 +224,7 @@ function Live:ApplyAppCheck(plays)
   return self:AppState()
 end
 
--- True while the player chose the on-screen line in the app (sig/strip.wav).
+-- True while the app chose the on-screen line (sig/strip.wav).
 function Live:StripOnly()
   return (self.app and self.app.stripOnly) or false
 end
