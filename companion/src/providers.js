@@ -365,8 +365,6 @@ export function sandboxDir() {
   return dir;
 }
 
-// Each file here belongs to one question: its CLI process and its MCP server
-// read them only while it runs, so at startup nothing still needs them.
 export function sweepSandbox(dir = sandboxDir()) {
   let names;
   try { names = fs.readdirSync(dir); } catch { return; }
