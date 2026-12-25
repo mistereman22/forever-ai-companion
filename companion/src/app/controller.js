@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { EFFORTS, PRESETS, env, normalizeBaseUrl, presetEffort, envVar, loadConfig, readUserConfig, saveConfig, wowPaths } from '../config.js';
 import { startBeacon } from '../beacon.js';
-import { findWowDirs, isWowRunning, isWowRunningAsync, normalizeWowDir } from '../detect.js';
+import { findWowDirs, isWowRunningAsync, normalizeWowDir } from '../detect.js';
 import {
   bundledAddonVersion, ensureAddon, finishLegacyMigration, hasLegacyAddon, install, installedAddonVersion, isAddonInstalled,
   uninstall as uninstallAddon,
@@ -148,15 +148,21 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     legacyTimer.unref?.();
   }
 
-  function restartWatcher() {
+  let restartSeq = 0;
+  // The game-running check is async so the beat timer keeps ticking.
+  // restartSeq: a newer save abandons a restart still waiting on that check.
+  async function restartWatcher() {
+    const seq = ++restartSeq;
     if (watcher) watcher.stop();
     watcher = null;
     watcherError = null;
     if (!wowDirValid()) { watcherError = t('needGameFolder'); return; }
+    const wowRunning = hasLegacyAddon(cfg.wowDir) ? await isWowRunningAsync() : false;
+    if (seq !== restartSeq) return;
     try {
       // Keep the in-game addon up to date with this app's version; coming
       // from before the rename, install it under its current name.
-      ensureAddon(cfg, { wowDir: cfg.wowDir, log });
+      ensureAddon(cfg, { wowDir: cfg.wowDir, log, wowRunning });
     } catch (e) {
       log(`Could not update the addon: ${e.message}`);
     }
@@ -172,9 +178,9 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     }
   }
 
-  function save(patch) {
+  async function save(patch) {
     cfg = saveConfig(patch);
-    restartWatcher();
+    await restartWatcher();
     checkLogin();
   }
 
@@ -268,13 +274,18 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
 
   // First run: find the game on our own.
   if (!wowDirValid()) {
-    const [found] = findWowDirs();
-    if (found) {
-      cfg = saveConfig({ wowDir: found });
-      log(`WoW Forever found in ${found}`);
-    }
+    findWowDirs()
+      .then(([found]) => {
+        if (!found || wowDirValid()) return; // the window may have picked one since
+        cfg = saveConfig({ wowDir: found });
+        log(`WoW Forever found in ${found}`);
+      })
+      .catch(() => {})
+      .then(() => restartWatcher())
+      .catch((e) => log(`Could not start: ${e.message}`));
+  } else {
+    restartWatcher().catch((e) => log(`Could not start: ${e.message}`));
   }
-  restartWatcher();
 
   // Tells the game whether this app is open and ready (the addon's chat header).
   beacon = startBeacon({
@@ -371,34 +382,34 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     },
 
     setTrayReady(v) { trayReady = Boolean(v); },
-    setWebSearch({ enabled }) {
-      save({ webSearch: Boolean(enabled) });
+    async setWebSearch({ enabled }) {
+      await save({ webSearch: Boolean(enabled) });
       return { webSearch: Boolean(enabled) };
     },
-    setContextTools({ enabled }) {
-      save({ contextTools: Boolean(enabled) });
+    async setContextTools({ enabled }) {
+      await save({ contextTools: Boolean(enabled) });
       return { contextTools: Boolean(enabled) };
     },
     closeAction() { return cfg.closeAction || 'ask'; },
-    setCloseAction({ action }) {
+    async setCloseAction({ action }) {
       if (!['ask', 'tray', 'quit'].includes(action)) throw err('unknownOption');
-      save({ closeAction: action });
+      await save({ closeAction: action });
       return { closeAction: action };
     },
-    setChannel({ channel }) {
+    async setChannel({ channel }) {
       if (!['voice', 'strip'].includes(channel)) throw err('unknownOption');
-      save({ channel });
+      await save({ channel });
       beacon?.refresh();
       return { channel };
     },
-    restartReader() {
-      if (watcher) restartWatcher();
+    async restartReader() {
+      if (watcher) await restartWatcher();
       return {};
     },
 
-    detectWow() {
-      const dirs = findWowDirs();
-      if (dirs[0]) save({ wowDir: dirs[0] });
+    async detectWow() {
+      const dirs = await findWowDirs();
+      if (dirs[0]) await save({ wowDir: dirs[0] });
       return { found: dirs };
     },
 
@@ -407,19 +418,20 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
       if (!chosen) return { cancelled: true };
       const dir = normalizeWowDir(chosen);
       if (!dir) throw err('notForeverFolder');
-      save({ wowDir: dir });
+      await save({ wowDir: dir });
       return { dir };
     },
 
-    installAddon() {
+    async installAddon() {
       if (!wowDirValid()) throw err('needGameFolder');
-      install(cfg, { wowDir: cfg.wowDir, log });
+      const wowRunning = await isWowRunningAsync();
+      install(cfg, { wowDir: cfg.wowDir, log, wowRunning });
       if (watcherState) watcherState.nextSig = 1; // install() emptied the signal files: numbering restarts there too
-      restartWatcher();
-      return { wowRunning: isWowRunning() };
+      await restartWatcher();
+      return { wowRunning };
     },
 
-    setAI({ preset, apiKey, model, effort, baseUrl }) {
+    async setAI({ preset, apiKey, model, effort, baseUrl }) {
       if (!PRESETS[preset]) throw err('unknownAI');
       const patch = { preset };
       if (typeof apiKey === 'string' && apiKey.trim()) patch.keys = { [preset]: apiKey.trim() };
@@ -431,7 +443,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
       if (PRESETS[preset].needsKey && !patch.keys && !cfg.keys?.[preset]) {
         throw err('pasteKey');
       }
-      save(patch);
+      await save(patch);
       return {};
     },
 
@@ -466,18 +478,18 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     // follows a successful install, and uninstall hands it back to the strip.
     async installVoice() {
       if (sys.isMac) {
-        if (cfg.macVoice === false) save({ macVoice: true });
+        if (cfg.macVoice === false) await save({ macVoice: true });
         const active = await enableMacVoice({ log });
-        if (cfg.channel !== 'voice') save({ channel: 'voice' });
-        return { active, wowRunning: isWowRunning() };
+        if (cfg.channel !== 'voice') await save({ channel: 'voice' });
+        return { active, wowRunning: await isWowRunningAsync() };
       }
       const dll = await refreshVoiceDll(true);
       await installVoiceMachineWide(dll, env.dataDir, { sourceHash: engineSourceHash() });
       log('Invisible voice enabled.');
       // The old install folder was kept only for the previous voice's DLL.
       if (sys.isPackaged()) removeLegacyInstallDir(sys.legacyInstallDir());
-      if (cfg.channel !== 'voice') save({ channel: 'voice' });
-      return { active: await isVoiceVisible(), wowRunning: isWowRunning() };
+      if (cfg.channel !== 'voice') await save({ channel: 'voice' });
+      return { active: await isVoiceVisible(), wowRunning: await isWowRunningAsync() };
     },
 
     // macOS: the on-screen line needs the Screen Recording permission. Asks for
@@ -493,16 +505,16 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
 
     async uninstallVoice() {
       if (sys.isMac) {
-        save({ macVoice: false });
+        await save({ macVoice: false });
         await disableMacVoice({ log });
         // The on-screen line reads the game window: macOS asks for permission.
         const screen = await requestScreenAccess();
-        if (cfg.channel !== 'strip') save({ channel: 'strip' });
+        if (cfg.channel !== 'strip') await save({ channel: 'strip' });
         return { active: false, screen };
       }
       await uninstallVoiceMachineWide(env.dataDir);
       log('Invisible voice disabled.');
-      if (cfg.channel !== 'strip') save({ channel: 'strip' });
+      if (cfg.channel !== 'strip') await save({ channel: 'strip' });
       return { active: await isVoiceVisible() };
     },
 
@@ -552,7 +564,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     codexSearch() {
       const found = findCodex(cfg.codex.bin);
       if (found) return { already: true, source: found.source };
-      searchCodex({ log }).then((file) => { if (file) save({ codex: { bin: file } }); }).catch(() => {});
+      searchCodex({ log }).then(async (file) => { if (file) await save({ codex: { bin: file } }); }).catch(() => {});
       return { started: true };
     },
 
@@ -561,7 +573,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
       const file = await sys.pickFile({ title: t(sys.isMac ? 'pickCodexMac' : 'pickCodex'), filter: 'Codex (codex*.exe;codex.cmd)|codex*.exe;codex.cmd' });
       if (!file) return { cancelled: true };
       if (!(await codexVersion(file))) throw err(sys.isMac ? 'codexPickInvalidMac' : 'codexPickInvalid');
-      save({ codex: { bin: file } });
+      await save({ codex: { bin: file } });
       return { path: file };
     },
 

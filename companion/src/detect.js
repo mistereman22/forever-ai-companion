@@ -1,5 +1,6 @@
 // Finds the WoW Forever folder without asking the user, when possible.
 import fs from 'node:fs';
+import { access } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { execFile, execFileSync } from 'node:child_process';
@@ -35,21 +36,20 @@ export function normalizeWowDir(dir) {
   return looksLikeFlavorDir(dir) ? path.resolve(dir) : null;
 }
 
+// This PowerShell runs while the game's beat timer is live: it must stay
+// off the main thread.
 function registryInstallDirs() {
-  if (process.platform !== 'win32') return [];
-  try {
-    const script =
-      "Get-ItemProperty 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'," +
-      "'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'," +
-      "'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue |" +
-      " Where-Object { $_.DisplayName -like '*World of Warcraft*' } | ForEach-Object { $_.InstallLocation }";
-    const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+  if (process.platform !== 'win32') return Promise.resolve([]);
+  const script =
+    "Get-ItemProperty 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'," +
+    "'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'," +
+    "'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue |" +
+    " Where-Object { $_.DisplayName -like '*World of Warcraft*' } | ForEach-Object { $_.InstallLocation }";
+  return new Promise((resolve) => {
+    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
       encoding: 'utf8', windowsHide: true, timeout: 15000,
-    });
-    return out.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-  } catch {
-    return [];
-  }
+    }, (err, out) => resolve(err ? [] : out.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)));
+  });
 }
 
 function battleNetDefaultDir() {
@@ -65,15 +65,19 @@ function battleNetDefaultDir() {
   }
 }
 
-function commonDirs() {
+// existsSync on a drive letter hangs the main thread while Windows wakes a
+// sleeping or unreachable drive, so each probe goes through the thread pool.
+async function commonDirs() {
   if (process.platform === 'darwin') {
     return ['/Applications/World of Warcraft', path.join(os.homedir(), 'Applications', 'World of Warcraft'),
       path.join(os.homedir(), 'Games', 'World of Warcraft')];
   }
+  const present = await Promise.all([...Array(24)].map(async (_, i) => {
+    const drive = `${String.fromCharCode(67 + i)}:\\`; // C..Z
+    try { await access(drive); return drive; } catch { return null; }
+  }));
   const out = [];
-  for (let c = 67; c <= 90; c++) { // C..Z
-    const drive = `${String.fromCharCode(c)}:\\`;
-    if (!fs.existsSync(drive)) continue;
+  for (const drive of present.filter(Boolean)) {
     for (const base of ['Program Files (x86)', 'Program Files', '', 'Games', 'Juegos', 'Battle.net', 'Blizzard']) {
       out.push(path.join(drive, base, 'World of Warcraft'));
     }
@@ -83,8 +87,8 @@ function commonDirs() {
 }
 
 // Returns every WoW Forever folder found, best first.
-export function findWowDirs() {
-  const roots = [...registryInstallDirs(), ...battleNetDefaultDir(), ...commonDirs()];
+export async function findWowDirs() {
+  const roots = [...await registryInstallDirs(), ...battleNetDefaultDir(), ...await commonDirs()];
   const found = new Set();
   for (const root of roots) {
     const d = normalizeWowDir(root);
@@ -106,6 +110,7 @@ function isWowRunningMac(unknown) {
   }
 }
 
+// Blocking: safe only where no beat timer runs yet (the CLI).
 // unknown: the answer when tasklist fails.
 export function isWowRunning({ unknown = false } = {}) {
   if (process.platform === 'darwin') return isWowRunningMac(unknown);
