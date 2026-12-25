@@ -219,9 +219,20 @@
   .rowi .ic .mark.warn { background: var(--warn); }
   .rowi .ic .mark.off { background: var(--surface-3); }
   .rowi .ic .mark.off::after { content: ''; width: 7px; height: 2px; border-radius: 1px; background: var(--muted); }
+  .rowi .ic .mark.bad { background: var(--bad); }
   .rowi .t { flex: 1; min-width: 0; }
   .rowi .t > b { display: block; font-weight: 600; }
   .rowi .t span { color: var(--muted); font-size: 13.5px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The channel row: the choice sits above, its state and its fix-up below. */
+  .rowi.chan { flex-direction: column; align-items: stretch; gap: 12px; }
+  .rowi.chan .c-top { display: flex; align-items: center; gap: 14px; }
+  .rowi.chan .c-body { display: flex; align-items: center; gap: 14px; padding-left: 52px; }
+  .rowi.chan .c-body .sub { flex: 1; min-width: 0; color: var(--muted); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
+  .rowi.chan .c-body .act { display: flex; gap: 8px; flex: none; }
+  .seg { display: flex; flex: none; margin-left: auto; background: var(--surface-3); border: 1px solid var(--line-2); border-radius: 99px; padding: 2px; }
+  .seg button { font: inherit; font-size: 13.5px; padding: 5px 14px; border: 0; border-radius: 99px; background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .section-title { font-size: 12.5px; font-weight: 650; color: var(--faint); text-transform: uppercase; letter-spacing: .07em; margin: 0 0 8px 4px; }
   .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 4px 8px; }
   .section-head .section-title { margin: 0; }
@@ -665,6 +676,7 @@ const I18N = {
     'dash.notesOpen': 'Open folder',
     'mark.ok': 'Working',
     'mark.warn': 'Needs attention',
+    'mark.bad': 'Not working',
     'mark.off': 'Off (optional)',
     'dash.needKey': 'Missing its API key',
     'dash.needLogin': 'Not signed in: questions won\'t be answered',
@@ -679,6 +691,7 @@ const I18N = {
     'dash.chStripNote': 'Tips on their own stop without invisible sending',
     'dash.chVoiceMissing': 'Invisible sending is not installed: the on-screen line is used',
     'dash.chFallingBack': 'The invisible voice is not getting through: falling back to the on-screen line',
+    'dash.chFix': 'Fix invisible sending',
     'dash.chReaderDown': 'The on-screen reader stopped',
     'dash.chReaderRestart': 'Restart',
     'dash.chReaderChecking': 'Restarting…',
@@ -1067,6 +1080,7 @@ const I18N = {
     'dash.notesOpen': 'Abrir carpeta',
     'mark.ok': 'Funciona',
     'mark.warn': 'Necesita atención',
+    'mark.bad': 'No funciona',
     'mark.off': 'Desactivado (opcional)',
     'dash.needKey': 'Falta su clave de API',
     'dash.needLogin': 'Sin sesión iniciada: no responderá las preguntas',
@@ -1081,6 +1095,7 @@ const I18N = {
     'dash.chStripNote': 'Los consejos por iniciativa propia se detienen sin el envío invisible',
     'dash.chVoiceMissing': 'El envío invisible no está instalado: se usa la línea en pantalla',
     'dash.chFallingBack': 'La voz invisible no está llegando: usando la línea en pantalla',
+    'dash.chFix': 'Arreglar el envío invisible',
     'dash.chReaderDown': 'El lector de pantalla se detuvo',
     'dash.chReaderRestart': 'Reiniciar',
     'dash.chReaderChecking': 'Reiniciando…',
@@ -1469,6 +1484,7 @@ const I18N = {
     'dash.notesOpen': 'Ordner öffnen',
     'mark.ok': 'Funktioniert',
     'mark.warn': 'Braucht Aufmerksamkeit',
+    'mark.bad': 'Funktioniert nicht',
     'mark.off': 'Aus (optional)',
     'dash.needKey': 'API-Schlüssel fehlt',
     'dash.needLogin': 'Nicht angemeldet: Fragen werden nicht beantwortet',
@@ -1483,6 +1499,7 @@ const I18N = {
     'dash.chStripNote': 'Eigene Tipps brauchen das unsichtbare Senden',
     'dash.chVoiceMissing': 'Unsichtbares Senden ist nicht installiert: die Linie auf dem Bildschirm wird genutzt',
     'dash.chFallingBack': 'Die unsichtbare Stimme kommt nicht durch: ausgewichen auf die Linie am Bildschirm',
+    'dash.chFix': 'Unsichtbares Senden prüfen',
     'dash.chReaderDown': 'Der Bildschirmleser hat angehalten',
     'dash.chReaderRestart': 'Neustart',
     'dash.chReaderChecking': 'Startet neu…',
@@ -2341,9 +2358,10 @@ function renderDash() {
   const ok = setupComplete() && s.running;
   const p = ALL[s.ai.preset];
   // mark: "ok" | "warn" | "off" | undefined — whether that setup step works.
-  const badge = (mark) => (mark ? `<i class="mark ${mark}" title="${esc(t(`mark.${mark}`))}">${mark === 'ok' ? ICON.check : mark === 'warn' ? ICON.alert : ''}</i>` : '');
+  const badge = (mark) => (mark ? `<i class="mark ${mark}" title="${esc(t(`mark.${mark}`))}">${mark === 'ok' ? ICON.check : mark === 'warn' || mark === 'bad' ? ICON.alert : ''}</i>` : '');
   const row = (icon, title, sub, btn, mark) => `<div class="rowi"><span class="ic">${icon}${badge(mark)}</span><div class="t"><b>${title}</b><span>${sub}</span></div>${btn}</div>`;
   const warnText = (text) => `<span style="color:var(--warn)">${text}</span>`;
+  const badText = (text) => `<span style="color:var(--bad)">${text}</span>`;
   const aiIssue = !p ? null : s.ai.issue === 'need-login' ? t('dash.needLogin') : s.ai.issue === 'need-ai' ? t('dash.needKey') : null;
   // macOS: invisible sending off and no permission to read the screen: questions can't get out.
   const screenBlocked = isMacUI && voice && !voice.active && voice.screen === 'denied';
@@ -2352,29 +2370,42 @@ function renderDash() {
   const readerDown = Boolean(ch.reader && ch.reader.up === false);
   const fallingBack = !stripChosen && Boolean(voice?.active) && ch.last === 'strip';
   const via = ch.last === 'voice' ? t('dash.chViaVoice') : ch.last === 'strip' ? t('dash.chViaStrip') : ch.last === 'screenshot' ? t('dash.chViaShot') : null;
-  const viaText = via ? ` · ${via}` : '';
   let chSub = '';
   let chMark;
   if (voice && voice.legacy) { chSub = warnText(t('dash.voiceLegacy')); chMark = 'warn'; }
-  else if (stripChosen && screenBlocked) { chSub = warnText(t('dash.screenNeeded')); chMark = 'warn'; }
-  else if (stripChosen) {
-    chSub = (readerDown ? warnText(t('dash.chReaderDown')) : t('dash.chStripSub')) + viaText
-      + (voice && voice.active && !readerDown ? ` · ${t('dash.chStripNote')}` : '');
-    chMark = readerDown ? 'warn' : ch.reader && ch.reader.up ? 'ok' : 'off';
-  } else if (voice && voice.active) {
-    chSub = (fallingBack ? warnText(t('dash.chFallingBack')) : t('dash.chVoiceSub')) + viaText;
+  else if (stripChosen && screenBlocked) { chSub = badText(t('dash.screenNeeded')); chMark = 'bad'; }
+  else if (stripChosen && readerDown) { chSub = badText(t('dash.chReaderDown')); chMark = 'bad'; }
+  else if (stripChosen) { chSub = t('dash.chStripSub'); chMark = ch.reader && ch.reader.up ? 'ok' : undefined; }
+  else if (voice && voice.active) {
+    chSub = fallingBack ? warnText(t('dash.chFallingBack')) : t('dash.chVoiceSub');
     chMark = fallingBack ? 'warn' : 'ok';
   } else if (screenBlocked) { chSub = warnText(t('dash.screenNeeded')); chMark = 'warn'; }
-  else if (voice) { chSub = warnText(t('dash.chVoiceMissing')) + viaText; chMark = 'warn'; }
-  const chButtons = voice ? [
-    screenBlocked ? `<button class="btn small" data-act="screen">${spinner('screen', t('dash.screenOpen'), t('dash.screenOpen'))}</button> ` : '',
-    stripChosen && readerDown ? `<button class="btn small" data-act="readerRestart">${spinner('readerRestart', t('dash.chReaderRestart'), t('dash.chReaderChecking'))}</button> ` : '',
-    !stripChosen && (voice.legacy || !voice.active || fallingBack) ? `<button class="btn small" data-open="voice">${voice.legacy ? t('dash.voiceUpdate') : voice.active ? t('btn.change') : t('dash.voiceActivate')}</button> ` : '',
-    `<select id="channel" class="select" title="${esc(t('dash.channel'))}">
-      <option value="voice" ${stripChosen ? '' : 'selected'}>${t('dash.chOptVoice')}</option>
-      <option value="strip" ${stripChosen ? 'selected' : ''}>${t('dash.chOptStrip')}</option>
-    </select>`,
-  ].join('') : '';
+  else if (voice) { chSub = warnText(t('dash.chVoiceMissing')); chMark = 'warn'; }
+  // Evidence, caveats and the reader's reason live in the tooltip: the line
+  // truncates, and a warning must not be the thing that gets cut.
+  const hintBits = [];
+  if (via) hintBits.push(via);
+  if (stripChosen && voice && voice.active) hintBits.push(t('dash.chStripNote'));
+  if (readerDown && ch.reader.reason) hintBits.push(ch.reader.reason);
+  const chHint = hintBits.join(' · ');
+  const chFix = (label) => `<button class="btn primary small" data-open="voice">${label}</button>`;
+  const chAct = [
+    screenBlocked ? `<button class="btn primary small" data-act="screen">${spinner('screen', t('dash.screenOpen'), t('dash.screenOpen'))}</button>` : '',
+    stripChosen && readerDown ? `<button class="btn primary small" data-act="readerRestart">${spinner('readerRestart', t('dash.chReaderRestart'), t('dash.chReaderChecking'))}</button>` : '',
+    voice && !stripChosen && voice.legacy ? chFix(t('dash.voiceUpdate')) : '',
+    voice && !stripChosen && !voice.active && !screenBlocked ? chFix(t('dash.voiceActivate')) : '',
+    voice && !stripChosen && voice.active && fallingBack ? chFix(t('dash.chFix')) : '',
+  ].join('');
+  const chanHtml = voice ? `
+    <div class="rowi chan">
+      <div class="c-top"><span class="ic">${ICON.hide}${badge(chMark)}</span><div class="t"><b>${t('dash.channel')}</b></div>
+        <div class="seg" role="radiogroup" aria-label="${esc(t('dash.channel'))}">
+          <button data-ch="voice" class="${stripChosen ? '' : 'on'}" role="radio" aria-checked="${!stripChosen}">${t('dash.chOptVoice')}</button>
+          <button data-ch="strip" class="${stripChosen ? 'on' : ''}" role="radio" aria-checked="${stripChosen}">${t('dash.chOptStrip')}</button>
+        </div></div>
+      <div class="c-body"><span class="sub"${chHint ? ` title="${esc(chHint)}"` : ''}>${chSub}</span>
+        <div class="act">${chAct}</div></div>
+    </div>` : '';
   const essentials = [s.wow.valid, s.wow.addonInstalled, Boolean(p && !aiIssue)];
   if (voiceStepNeeded() && voice) essentials.push(!voice.legacy && !screenBlocked && !readerDown);
   const steps = essentials.length;
@@ -2402,7 +2433,7 @@ function renderDash() {
       ${row(ICON.star, t('dash.ai'), p ? `${esc(p.name)}${modelLabel(s.ai.preset) ? ' · ' + esc(modelLabel(s.ai.preset)) : ''}${aiIssue ? ` · ${warnText(aiIssue)}` : ''}` : warnText(t('dash.notChosen')),
         `<button class="btn small" data-open="ai">${s.ai.issue === 'need-login' ? t('dash.signIn') : t('btn.change')}</button>`,
         p && !aiIssue ? 'ok' : 'warn')}
-      ${voiceStepNeeded() && voice ? row(ICON.hide, t('dash.channel'), chSub, chButtons, chMark) : ''}
+      ${voiceStepNeeded() ? chanHtml : ''}
     </div>
     <div class="section-title">${t('sec.answers')}</div>
     <p class="section-sub">${t('sec.answersText')}</p>
@@ -2466,14 +2497,16 @@ function renderDash() {
     } catch (e) { toast('bad', esc(e.message)); }
     await refresh(true);
   };
-  const chSel = $('channel');
-  if (chSel) chSel.onchange = async () => {
-    try {
-      await api('set-channel', { channel: chSel.value });
-      toast('ok', chSel.value === 'strip' ? t('toast.channelStrip') : t('toast.channelVoice'));
-    } catch (e) { toast('bad', esc(e.message)); }
-    await refresh(true);
-  };
+  document.querySelectorAll('#dash .seg button[data-ch]').forEach((b) => {
+    b.onclick = async () => {
+      if (b.classList.contains('on')) return;
+      try {
+        await api('set-channel', { channel: b.dataset.ch });
+        toast('ok', b.dataset.ch === 'strip' ? t('toast.channelStrip') : t('toast.channelVoice'));
+      } catch (e) { toast('bad', esc(e.message)); }
+      await refresh(true);
+    };
+  });
 }
 
 function bindWebSearch() {
