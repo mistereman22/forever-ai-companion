@@ -31,10 +31,14 @@ end
 local function isArray(t)
   local n = #t
   if n == 0 then return next(t) == nil end
+  -- WoW's # may return either border of a hole table; without the count check
+  -- the same table flips between array and object output across sessions.
+  local count = 0
   for k in pairs(t) do
     if type(k) ~= "number" or k < 1 or k > n or k % 1 ~= 0 then return false end
+    count = count + 1
   end
-  return true
+  return count == n
 end
 
 local function isSecret(v)
@@ -51,13 +55,25 @@ local function encodeTable(t, depth)
     for i = 1, #t do parts[i] = encode(t[i], depth + 1) end
     return "[" .. table.concat(parts, ",") .. "]"
   end
-  local keys = {}
+  local numeric, strings, seen = {}, {}, {}
   for k in pairs(t) do
-    if type(k) == "string" and not isSecret(k) then keys[#keys + 1] = k end
+    if type(k) == "string" and not isSecret(k) then
+      strings[#strings + 1] = k
+    elseif type(k) == "number" then
+      numeric[#numeric + 1] = { k, tostring(k) }
+    end
   end
-  table.sort(keys)
-  for _, k in ipairs(keys) do
-    parts[#parts + 1] = encodeString(k) .. ":" .. encode(t[k], depth + 1)
+  table.sort(numeric, function(a, b) return a[1] < b[1] end)
+  for _, e in ipairs(numeric) do
+    seen[e[2]] = true
+    parts[#parts + 1] = encodeString(e[2]) .. ":" .. encode(t[e[1]], depth + 1)
+  end
+  table.sort(strings)
+  for _, k in ipairs(strings) do
+    -- t[1] and t["1"] both spell "1"; the numeric pass already took it.
+    if not seen[k] then
+      parts[#parts + 1] = encodeString(k) .. ":" .. encode(t[k], depth + 1)
+    end
   end
   return "{" .. table.concat(parts, ",") .. "}"
 end
