@@ -2396,13 +2396,13 @@ function renderDash() {
   if (stripChosen && voice && voice.active) hintBits.push(t('dash.chStripNote'));
   if (readerDown && ch.reader.reason) hintBits.push(ch.reader.reason);
   const chHint = hintBits.join(' · ');
-  const chFix = (label) => `<button class="btn primary small" data-open="voice">${label}</button>`;
+  const chFix = (label, busy) => `<button class="btn primary small" data-act="voiceUpdate" ${busyAction ? 'disabled' : ''}>${spinner('voiceUpdate', label, busy)}</button>`;
   const chAct = chMsg ? [
     screenBlocked ? `<button class="btn primary small" data-act="screen">${spinner('screen', t('dash.screenOpen'), t('dash.screenOpen'))}</button>` : '',
     stripChosen && readerDown ? `<button class="btn primary small" data-act="readerRestart">${spinner('readerRestart', t('dash.chReaderRestart'), t('dash.chReaderChecking'))}</button>` : '',
-    voice && !stripChosen && voice.legacy ? chFix(t('dash.voiceUpdate')) : '',
-    voice && !stripChosen && !voice.active && !screenBlocked ? chFix(isMacUI ? t('dash.voiceActivate') : t('dash.voiceInstall')) : '',
-    voice && !stripChosen && voice.active && fallingBack ? chFix(t('dash.chFix')) : '',
+    voice && !stripChosen && voice.legacy ? chFix(t('dash.voiceUpdate'), t('voice.updating')) : '',
+    voice && !stripChosen && !voice.active && !screenBlocked ? chFix(isMacUI ? t('dash.voiceActivate') : t('dash.voiceInstall'), t('voice.activating')) : '',
+    voice && !stripChosen && voice.active && fallingBack ? chFix(t('dash.chFix'), t('voice.activating')) : '',
   ].join('') : '';
   const chanHtml = voice ? `
     <div class="rowi chan">

@@ -461,10 +461,13 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     },
 
     // Compiles the silent voice and registers it (one administrator prompt).
+    // A voice installed is a voice meant to be used: the channel choice
+    // follows a successful install, and uninstall hands it back to the strip.
     async installVoice() {
       if (sys.isMac) {
         if (cfg.macVoice === false) save({ macVoice: true });
         const active = await enableMacVoice({ log });
+        if (cfg.channel !== 'voice') save({ channel: 'voice' });
         return { active, wowRunning: isWowRunning() };
       }
       const dll = await refreshVoiceDll(true);
@@ -472,6 +475,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
       log('Invisible voice enabled.');
       // The old install folder was kept only for the previous voice's DLL.
       if (sys.isPackaged()) removeLegacyInstallDir(sys.legacyInstallDir());
+      if (cfg.channel !== 'voice') save({ channel: 'voice' });
       return { active: await isVoiceVisible(), wowRunning: isWowRunning() };
     },
 
@@ -492,10 +496,12 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
         await disableMacVoice({ log });
         // The on-screen line reads the game window: macOS asks for permission.
         const screen = await requestScreenAccess();
+        if (cfg.channel !== 'strip') save({ channel: 'strip' });
         return { active: false, screen };
       }
       await uninstallVoiceMachineWide(env.dataDir);
       log('Invisible voice disabled.');
+      if (cfg.channel !== 'strip') save({ channel: 'strip' });
       return { active: await isVoiceVisible() };
     },
 
