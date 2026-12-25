@@ -117,6 +117,8 @@ function Live:Init()
   C_Timer.NewTicker(APP_TICK, function()
     if ns.UI:IsShown() then Live:CheckApp() end
   end)
+  -- The channel choice must be known by the first question, not only when the window opens.
+  C_Timer.After(1, function() Live:CheckApp() end)
 end
 
 -- The same skip, one signal per check (deferred checks take a frame each).
@@ -155,7 +157,7 @@ function Live:AppState()
   return self.app and self.app.state or "checking"
 end
 
-local STATUS_FILES = { "ok", "st", "beat1", "beat2", "need-ai", "need-login", "problem" }
+local STATUS_FILES = { "ok", "st", "beat1", "beat2", "need-ai", "need-login", "problem", "strip" }
 
 -- Checks the status files (at once, or a moment later on a Mac) and updates
 -- the state. Returns the state known so far.
@@ -183,6 +185,7 @@ function Live:ApplyAppCheck(plays)
     app.pattern, app.changedAt = nil, nil
   end
   app.lastCheck = now
+  app.stripOnly = (not self.noSignals) and plays("strip") or false
   if self.noSignals then
     app.state = "unknown"
   elseif not plays("ok") then
@@ -218,6 +221,11 @@ function Live:ApplyAppCheck(plays)
   end
   if app.state ~= before then ns.UI:RefreshStatusBar() end
   return self:AppState()
+end
+
+-- True while the app chose the on-screen line (sig/strip.wav).
+function Live:StripOnly()
+  return (self.app and self.app.stripOnly) or false
 end
 
 -- Fields every request carries so the companion knows which signal to ring.

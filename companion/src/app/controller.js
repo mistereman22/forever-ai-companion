@@ -37,7 +37,7 @@ import { err, getAppLang, setAppLang, t } from '../i18n.js';
 import { TOPICS_FILE, currentGuide, guideFreshness, startGuideUpdates, topicsUrl } from '../guide.js';
 import { createUpdater } from '../updater.js';
 
-export const VERSION = '1.13.1';
+export const VERSION = '1.14.0';
 
 // Where the silent voice's DLL lives (it is loaded by the game while in use).
 // Only programs running as the player load this copy (per-user registration);
@@ -280,6 +280,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
   beacon = startBeacon({
     paths: () => (addonOk() ? wowPaths(cfg.wowDir) : null),
     reason: notReadyReason,
+    stripOnly: () => cfg.channel === 'strip',
     log,
   });
   checkLogin();
@@ -323,6 +324,11 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
         },
         running: Boolean(watcher),
         problem: watcherError,
+        channel: {
+          chosen: cfg.channel,
+          last: watcher ? watcher.lastChannel() : null,
+          reader: watcher ? watcher.readerStatus() : null,
+        },
         events: [...events].reverse(),
         autostart: autostart === undefined ? (autostart = await sys.getAutostart()) : autostart,
         closeAction: cfg.closeAction || 'ask',
@@ -378,6 +384,16 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
       if (!['ask', 'tray', 'quit'].includes(action)) throw err('unknownOption');
       save({ closeAction: action });
       return { closeAction: action };
+    },
+    setChannel({ channel }) {
+      if (!['voice', 'strip'].includes(channel)) throw err('unknownOption');
+      save({ channel });
+      beacon?.refresh();
+      return { channel };
+    },
+    restartReader() {
+      if (watcher) restartWatcher();
+      return {};
     },
 
     detectWow() {
@@ -446,10 +462,13 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     },
 
     // Compiles the silent voice and registers it (one administrator prompt).
+    // A voice installed is a voice meant to be used: the channel choice
+    // follows a successful install, and uninstall hands it back to the strip.
     async installVoice() {
       if (sys.isMac) {
         if (cfg.macVoice === false) save({ macVoice: true });
         const active = await enableMacVoice({ log });
+        if (cfg.channel !== 'voice') save({ channel: 'voice' });
         return { active, wowRunning: isWowRunning() };
       }
       const dll = await refreshVoiceDll(true);
@@ -457,6 +476,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
       log('Invisible voice enabled.');
       // The old install folder was kept only for the previous voice's DLL.
       if (sys.isPackaged()) removeLegacyInstallDir(sys.legacyInstallDir());
+      if (cfg.channel !== 'voice') save({ channel: 'voice' });
       return { active: await isVoiceVisible(), wowRunning: isWowRunning() };
     },
 
@@ -477,10 +497,12 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
         await disableMacVoice({ log });
         // The on-screen line reads the game window: macOS asks for permission.
         const screen = await requestScreenAccess();
+        if (cfg.channel !== 'strip') save({ channel: 'strip' });
         return { active: false, screen };
       }
       await uninstallVoiceMachineWide(env.dataDir);
       log('Invisible voice disabled.');
+      if (cfg.channel !== 'strip') save({ channel: 'strip' });
       return { active: await isVoiceVisible() };
     },
 

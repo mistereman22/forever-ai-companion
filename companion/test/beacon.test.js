@@ -5,13 +5,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { REASONS, createStatusFiles, startBeacon, statusFile } from '../src/beacon.js';
+import { CHOICES, REASONS, createStatusFiles, startBeacon, statusFile } from '../src/beacon.js';
 import { wowPaths } from '../src/config.js';
 import { ensureAddon, install } from '../src/install.js';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'faic-beacon-'));
 const playing = (p, name) => fs.statSync(statusFile(p, name)).size > 0;
-const snapshot = (p) => Object.fromEntries(['st', 'beat1', 'beat2', ...REASONS].map((n) => [n, playing(p, n)]));
+const snapshot = (p) => Object.fromEntries(['st', 'beat1', 'beat2', ...REASONS, ...CHOICES].map((n) => [n, playing(p, n)]));
 
 test('the installer creates every status file: only the marker plays', () => {
   const dir = tmp();
@@ -19,7 +19,7 @@ test('the installer creates every status file: only the marker plays', () => {
     const cfg = { slots: 2, signals: 3 };
     install(cfg, { wowDir: dir, log: () => {}, resetState: false, wowRunning: false });
     const p = wowPaths(dir);
-    assert.deepEqual(snapshot(p), { st: true, beat1: false, beat2: false, 'need-ai': false, 'need-login': false, problem: false });
+    assert.deepEqual(snapshot(p), { st: true, beat1: false, beat2: false, 'need-ai': false, 'need-login': false, problem: false, strip: false });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -65,7 +65,30 @@ test('the beat switches, the reason follows the app, and closing silences everyt
     assert.deepEqual(REASONS.map((r) => playing(p, r)), [false, false, false], 'ready: no reason plays');
 
     b.stop();
-    assert.deepEqual(snapshot(p), { st: true, beat1: false, beat2: false, 'need-ai': false, 'need-login': false, problem: false });
+    assert.deepEqual(snapshot(p), { st: true, beat1: false, beat2: false, 'need-ai': false, 'need-login': false, problem: false, strip: false });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the strip file follows the player\'s channel choice', () => {
+  const dir = tmp();
+  try {
+    const p = wowPaths(dir);
+    createStatusFiles(p);
+    let channel = 'voice';
+    const b = startBeacon({ paths: () => p, reason: () => null, stripOnly: () => channel === 'strip', intervalMs: 60000 });
+    assert.equal(playing(p, 'strip'), false);
+    channel = 'strip';
+    b.refresh();
+    assert.equal(playing(p, 'strip'), true);
+    channel = 'voice';
+    b.refresh();
+    assert.equal(playing(p, 'strip'), false);
+    channel = 'strip';
+    b.refresh();
+    b.stop();
+    assert.equal(playing(p, 'strip'), false, 'closed: silent again');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

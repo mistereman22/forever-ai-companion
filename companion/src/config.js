@@ -96,6 +96,11 @@ export const DEFAULTS = {
   // in the menu bar) | "quit".
   closeAction: 'ask',
 
+  // "strip" (a strip of pixels at the top of the window, read off the screen;
+  // tips on their own, which need the TTS voice, stop) or "voice" (the fake
+  // TTS voice, falling back to the strip when it is missing or not working).
+  channel: 'strip',
+
   // macOS: false when the player turned invisible sending off (the silent
   // voice ships inside the app and is on by default; see mac-voice.js).
   macVoice: true,

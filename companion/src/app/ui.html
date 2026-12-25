@@ -219,9 +219,23 @@
   .rowi .ic .mark.warn { background: var(--warn); }
   .rowi .ic .mark.off { background: var(--surface-3); }
   .rowi .ic .mark.off::after { content: ''; width: 7px; height: 2px; border-radius: 1px; background: var(--muted); }
+  .rowi .ic .mark.bad { background: var(--bad); }
   .rowi .t { flex: 1; min-width: 0; }
   .rowi .t > b { display: block; font-weight: 600; }
   .rowi .t span { color: var(--muted); font-size: 13.5px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rowi.chan { flex-direction: column; align-items: stretch; gap: 10px; }
+  .rowi.chan .c-top { display: flex; align-items: center; gap: 14px; }
+  .rowi.chan .c-desc, .rowi.chan .c-status { padding-left: 52px; }
+  .rowi.chan .c-desc { color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+  .rowi.chan .c-status { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+  .rowi.chan .c-status .msg { flex: 1 1 260px; font-size: 14px; font-weight: 550; line-height: 1.4; }
+  .rowi.chan .c-status .msg.warn { color: var(--warn); }
+  .rowi.chan .c-status .msg.bad { color: var(--bad); }
+  .rowi.chan .c-status .act { display: flex; gap: 8px; flex: none; }
+  .seg { display: flex; flex: none; margin-left: auto; background: var(--surface-3); border: 1px solid var(--line-2); border-radius: 99px; padding: 2px; }
+  .seg button { font: inherit; font-size: 13.5px; padding: 5px 14px; border: 0; border-radius: 99px; background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .section-title { font-size: 12.5px; font-weight: 650; color: var(--faint); text-transform: uppercase; letter-spacing: .07em; margin: 0 0 8px 4px; }
   .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 4px 8px; }
   .section-head .section-title { margin: 0; }
@@ -349,7 +363,7 @@ const I18N = {
     'step.addon.sub': 'The window inside the game',
     'step.ai.title': 'Your AI',
     'step.ai.sub': 'Who answers your questions',
-    'step.voice.title': 'Invisible sending',
+    'step.voice.title': 'TTS Voice',
     'step.voice.sub': 'Nothing shows on screen',
     'step.done.title': 'Done',
     'step.done.sub': 'How to use it',
@@ -538,12 +552,12 @@ const I18N = {
     'ai.testFail': 'The test didn\'t work',
     'ai.testFailText': 'Check the steps above and try again.',
 
-    // Voice (invisible sending)
-    'voice.activate': 'Turn on invisible sending',
-    'voice.activating': 'Turning on…',
-    'voice.deactivate': 'Turn off invisible sending',
-    'voice.deactivating': 'Turning off…',
-    'voice.update': 'Update invisible sending',
+    // Voice (the TTS voice)
+    'voice.activate': 'Install the TTS voice',
+    'voice.activating': 'Installing…',
+    'voice.deactivate': 'Remove the TTS voice',
+    'voice.deactivating': 'Removing…',
+    'voice.update': 'Update the TTS voice',
     'voice.updating': 'Updating…',
     'voice.title': 'How do your questions reach the app?',
     'voice.lead': 'For security, WoW doesn\'t let addons talk to other programs on your PC: they can\'t use the internet or write files while you play. That\'s why your question needs a way to get out of the game and reach this app, which is the one that talks to the AI.',
@@ -553,9 +567,9 @@ const I18N = {
     'voice.flow4': 'The AI',
     'voice.flow5': 'Answer in the game',
     'voice.same': 'Answers come back to the game the same way with either option. You can change this later.',
-    'voice.recTitle': 'We recommend invisible sending',
+    'voice.recTitle': 'We recommend the TTS voice',
     'voice.recText': 'It\'s the only option that doesn\'t get in the way while you play: nothing appears on your screen, nothing can be heard, and it works even if WoW is minimized or behind another window. It only asks for a Windows permission once.',
-    'voice.on': 'Invisible',
+    'voice.on': 'TTS Voice',
     'voice.onDesc': 'Doesn\'t get in the way: you can\'t see it, you can\'t hear it, and the game doesn\'t need to be visible.',
     'voice.how': 'How it works',
     'voice.what': 'What gets installed',
@@ -571,17 +585,17 @@ const I18N = {
     'voice.offWhat': 'Nothing extra.',
     'voice.offNote': 'You\'ll see a brief flicker at the top of the screen each time you ask, and WoW must be visible at that moment (not minimized or covered by another window). If another addon or a window covers that strip, the question may not get through.',
     'voice.fair': 'Both options use normal Windows and game features: they don\'t modify WoW, don\'t read its memory and don\'t play for you.',
-    'voice.legacyTitle': 'Update invisible sending',
-    'voice.legacyText': 'Your invisible sending was set up under the app’s previous name. It keeps working, but click <b>Update invisible sending</b> to switch it to “ForeverAICompanion”. Windows will ask for permission once; then restart WoW.',
-    'voice.protectText': 'This version keeps the silent voice’s file in a protected Windows folder (Program Files), where other programs can’t replace it. Your invisible sending keeps working, but click <b>Update invisible sending</b> to move it there. Windows will ask for permission once; then restart WoW.',
+    'voice.legacyTitle': 'Update the TTS voice',
+    'voice.legacyText': 'The TTS voice was set up under the app’s previous name. It keeps working, but click <b>Update the TTS voice</b> to switch it to “ForeverAICompanion”. Windows will ask for permission once; then restart WoW.',
+    'voice.protectText': 'This version keeps the TTS voice’s file in a protected Windows folder (Program Files), where other programs can’t replace it. The TTS voice keeps working, but click <b>Update the TTS voice</b> to move it there. Windows will ask for permission once; then restart WoW.',
     'voice.hint': 'Windows will ask for permission: click Yes',
-    'voice.onRestart': 'Invisible sending is on. Restart the game',
+    'voice.onRestart': 'The TTS voice is installed. Restart the game',
     'voice.onRestartText': 'Close WoW completely and open it again so it starts using it.',
-    'voice.onOk': 'Invisible sending is on',
+    'voice.onOk': 'The TTS voice is installed',
     'voice.onOkText': 'The next time you open WoW, your questions will travel without anything showing.',
-    'voice.onFail': 'Couldn\'t turn on invisible sending',
+    'voice.onFail': 'Couldn\'t install the TTS voice',
     'voice.onFailText': 'If you didn\'t accept the Windows permission, try again. Or choose “With an on-screen line” and continue: it works just as well.',
-    'voice.offOk': 'Invisible sending is off',
+    'voice.offOk': 'The TTS voice is removed',
     'voice.offOkText': 'Your questions will use the on-screen line.',
 
     // Done
@@ -647,14 +661,11 @@ const I18N = {
     'dash.guide': 'WoW Forever guide',
     'dash.guideCheck': 'Check for updates',
     'dash.guideChecking': 'Checking…',
-    'dash.voice': 'Invisible sending',
     'dash.voiceLegacy': 'On, from the previous version: update it',
-    'dash.voiceOn': 'On: your questions travel without anything being seen or heard',
-    'dash.voiceOff': 'Off: when you ask, a line briefly appears at the top of the screen',
     'dash.voiceUpdate': 'Update',
-    'dash.voiceUpdateNow': 'Update invisible sending',
+    'dash.voiceUpdateNow': 'Update the TTS voice',
     'dash.voiceUpdating': 'Updating… accept the Windows prompt',
-    'dash.voiceUpdateFail': 'If you didn\'t accept the Windows permission, try again. Meanwhile your invisible sending keeps working.',
+    'dash.voiceUpdateFail': 'If you didn\'t accept the Windows permission, try again. Meanwhile the TTS voice keeps working.',
     'dash.voiceActivate': 'Turn on',
     'sec.essential': 'Needed to play',
     'sec.essentialText': 'What the app needs to answer you in the game.',
@@ -668,12 +679,33 @@ const I18N = {
     'dash.notesOpen': 'Open folder',
     'mark.ok': 'Working',
     'mark.warn': 'Needs attention',
+    'mark.bad': 'Not working',
     'mark.off': 'Off (optional)',
     'dash.needKey': 'Missing its API key',
     'dash.needLogin': 'Not signed in: questions won\'t be answered',
     'dash.signIn': 'Sign in',
-    'dash.screenNeeded': 'Off, and the on-screen line needs the Screen Recording permission',
+    'dash.screenNeeded': 'The on-screen line needs the Screen Recording permission',
     'dash.screenOpen': 'Allow',
+    'dash.channel': 'Question delivery',
+    'dash.chOptVoice': 'TTS Voice',
+    'dash.chOptStrip': 'On-screen line',
+    'dash.chVoiceSub': 'Uses a fake system text-to-speech voice to transmit data from the in-game addon silently.',
+    'dash.chStripSub': 'Briefly flashes an encoded strip of pixels at the top of your game client to transmit data.',
+    'dash.chStripNote': 'Proactive tips need the TTS voice, so they stop while you use the line',
+    'dash.chVoiceMissing': 'The TTS voice is not installed, so questions use the on-screen line',
+    'dash.chFallingBack': 'The TTS voice is not working, so questions use the on-screen line',
+    'dash.chIgnoring': 'The game is still sending through the TTS voice: close WoW and open it again for the change to take effect',
+    'dash.chFix': 'Fix the TTS voice',
+    'dash.voiceInstall': 'Install voice',
+    'dash.chReaderDown': 'The app is not reading the screen right now',
+    'dash.chReaderRestart': 'Restart',
+    'dash.chReaderChecking': 'Restarting…',
+    'dash.chRestartDone': 'The app is reading the screen again.',
+    'dash.chViaVoice': 'last: voice',
+    'dash.chViaStrip': 'last: on-screen line',
+    'dash.chViaShot': 'last: screenshot',
+    'toast.channelVoice': 'Questions now use the TTS voice when it works',
+    'toast.channelStrip': 'Questions now use the on-screen line',
     'dash.close': 'When closing this window',
     'dash.closeText': 'The app can keep running next to the Windows clock.',
     'dash.closeAsk': 'Ask me',
@@ -745,7 +777,7 @@ const I18N = {
     'step.addon.sub': 'La ventana dentro del juego',
     'step.ai.title': 'Tu IA',
     'step.ai.sub': 'Quién responde tus preguntas',
-    'step.voice.title': 'Envío invisible',
+    'step.voice.title': 'Voz TTS',
     'step.voice.sub': 'Que no se vea nada',
     'step.done.title': 'Listo',
     'step.done.sub': 'Cómo usarlo',
@@ -929,11 +961,11 @@ const I18N = {
     'ai.testFail': 'La prueba no funcionó',
     'ai.testFailText': 'Revisa los pasos de arriba y vuelve a intentarlo.',
 
-    'voice.activate': 'Activar envío invisible',
-    'voice.activating': 'Activando…',
-    'voice.deactivate': 'Desactivar envío invisible',
-    'voice.deactivating': 'Desactivando…',
-    'voice.update': 'Actualizar envío invisible',
+    'voice.activate': 'Instalar la voz TTS',
+    'voice.activating': 'Instalando…',
+    'voice.deactivate': 'Quitar la voz TTS',
+    'voice.deactivating': 'Quitando…',
+    'voice.update': 'Actualizar la voz TTS',
     'voice.updating': 'Actualizando…',
     'voice.title': '¿Cómo llegan tus preguntas a la app?',
     'voice.lead': 'Por seguridad, WoW no deja que los addons se comuniquen con otros programas de tu PC: no pueden usar internet ni escribir archivos mientras juegas. Por eso tu pregunta necesita un camino para salir del juego y llegar a esta app, que es la que habla con la IA.',
@@ -943,9 +975,9 @@ const I18N = {
     'voice.flow4': 'La IA',
     'voice.flow5': 'Respuesta en el juego',
     'voice.same': 'Las respuestas vuelven al juego igual con los dos caminos. Puedes cambiarlo después.',
-    'voice.recTitle': 'Te recomendamos el envío invisible',
+    'voice.recTitle': 'Te recomendamos la voz TTS',
     'voice.recText': 'Es el único que no interfiere con nada mientras juegas: no aparece nada en tu pantalla, no se escucha nada y funciona aunque tengas WoW minimizado o detrás de otra ventana. Solo pide un permiso de Windows una vez.',
-    'voice.on': 'Invisible',
+    'voice.on': 'Voz TTS',
     'voice.onDesc': 'No interfiere con nada: no se ve, no se oye y no depende de que el juego esté visible.',
     'voice.how': 'Cómo funciona',
     'voice.what': 'Qué se instala',
@@ -961,17 +993,17 @@ const I18N = {
     'voice.offWhat': 'Nada extra.',
     'voice.offNote': 'Verás un parpadeo breve arriba de la pantalla cada vez que preguntas, y WoW debe estar visible (no minimizado ni tapado por otra ventana) en ese momento. Si otro addon o una ventana tapa esa franja, la pregunta puede no llegar.',
     'voice.fair': 'Los dos caminos usan funciones normales de Windows y del juego: no modifican WoW, no leen su memoria y no juegan por ti.',
-    'voice.legacyTitle': 'Actualiza el envío invisible',
-    'voice.legacyText': 'Tu envío invisible se configuró con el nombre anterior de la app. Sigue funcionando, pero pulsa <b>Actualizar envío invisible</b> para cambiarlo a «ForeverAICompanion». Windows pedirá permiso una vez; luego reinicia WoW.',
-    'voice.protectText': 'Esta versión guarda el archivo de la voz silenciosa en una carpeta protegida de Windows (Archivos de programa), donde otros programas no pueden reemplazarlo. Tu envío invisible sigue funcionando, pero pulsa <b>Actualizar envío invisible</b> para moverlo ahí. Windows pedirá permiso una vez; luego reinicia WoW.',
+    'voice.legacyTitle': 'Actualiza la voz TTS',
+    'voice.legacyText': 'La voz TTS se configuró con el nombre anterior de la app. Sigue funcionando, pero pulsa <b>Actualizar la voz TTS</b> para cambiarla a «ForeverAICompanion». Windows pedirá permiso una vez; luego reinicia WoW.',
+    'voice.protectText': 'Esta versión guarda el archivo de la voz TTS en una carpeta protegida de Windows (Archivos de programa), donde otros programas no pueden reemplazarlo. La voz TTS sigue funcionando, pero pulsa <b>Actualizar la voz TTS</b> para moverlo ahí. Windows pedirá permiso una vez; luego reinicia WoW.',
     'voice.hint': 'Windows te pedirá permiso: pulsa Sí',
-    'voice.onRestart': 'Envío invisible activado. Reinicia el juego',
+    'voice.onRestart': 'La voz TTS está instalada. Reinicia el juego',
     'voice.onRestartText': 'Cierra WoW por completo y vuelve a abrirlo para que lo use.',
-    'voice.onOk': 'Envío invisible activado',
+    'voice.onOk': 'La voz TTS está instalada',
     'voice.onOkText': 'La próxima vez que abras WoW, tus preguntas viajarán sin que se vea nada.',
-    'voice.onFail': 'No se pudo activar el envío invisible',
+    'voice.onFail': 'No se pudo instalar la voz TTS',
     'voice.onFailText': 'Si no aceptaste el permiso de Windows, vuelve a intentarlo. O elige «Con una línea en pantalla» y sigue: funciona igual.',
-    'voice.offOk': 'Envío invisible desactivado',
+    'voice.offOk': 'La voz TTS se ha quitado',
     'voice.offOkText': 'Tus preguntas usarán la línea en pantalla.',
 
     'done.title': '¡Todo listo!',
@@ -1035,14 +1067,11 @@ const I18N = {
     'dash.guide': 'Guía de WoW Forever',
     'dash.guideCheck': 'Buscar actualización',
     'dash.guideChecking': 'Buscando…',
-    'dash.voice': 'Envío invisible',
     'dash.voiceLegacy': 'Activado, de la versión anterior: actualízalo',
-    'dash.voiceOn': 'Activado: tus preguntas viajan sin que se vea ni se oiga nada',
-    'dash.voiceOff': 'Desactivado: al preguntar aparece un instante una línea arriba de la pantalla',
     'dash.voiceUpdate': 'Actualizar',
-    'dash.voiceUpdateNow': 'Actualizar envío invisible',
+    'dash.voiceUpdateNow': 'Actualizar la voz TTS',
     'dash.voiceUpdating': 'Actualizando… acepta el permiso de Windows',
-    'dash.voiceUpdateFail': 'Si no aceptaste el permiso de Windows, vuelve a intentarlo. Mientras tanto tu envío invisible sigue funcionando.',
+    'dash.voiceUpdateFail': 'Si no aceptaste el permiso de Windows, vuelve a intentarlo. Mientras tanto la voz TTS sigue funcionando.',
     'dash.voiceActivate': 'Activar',
     'sec.essential': 'Lo necesario para jugar',
     'sec.essentialText': 'Lo que necesita la app para responderte en el juego.',
@@ -1056,12 +1085,33 @@ const I18N = {
     'dash.notesOpen': 'Abrir carpeta',
     'mark.ok': 'Funciona',
     'mark.warn': 'Necesita atención',
+    'mark.bad': 'No funciona',
     'mark.off': 'Desactivado (opcional)',
     'dash.needKey': 'Falta su clave de API',
     'dash.needLogin': 'Sin sesión iniciada: no responderá las preguntas',
     'dash.signIn': 'Iniciar sesión',
-    'dash.screenNeeded': 'Desactivado, y la línea en pantalla necesita el permiso de Grabación de pantalla',
+    'dash.screenNeeded': 'La línea en pantalla necesita el permiso de Grabación de pantalla',
     'dash.screenOpen': 'Permitir',
+    'dash.channel': 'Entrega de preguntas',
+    'dash.chOptVoice': 'Voz TTS',
+    'dash.chOptStrip': 'Línea en pantalla',
+    'dash.chVoiceSub': 'Usa una voz falsa de texto a voz del sistema para transmitir los datos del addon dentro del juego en silencio.',
+    'dash.chStripSub': 'Destella brevemente una franja codificada de píxeles arriba de tu cliente de juego para transmitir los datos.',
+    'dash.chStripNote': 'Los consejos por iniciativa propia necesitan la voz TTS, así que se detienen al usar la línea',
+    'dash.chVoiceMissing': 'La voz TTS no está instalada, así que las preguntas usan la línea en pantalla',
+    'dash.chFallingBack': 'La voz TTS no funciona, así que las preguntas usan la línea en pantalla',
+    'dash.chIgnoring': 'El juego sigue enviando por la voz TTS: cierra WoW y vuelve a abrirlo para que el cambio tenga efecto',
+    'dash.chFix': 'Arreglar la voz TTS',
+    'dash.voiceInstall': 'Instalar la voz',
+    'dash.chReaderDown': 'La app no está leyendo la pantalla en este momento',
+    'dash.chReaderRestart': 'Reiniciar',
+    'dash.chReaderChecking': 'Reiniciando…',
+    'dash.chRestartDone': 'La app vuelve a leer la pantalla.',
+    'dash.chViaVoice': 'última: voz',
+    'dash.chViaStrip': 'última: línea en pantalla',
+    'dash.chViaShot': 'última: captura',
+    'toast.channelVoice': 'Las preguntas usarán la voz TTS cuando funcione',
+    'toast.channelStrip': 'Las preguntas usarán la línea en pantalla',
     'dash.close': 'Al cerrar esta ventana',
     'dash.closeText': 'La app puede seguir funcionando junto al reloj de Windows.',
     'dash.closeAsk': 'Preguntarme',
@@ -1133,7 +1183,7 @@ const I18N = {
     'step.addon.sub': 'Das Fenster im Spiel',
     'step.ai.title': 'Deine KI',
     'step.ai.sub': 'Wer deine Fragen beantwortet',
-    'step.voice.title': 'Unsichtbares Senden',
+    'step.voice.title': 'TTS-Stimme',
     'step.voice.sub': 'Nichts auf dem Bildschirm',
     'step.done.title': 'Fertig',
     'step.done.sub': 'So benutzt du es',
@@ -1317,11 +1367,11 @@ const I18N = {
     'ai.testFail': 'Der Test hat nicht geklappt',
     'ai.testFailText': 'Prüf die Schritte oben und versuch es noch mal.',
 
-    'voice.activate': 'Unsichtbares Senden einschalten',
-    'voice.activating': 'Wird eingeschaltet…',
-    'voice.deactivate': 'Unsichtbares Senden ausschalten',
-    'voice.deactivating': 'Wird ausgeschaltet…',
-    'voice.update': 'Unsichtbares Senden aktualisieren',
+    'voice.activate': 'TTS-Stimme installieren',
+    'voice.activating': 'Wird installiert…',
+    'voice.deactivate': 'TTS-Stimme entfernen',
+    'voice.deactivating': 'Wird entfernt…',
+    'voice.update': 'TTS-Stimme aktualisieren',
     'voice.updating': 'Wird aktualisiert…',
     'voice.title': 'Wie kommen deine Fragen zur App?',
     'voice.lead': 'Aus Sicherheitsgründen lässt WoW Addons nicht mit anderen Programmen auf deinem PC reden: Während du spielst, können sie weder ins Internet noch Dateien schreiben. Deshalb braucht deine Frage einen Weg aus dem Spiel heraus zu dieser App, und die spricht dann mit der KI.',
@@ -1331,9 +1381,9 @@ const I18N = {
     'voice.flow4': 'Die KI',
     'voice.flow5': 'Antwort im Spiel',
     'voice.same': 'Die Antworten kommen bei beiden Wegen gleich ins Spiel zurück. Du kannst das später ändern.',
-    'voice.recTitle': 'Wir empfehlen unsichtbares Senden',
+    'voice.recTitle': 'Wir empfehlen die TTS-Stimme',
     'voice.recText': 'Das ist die einzige Option, die dich beim Spielen nicht stört: Auf dem Bildschirm erscheint nichts, zu hören ist nichts, und es klappt sogar, wenn WoW minimiert oder hinter einem anderen Fenster ist. Windows fragt nur einmal nach einer Berechtigung.',
-    'voice.on': 'Unsichtbar',
+    'voice.on': 'TTS-Stimme',
     'voice.onDesc': 'Stört nicht: Du siehst nichts, du hörst nichts, und das Spiel muss nicht sichtbar sein.',
     'voice.how': 'So funktioniert es',
     'voice.what': 'Was installiert wird',
@@ -1349,17 +1399,17 @@ const I18N = {
     'voice.offWhat': 'Nichts zusätzlich.',
     'voice.offNote': 'Bei jeder Frage flackert es kurz oben am Bildschirm, und WoW muss in dem Moment sichtbar sein (nicht minimiert oder von einem anderen Fenster verdeckt). Wenn ein anderes Addon oder ein Fenster diesen Streifen verdeckt, kommt die Frage eventuell nicht an.',
     'voice.fair': 'Beide Wege nutzen ganz normale Funktionen von Windows und vom Spiel: Sie verändern WoW nicht, lesen nicht seinen Speicher aus und spielen nicht für dich.',
-    'voice.legacyTitle': 'Unsichtbares Senden aktualisieren',
-    'voice.legacyText': 'Dein unsichtbares Senden wurde noch unter dem alten Namen der App eingerichtet. Es funktioniert weiter, aber klick auf <b>Unsichtbares Senden aktualisieren</b>, um es auf „ForeverAICompanion“ umzustellen. Windows fragt einmal nach der Berechtigung; danach WoW neu starten.',
-    'voice.protectText': 'Diese Version legt die Datei der stummen Stimme in einen geschützten Windows-Ordner (Programme), wo andere Programme sie nicht austauschen können. Dein unsichtbares Senden funktioniert weiter, aber klick auf <b>Unsichtbares Senden aktualisieren</b>, um sie dorthin zu verschieben. Windows fragt einmal nach der Berechtigung; danach WoW neu starten.',
+    'voice.legacyTitle': 'TTS-Stimme aktualisieren',
+    'voice.legacyText': 'Deine TTS-Stimme wurde noch unter dem alten Namen der App eingerichtet. Sie funktioniert weiter, aber klick auf <b>TTS-Stimme aktualisieren</b>, um sie auf „ForeverAICompanion“ umzustellen. Windows fragt einmal nach der Berechtigung; danach WoW neu starten.',
+    'voice.protectText': 'Diese Version legt die Datei der TTS-Stimme in einen geschützten Windows-Ordner (Programme), wo andere Programme sie nicht austauschen können. Deine TTS-Stimme funktioniert weiter, aber klick auf <b>TTS-Stimme aktualisieren</b>, um sie dorthin zu verschieben. Windows fragt einmal nach der Berechtigung; danach WoW neu starten.',
     'voice.hint': 'Windows fragt nach einer Berechtigung: Klick auf Ja',
-    'voice.onRestart': 'Unsichtbares Senden ist an. Starte das Spiel neu',
+    'voice.onRestart': 'Die TTS-Stimme ist installiert. Starte das Spiel neu',
     'voice.onRestartText': 'Schließ WoW komplett und öffne es neu, damit es genutzt wird.',
-    'voice.onOk': 'Unsichtbares Senden ist an',
+    'voice.onOk': 'Die TTS-Stimme ist installiert',
     'voice.onOkText': 'Wenn du WoW das nächste Mal öffnest, kommen deine Fragen an, ohne dass etwas zu sehen ist.',
-    'voice.onFail': 'Unsichtbares Senden konnte nicht eingeschaltet werden',
+    'voice.onFail': 'Die TTS-Stimme konnte nicht installiert werden',
     'voice.onFailText': 'Falls du die Windows-Berechtigung nicht bestätigt hast, versuch es noch mal. Oder wähl „Mit einer Linie auf dem Bildschirm“ und mach weiter: Das funktioniert genauso gut.',
-    'voice.offOk': 'Unsichtbares Senden ist aus',
+    'voice.offOk': 'Die TTS-Stimme ist entfernt',
     'voice.offOkText': 'Deine Fragen nutzen jetzt die Linie auf dem Bildschirm.',
 
     'done.title': 'Alles bereit!',
@@ -1423,14 +1473,11 @@ const I18N = {
     'dash.guide': 'WoW-Forever-Guide',
     'dash.guideCheck': 'Nach Updates suchen',
     'dash.guideChecking': 'Prüfe…',
-    'dash.voice': 'Unsichtbares Senden',
     'dash.voiceLegacy': 'An, aus der alten Version: bitte aktualisieren',
-    'dash.voiceOn': 'An: Deine Fragen kommen an, ohne dass man etwas sieht oder hört',
-    'dash.voiceOff': 'Aus: Beim Fragen erscheint kurz eine Linie oben am Bildschirm',
     'dash.voiceUpdate': 'Aktualisieren',
-    'dash.voiceUpdateNow': 'Unsichtbares Senden aktualisieren',
+    'dash.voiceUpdateNow': 'TTS-Stimme aktualisieren',
     'dash.voiceUpdating': 'Wird aktualisiert… bestätige die Windows-Abfrage',
-    'dash.voiceUpdateFail': 'Falls du die Windows-Berechtigung nicht bestätigt hast, versuch es noch mal. Dein unsichtbares Senden funktioniert so lange weiter.',
+    'dash.voiceUpdateFail': 'Falls du die Windows-Berechtigung nicht bestätigt hast, versuch es noch mal. Deine TTS-Stimme funktioniert so lange weiter.',
     'dash.voiceActivate': 'Einschalten',
     'sec.essential': 'Nötig zum Spielen',
     'sec.essentialText': 'Was die App braucht, um dir im Spiel zu antworten.',
@@ -1444,12 +1491,33 @@ const I18N = {
     'dash.notesOpen': 'Ordner öffnen',
     'mark.ok': 'Funktioniert',
     'mark.warn': 'Braucht Aufmerksamkeit',
+    'mark.bad': 'Funktioniert nicht',
     'mark.off': 'Aus (optional)',
     'dash.needKey': 'API-Schlüssel fehlt',
     'dash.needLogin': 'Nicht angemeldet: Fragen werden nicht beantwortet',
     'dash.signIn': 'Anmelden',
-    'dash.screenNeeded': 'Aus, und die Linie auf dem Bildschirm braucht die Berechtigung für Bildschirmaufnahme',
+    'dash.screenNeeded': 'Die Linie auf dem Bildschirm braucht die Berechtigung für Bildschirmaufnahme',
     'dash.screenOpen': 'Erlauben',
+    'dash.channel': 'Fragenübermittlung',
+    'dash.chOptVoice': 'TTS-Stimme',
+    'dash.chOptStrip': 'Linie auf dem Bildschirm',
+    'dash.chVoiceSub': 'Überträgt Daten lautlos aus dem In-Game-Addon über eine künstliche System-Stimme für Sprachausgabe (TTS).',
+    'dash.chStripSub': 'Lässt kurz einen codierten Pixelstreifen oben im Spielfenster aufblinken, um Daten zu übertragen.',
+    'dash.chStripNote': 'Eigene Tipps brauchen die TTS-Stimme, deshalb entfallen sie bei der Linie',
+    'dash.chVoiceMissing': 'Die TTS-Stimme ist nicht installiert, deshalb nutzen die Fragen die Linie auf dem Bildschirm',
+    'dash.chFallingBack': 'Die TTS-Stimme funktioniert nicht, deshalb nutzen die Fragen die Linie auf dem Bildschirm',
+    'dash.chIgnoring': 'Das Spiel sendet noch über die TTS-Stimme: Schließ WoW und öffne es neu, damit die Änderung wirkt',
+    'dash.chFix': 'TTS-Stimme prüfen',
+    'dash.voiceInstall': 'Stimme installieren',
+    'dash.chReaderDown': 'Die App liest den Bildschirm gerade nicht',
+    'dash.chReaderRestart': 'Neustart',
+    'dash.chReaderChecking': 'Startet neu…',
+    'dash.chRestartDone': 'Die App liest den Bildschirm wieder.',
+    'dash.chViaVoice': 'zuletzt: Stimme',
+    'dash.chViaStrip': 'zuletzt: Linie am Bildschirm',
+    'dash.chViaShot': 'zuletzt: Screenshot',
+    'toast.channelVoice': 'Fragen nutzen wieder die TTS-Stimme, wenn sie funktioniert',
+    'toast.channelStrip': 'Fragen nutzen jetzt die Linie auf dem Bildschirm',
     'dash.close': 'Beim Schließen dieses Fensters',
     'dash.closeText': 'Die App kann neben der Windows-Uhr weiterlaufen.',
     'dash.closeAsk': 'Mich fragen',
@@ -1493,7 +1561,7 @@ const I18N = {
   },
 };
 // macOS wording where the Windows texts don't fit (menu bar instead of the
-// clock, no administrator prompt for the silent voice...).
+// clock, no administrator prompt for the TTS voice...).
 const I18N_MAC = {
   en: {
     'voice.recText': 'It\'s the only option that doesn\'t get in the way while you play: nothing appears on your screen, nothing can be heard, and it works even if WoW is minimized or behind another window. It needs no permissions.',
@@ -1506,13 +1574,22 @@ const I18N_MAC = {
     'voice.offNote': 'You\'ll see a brief flicker at the top of the game each time you ask, and WoW must not be minimized at that moment. If another addon covers that strip, the question may not get through.',
     'voice.fair': 'Both options use normal macOS and game features: they don\'t modify WoW, don\'t read its memory and don\'t play for you.',
     'voice.hint': 'No permission needed: it takes a few seconds',
+    'voice.activate': 'Turn on the TTS voice',
+    'voice.activating': 'Turning on…',
+    'voice.deactivate': 'Turn off the TTS voice',
+    'voice.deactivating': 'Turning off…',
+    'voice.onRestart': 'The TTS voice is on. Restart the game',
+    'voice.onOk': 'The TTS voice is on',
+    'voice.onFail': 'Couldn\'t turn on the TTS voice',
+    'voice.offOk': 'The TTS voice is off',
     'voice.onFailText': 'Try again in a moment. Or choose “With an on-screen line” and continue: it works just as well.',
     'voice.offOkText': 'Your questions will use the on-screen line. If macOS asks, allow Forever AI Companion in Screen Recording.',
     'done.closeText': 'When you close it, we\'ll ask whether you want the app to keep running in the background. If it does, you\'ll find it in the menu bar, at the top right of the screen, with this icon {icon}: click it to open the app or to quit it.',
     'autostart': 'Open when you log in to your Mac',
     'upd.slowText': 'It is taking longer than expected. If nothing happens, open Forever AI Companion from your Applications folder.',
     'dash.voiceUpdating': 'Updating…',
-    'dash.voiceUpdateFail': 'Try again in a moment. Meanwhile your invisible sending keeps working.',
+    'dash.voiceUpdateFail': 'Try again in a moment. Meanwhile the TTS voice keeps working.',
+    'dash.chVoiceMissing': 'The TTS voice is off, so questions use the on-screen line',
     'dash.closeText': 'The app can keep running in the menu bar.',
     'dash.footTray': 'When you close this window, the app can keep running in the menu bar: click its icon to come back here.',
     'toast.closeTray': 'When you close the window, the app will keep running in the menu bar.',
@@ -1532,13 +1609,22 @@ const I18N_MAC = {
     'voice.offNote': 'Verás un parpadeo breve arriba del juego cada vez que preguntes, y WoW no debe estar minimizado en ese momento. Si otro addon tapa esa franja, puede que la pregunta no llegue.',
     'voice.fair': 'Los dos caminos usan funciones normales de macOS y del juego: no modifican WoW, no leen su memoria y no juegan por ti.',
     'voice.hint': 'No pide permisos: tarda unos segundos',
+    'voice.activate': 'Activar la voz TTS',
+    'voice.activating': 'Activando…',
+    'voice.deactivate': 'Desactivar la voz TTS',
+    'voice.deactivating': 'Desactivando…',
+    'voice.onRestart': 'La voz TTS está activada. Reinicia el juego',
+    'voice.onOk': 'La voz TTS está activada',
+    'voice.onFail': 'No se pudo activar la voz TTS',
+    'voice.offOk': 'La voz TTS está desactivada',
     'voice.onFailText': 'Vuelve a intentarlo en un momento. O elige «Con una línea en pantalla» y sigue: funciona igual.',
     'voice.offOkText': 'Tus preguntas usarán la línea en pantalla. Si macOS lo pide, permite a Forever AI Companion en Grabación de pantalla.',
     'done.closeText': 'Al cerrarla te preguntaremos si quieres que la app siga funcionando en segundo plano. Si sigue, la encuentras en la barra de menús, arriba a la derecha, con este ícono {icon}: haz clic en él para abrirla o para salir.',
     'autostart': 'Abrir al iniciar sesión en el Mac',
     'upd.slowText': 'Está tardando más de lo normal. Si no pasa nada, abre Forever AI Companion desde tu carpeta Aplicaciones.',
     'dash.voiceUpdating': 'Actualizando…',
-    'dash.voiceUpdateFail': 'Vuelve a intentarlo en un momento. Mientras tanto tu envío invisible sigue funcionando.',
+    'dash.voiceUpdateFail': 'Vuelve a intentarlo en un momento. Mientras tanto la voz TTS sigue funcionando.',
+    'dash.chVoiceMissing': 'La voz TTS está apagada, así que las preguntas usan la línea en pantalla',
     'dash.closeText': 'La app puede seguir funcionando en la barra de menús.',
     'dash.footTray': 'Al cerrar esta ventana, la app puede seguir funcionando en la barra de menús: clic en su ícono para volver aquí.',
     'toast.closeTray': 'Al cerrar la ventana, la app seguirá funcionando en la barra de menús.',
@@ -1558,13 +1644,22 @@ const I18N_MAC = {
     'voice.offNote': 'Bei jeder Frage flackert es kurz oben im Spiel, und WoW darf in dem Moment nicht minimiert sein. Wenn ein anderes Addon diesen Streifen verdeckt, kommt die Frage eventuell nicht an.',
     'voice.fair': 'Beide Wege nutzen ganz normale Funktionen von macOS und vom Spiel: Sie verändern WoW nicht, lesen nicht seinen Speicher aus und spielen nicht für dich.',
     'voice.hint': 'Keine Berechtigung nötig: dauert ein paar Sekunden',
+    'voice.activate': 'TTS-Stimme einschalten',
+    'voice.activating': 'Wird eingeschaltet…',
+    'voice.deactivate': 'TTS-Stimme ausschalten',
+    'voice.deactivating': 'Wird ausgeschaltet…',
+    'voice.onRestart': 'Die TTS-Stimme ist an. Starte das Spiel neu',
+    'voice.onOk': 'Die TTS-Stimme ist an',
+    'voice.onFail': 'Die TTS-Stimme konnte nicht eingeschaltet werden',
+    'voice.offOk': 'Die TTS-Stimme ist aus',
     'voice.onFailText': 'Versuch es gleich noch mal. Oder wähl „Mit einer Linie auf dem Bildschirm“ und mach weiter: Das funktioniert genauso gut.',
     'voice.offOkText': 'Deine Fragen nutzen jetzt die Linie auf dem Bildschirm. Wenn macOS fragt, erlaube Forever AI Companion unter Bildschirmaufnahme.',
     'done.closeText': 'Beim Schließen fragen wir dich, ob die App im Hintergrund weiterlaufen soll. Wenn ja, findest du sie oben rechts in der Menüleiste mit diesem Symbol {icon}: Klick darauf, um die App zu öffnen oder zu beenden.',
     'autostart': 'Beim Anmelden am Mac öffnen',
     'upd.slowText': 'Das dauert länger als erwartet. Falls nichts passiert, öffne Forever AI Companion aus deinem Programme-Ordner.',
     'dash.voiceUpdating': 'Wird aktualisiert…',
-    'dash.voiceUpdateFail': 'Versuch es gleich noch mal. Dein unsichtbares Senden funktioniert so lange weiter.',
+    'dash.voiceUpdateFail': 'Versuch es gleich noch mal. Deine TTS-Stimme funktioniert so lange weiter.',
+    'dash.chVoiceMissing': 'Die TTS-Stimme ist ausgeschaltet, deshalb nutzen die Fragen die Linie auf dem Bildschirm',
     'dash.closeText': 'Die App kann in der Menüleiste weiterlaufen.',
     'dash.footTray': 'Wenn du dieses Fenster schließt, kann die App in der Menüleiste weiterlaufen: Klick auf ihr Symbol, um hierher zurückzukommen.',
     'toast.closeTray': 'Wenn du das Fenster schließt, läuft die App in der Menüleiste weiter.',
@@ -2299,14 +2394,59 @@ function renderDash() {
   const ok = setupComplete() && s.running;
   const p = ALL[s.ai.preset];
   // mark: "ok" | "warn" | "off" | undefined — whether that setup step works.
-  const badge = (mark) => (mark ? `<i class="mark ${mark}" title="${esc(t(`mark.${mark}`))}">${mark === 'ok' ? ICON.check : mark === 'warn' ? ICON.alert : ''}</i>` : '');
+  const badge = (mark) => (mark ? `<i class="mark ${mark}" title="${esc(t(`mark.${mark}`))}">${mark === 'ok' ? ICON.check : mark === 'warn' || mark === 'bad' ? ICON.alert : ''}</i>` : '');
   const row = (icon, title, sub, btn, mark) => `<div class="rowi"><span class="ic">${icon}${badge(mark)}</span><div class="t"><b>${title}</b><span>${sub}</span></div>${btn}</div>`;
   const warnText = (text) => `<span style="color:var(--warn)">${text}</span>`;
   const aiIssue = !p ? null : s.ai.issue === 'need-login' ? t('dash.needLogin') : s.ai.issue === 'need-ai' ? t('dash.needKey') : null;
-  // macOS: invisible sending off and no permission to read the screen: questions can't get out.
+  // macOS: the TTS voice off and no permission to read the screen: questions can't get out.
   const screenBlocked = isMacUI && voice && !voice.active && voice.screen === 'denied';
+  const ch = s.channel || {};
+  const stripChosen = ch.chosen === 'strip';
+  const readerDown = Boolean(ch.reader && ch.reader.up === false);
+  const fallingBack = !stripChosen && Boolean(voice?.active) && ch.last === 'strip';
+  const via = ch.last === 'voice' ? t('dash.chViaVoice') : ch.last === 'strip' ? t('dash.chViaStrip') : ch.last === 'screenshot' ? t('dash.chViaShot') : null;
+  const chDesc = stripChosen ? t('dash.chStripSub') : t('dash.chVoiceSub');
+  let chMsg = null; // { sev: 'warn' | 'bad', text }
+  let chMark;
+  if (voice && voice.legacy) { chMsg = { sev: 'warn', text: t('dash.voiceLegacy') }; chMark = 'warn'; }
+  else if (stripChosen && screenBlocked) { chMsg = { sev: 'bad', text: t('dash.screenNeeded') }; chMark = 'bad'; }
+  else if (stripChosen && readerDown) { chMsg = { sev: 'bad', text: t('dash.chReaderDown') }; chMark = 'bad'; }
+  // A question arrived through the voice inbox while the on-screen line is
+  // chosen: that game session never got the strip's signal file (the file
+  // appeared after the game started), so only a game restart switches it.
+  else if (stripChosen && ch.last === 'voice') { chMsg = { sev: 'warn', text: t('dash.chIgnoring') }; chMark = 'warn'; }
+  else if (stripChosen) chMark = ch.reader && ch.reader.up ? 'ok' : undefined;
+  else if (voice && voice.active && fallingBack) { chMsg = { sev: 'warn', text: t('dash.chFallingBack') }; chMark = 'warn'; }
+  else if (voice && voice.active) chMark = 'ok';
+  else if (screenBlocked) { chMsg = { sev: 'warn', text: t('dash.screenNeeded') }; chMark = 'warn'; }
+  else if (voice) { chMsg = { sev: 'warn', text: t('dash.chVoiceMissing') }; chMark = 'warn'; }
+  // The status line shares its row with the fix button, so evidence, caveats
+  // and the reader's reason show as a tooltip instead.
+  const hintBits = [];
+  if (via) hintBits.push(via);
+  if (stripChosen && voice && voice.active) hintBits.push(t('dash.chStripNote'));
+  if (readerDown && ch.reader.reason) hintBits.push(ch.reader.reason);
+  const chHint = hintBits.join(' · ');
+  const chFix = (label, busy) => `<button class="btn primary small" data-act="voiceUpdate" ${busyAction ? 'disabled' : ''}>${spinner('voiceUpdate', label, busy)}</button>`;
+  const chAct = chMsg ? [
+    screenBlocked ? `<button class="btn primary small" data-act="screen">${spinner('screen', t('dash.screenOpen'), t('dash.screenOpen'))}</button>` : '',
+    stripChosen && readerDown ? `<button class="btn primary small" data-act="readerRestart">${spinner('readerRestart', t('dash.chReaderRestart'), t('dash.chReaderChecking'))}</button>` : '',
+    voice && !stripChosen && voice.legacy ? chFix(t('dash.voiceUpdate'), t('voice.updating')) : '',
+    voice && !stripChosen && !voice.active && !screenBlocked ? chFix(isMacUI ? t('dash.voiceActivate') : t('dash.voiceInstall'), t('voice.activating')) : '',
+    voice && !stripChosen && voice.active && fallingBack ? chFix(t('dash.chFix'), t('voice.activating')) : '',
+  ].join('') : '';
+  const chanHtml = voice ? `
+    <div class="rowi chan">
+      <div class="c-top"><span class="ic">${ICON.hide}${badge(chMark)}</span><div class="t"><b>${t('dash.channel')}</b></div>
+        <div class="seg" role="radiogroup" aria-label="${esc(t('dash.channel'))}">
+          <button data-ch="strip" class="${stripChosen ? 'on' : ''}" role="radio" aria-checked="${stripChosen}">${t('dash.chOptStrip')}</button>
+          <button data-ch="voice" class="${stripChosen ? '' : 'on'}" role="radio" aria-checked="${!stripChosen}">${t('dash.chOptVoice')}</button>
+        </div></div>
+      <div class="c-desc"${chHint ? ` title="${esc(chHint)}"` : ''}>${chDesc}</div>
+      ${chMsg ? `<div class="c-status"><span class="msg ${chMsg.sev}">${chMsg.text}</span><div class="act">${chAct}</div></div>` : ''}
+    </div>` : '';
   const essentials = [s.wow.valid, s.wow.addonInstalled, Boolean(p && !aiIssue)];
-  if (voiceStepNeeded() && voice) essentials.push(!voice.legacy && !screenBlocked);
+  if (voiceStepNeeded() && voice) essentials.push(!voice.legacy && !screenBlocked && !readerDown);
   const steps = essentials.length;
   const ready = essentials.filter(Boolean).length;
   const u = s.update;
@@ -2332,10 +2472,7 @@ function renderDash() {
       ${row(ICON.star, t('dash.ai'), p ? `${esc(p.name)}${modelLabel(s.ai.preset) ? ' · ' + esc(modelLabel(s.ai.preset)) : ''}${aiIssue ? ` · ${warnText(aiIssue)}` : ''}` : warnText(t('dash.notChosen')),
         `<button class="btn small" data-open="ai">${s.ai.issue === 'need-login' ? t('dash.signIn') : t('btn.change')}</button>`,
         p && !aiIssue ? 'ok' : 'warn')}
-      ${voiceStepNeeded() && voice ? row(ICON.hide, t('dash.voice'),
-        voice.legacy ? warnText(t('dash.voiceLegacy')) : voice.active ? t('dash.voiceOn') : screenBlocked ? warnText(t('dash.screenNeeded')) : t('dash.voiceOff'),
-        `${screenBlocked ? `<button class="btn small" data-act="screen">${spinner('screen', t('dash.screenOpen'), t('dash.screenOpen'))}</button> ` : ''}<button class="btn small" data-open="voice">${voice.legacy ? t('dash.voiceUpdate') : voice.active ? t('btn.change') : t('dash.voiceActivate')}</button>`,
-        voice.legacy || screenBlocked ? 'warn' : voice.active ? 'ok' : 'off') : ''}
+      ${voiceStepNeeded() ? chanHtml : ''}
     </div>
     <div class="section-title">${t('sec.answers')}</div>
     <p class="section-sub">${t('sec.answersText')}</p>
@@ -2399,6 +2536,16 @@ function renderDash() {
     } catch (e) { toast('bad', esc(e.message)); }
     await refresh(true);
   };
+  document.querySelectorAll('#dash .seg button[data-ch]').forEach((b) => {
+    b.onclick = async () => {
+      if (b.classList.contains('on')) return;
+      try {
+        await api('set-channel', { channel: b.dataset.ch });
+        toast('ok', b.dataset.ch === 'strip' ? t('toast.channelStrip') : t('toast.channelVoice'));
+      } catch (e) { toast('bad', esc(e.message)); }
+      await refresh(true);
+    };
+  });
 }
 
 function bindWebSearch() {
@@ -2579,7 +2726,7 @@ const ACTIONS = {
     };
     setTimeout(poll, 3000);
   }),
-  // The dashboard's "Update invisible sending" notice: one Windows prompt.
+  // The dashboard's "Update the TTS voice" notice: one Windows prompt.
   voiceUpdate: () => run('voiceUpdate', async () => {
     try {
       const r = await api('voice-install');
@@ -2588,6 +2735,11 @@ const ACTIONS = {
       toast('bad', `<b>${t('voice.onFail')}</b><br>${esc(e.message)}. ${t('dash.voiceUpdateFail')}`, 10000);
     }
     await checkVoice();
+  }),
+  readerRestart: () => run('readerRestart', async () => {
+    await api('reader-restart');
+    toast('ok', t('dash.chRestartDone'));
+    await refresh(true);
   }),
   guide: () => run('guide', async () => {
     const r = await api('guide-check');
