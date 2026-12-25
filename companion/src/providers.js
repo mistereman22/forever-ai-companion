@@ -247,7 +247,6 @@ async function openaiCompatible(cfg, system, messages, req, dataPlane = null, de
   const headers = { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) };
   const sendRaw = async (body) => {
     const payload = JSON.stringify(body);
-    // timeoutMs budgets one round trip.
     const doFetch = () => fetch(url, { method: 'POST', headers, body: payload, signal: AbortSignal.timeout(cfg.timeoutMs) }).catch((e) => {
       // A server that is off, or a wrong port or address: say so instead of
       // the raw "fetch failed". The request's own timeout keeps its error.
