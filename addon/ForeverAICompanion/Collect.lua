@@ -694,11 +694,17 @@ end
 local function currencies()
   if not (C_CurrencyInfo and C_CurrencyInfo.GetCurrencyListSize) then return nil end
   local list = {}
-  for i = 1, C_CurrencyInfo.GetCurrencyListSize() do
-    local c = C_CurrencyInfo.GetCurrencyListInfo(i)
-    if c and not c.isHeader and c.quantity and c.quantity > 0 then
-      list[#list + 1] = { name = c.name, quantity = c.quantity, max = (c.maxQuantity and c.maxQuantity > 0) and c.maxQuantity or nil }
-    end
+  for i = 1, num(C_CurrencyInfo.GetCurrencyListSize()) or 0 do
+    -- Per-entry pcall: indexing a secret value throws, and one bad currency
+    -- would otherwise drop the whole section.
+    local ok, entry = pcall(function()
+      local c = C_CurrencyInfo.GetCurrencyListInfo(i)
+      local q, max = num(c and c.quantity), num(c and c.maxQuantity)
+      if c and not c.isHeader and q and q > 0 then
+        return { name = c.name, quantity = q, max = (max and max > 0) and max or nil }
+      end
+    end)
+    if ok and entry then list[#list + 1] = entry end
   end
   return #list > 0 and list or nil
 end

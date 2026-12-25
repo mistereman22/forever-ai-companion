@@ -160,6 +160,29 @@ test('secret values (Midnight) never drop the character or the pet', () => {
   assert.deepEqual(Object.keys(snap.diagnostics).sort(), ['client', 'position']);
 });
 
+test('a secret currency quantity drops only that currency, not the section', () => {
+  const secretWow = `${FAKE_WOW}
+    SECRET = setmetatable({}, { __tostring = function() return "secret" end })
+    issecretvalue = function(v) return v == SECRET end
+    C_CurrencyInfo = {
+      GetCurrencyListSize = function() return 5 end,
+      GetCurrencyListInfo = function(i)
+        if i == 1 then return { name = 'Medalla de Aventurero', quantity = SECRET } end
+        if i == 2 then return { name = 'Piedra de Hechicero', quantity = 42, maxQuantity = SECRET } end
+        if i == 3 then return { isHeader = true } end
+        if i == 4 then return { name = 'Distintivo de Gladiador', quantity = 0 } end
+        return { name = 'Bronce Antiguo', quantity = 17, maxQuantity = 3000 }
+      end,
+    }
+  `;
+  const snap = JSON.parse(runLua('RESULT = ns.Json.Encode(ns.Collect:Snapshot())', {}, ['Json.lua', 'Collect.lua'], secretWow));
+  assert.deepEqual(snap.currencies, [
+    { name: 'Piedra de Hechicero', quantity: 42 },
+    { name: 'Bronce Antiguo', quantity: 17, max: 3000 },
+  ]);
+  assert.equal(snap.diagnostics.currencies, undefined);
+});
+
 test('JSON encoder turns values it cannot read into null instead of failing', () => {
   const json = runLua(`
     local broken = setmetatable({}, { __len = function() error("secret value") end })
