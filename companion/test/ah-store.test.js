@@ -298,6 +298,47 @@ test('a version whose records do not parse says exactly that, with both numbers'
   assert.deepEqual(openStore(dataDirBad), { pricesNote: 'mismatch:7' }, 'the MCP child reads the same reason');
 });
 
+test('a one-record realm document of 13 bytes is read and stored', () => {
+  const tiny = doc({ '15408': { m: 300 } });
+  assert.equal(tiny.length, 13, 'one map header, one item key, one record: the whole realm');
+  const wowDirTiny = path.join(tmp, 'wow-tiny');
+  const savedVarsTiny = path.join(wowDirTiny, 'WTF', 'Account', '348892360#1', 'SavedVariables');
+  const dataDirTiny = path.join(tmp, 'data-tiny');
+  fs.mkdirSync(savedVarsTiny, { recursive: true });
+  const tinyFile = path.join(savedVarsTiny, 'Auctionator.lua');
+  fs.writeFileSync(tinyFile, [
+    'AUCTIONATOR_PRICE_DATABASE = {',
+    '["__dbversion"] = 8,',
+    `["PvP Horde"] = ${luaStringLiteral(tiny)},`,
+    '}',
+    '',
+  ].join('\r\n'), 'latin1');
+  assert.equal(readSource(tinyFile).realms.length, 1, 'readSource keeps the tiny literal for the parser');
+  const { store } = ingest({ wowDir: wowDirTiny, dataDir: dataDirTiny, log: () => {} });
+  assert.equal(store.realms['PvP Horde'].count, 1, 'the one priced item lands in the store');
+  assert.equal(openStore(dataDirTiny).realms['PvP Horde'].items['15408'].entries[0].price, 300);
+});
+
+test('realm documents that do not parse are not called an empty database', () => {
+  const wowDirBad2 = path.join(tmp, 'wow-unreadable');
+  const savedVarsBad2 = path.join(wowDirBad2, 'WTF', 'Account', '348892360#1', 'SavedVariables');
+  const dataDirBad2 = path.join(tmp, 'data-unreadable');
+  fs.mkdirSync(savedVarsBad2, { recursive: true });
+  fs.writeFileSync(path.join(savedVarsBad2, 'Auctionator.lua'), [
+    'AUCTIONATOR_PRICE_DATABASE = {',
+    '["__dbversion"] = 8,',
+    `["PvP Horde"] = ${luaStringLiteral(Buffer.from('not a CBOR price document at all'))},`,
+    '}',
+    '',
+  ].join('\r\n'), 'latin1');
+  const logs = [];
+  assert.deepEqual(ingest({ wowDir: wowDirBad2, dataDir: dataDirBad2, log: (m) => logs.push(m) }),
+    { store: null, note: 'unreadable' },
+    'saved realm documents that all fail to parse must not wear the "has saved no prices yet" note');
+  assert.match(logs.join('\n'), /holds 1 realm document and this app parsed none of them/);
+  assert.deepEqual(openStore(dataDirBad2), { pricesNote: 'unreadable' });
+});
+
 test('a missing or unusable database names its situation to the tool', async () => {
   // Each reason a store can be absent gets its own sentence, and they must not
   // collapse into one another.
@@ -306,6 +347,7 @@ test('a missing or unusable database names its situation to the tool', async () 
   assert.match(await answered('not-installed'), /Auctionator is not installed/);
   assert.match(await answered('off'), /price database is switched off/);
   assert.match(await answered('empty'), /has saved no prices yet/);
+  assert.match(await answered('unreadable'), /none of it was in a shape this app could parse/);
   const mismatch = await answered('mismatch:9');
   assert.match(mismatch, /version 9/);
   assert.match(mismatch, /version 8/);
