@@ -11,6 +11,7 @@ import { handleRequest, readRequest } from '../src/watcher.js';
 import { cleanAnswer, buildSystem, flattenPrompt } from '../src/prompt.js';
 import { anthropicWebTools, ask, canSearch, openaiUsage } from '../src/providers.js';
 import { claudeCodeArgs } from '../src/providers.js';
+import { shellQuote } from '../src/codex.js';
 import { t } from '../src/i18n.js';
 import { luaString as toLuaString } from '../src/inbox.js';
 import { encodePNG, renderGrid, runLua } from './helpers.js';
@@ -114,6 +115,19 @@ test('subscription mode runs Claude Code as a plain chat model', () => {
   assert.equal(cfg.provider, 'claude-code');
   assert.equal(cfg.claudeCode.model, 'haiku');
 });
+
+test('Claude Code file paths with spaces survive the Windows shell', () => {
+  const sys = 'C:\\Users\\John Smith\\AppData\\Local\\Temp\\forever-ai-companion-cli\\system-1-2.txt';
+  const mcp = 'C:\\Users\\John Smith\\AppData\\Local\\Temp\\forever-ai-companion-cli\\mcp-1-2.json';
+  const args = claudeCodeArgs({ model: 'sonnet', extraArgs: ['--tag', 'my tag'] }, sys, true, { mcpConfig: mcp });
+  const quoted = shellQuote(args);
+  const at = (flag) => quoted[quoted.indexOf(flag) + 1];
+  assert.equal(at('--system-prompt-file'), `"${sys}"`);
+  assert.equal(at('--mcp-config'), `"${mcp}"`);
+  assert.equal(at('--tag'), '"my tag"', 'user extraArgs quoted too');
+  assert.equal(at('--tools'), '""', 'the quoted empty value passes through unchanged');
+});
+
 test('Grok: xAI with low reasoning effort, its reasoning tokens counted, out of credit told apart', async () => {
   const cfg = applyPreset({ preset: 'grok', keys: { grok: 'xai-test' }, timeoutMs: 5000 });
   assert.equal(cfg.provider, 'openai');
