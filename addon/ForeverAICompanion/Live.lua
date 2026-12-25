@@ -185,7 +185,6 @@ function Live:ApplyAppCheck(plays)
     app.pattern, app.changedAt = nil, nil
   end
   app.lastCheck = now
-  -- Only trusted where the game tells an empty file from a real one.
   app.stripOnly = (not self.noSignals) and plays("strip") or false
   if self.noSignals then
     app.state = "unknown"

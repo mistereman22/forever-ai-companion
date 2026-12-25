@@ -237,7 +237,7 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
 
   // Strip read from the screen.
   const doneSeqs = new Set();
-  let readerUp = null; // null until READY or called down
+  let readerUp = null; // null until the first READY or the third failure
   let readerReason = null;
   let lastChannel = null;
   const reader = screenReader

@@ -223,8 +223,6 @@
   .rowi .t { flex: 1; min-width: 0; }
   .rowi .t > b { display: block; font-weight: 600; }
   .rowi .t span { color: var(--muted); font-size: 13.5px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* The channel row: the choice sits above, what it does below it, and a
-     problem with its button only when there is one. */
   .rowi.chan { flex-direction: column; align-items: stretch; gap: 10px; }
   .rowi.chan .c-top { display: flex; align-items: center; gap: 14px; }
   .rowi.chan .c-desc, .rowi.chan .c-status { padding-left: 52px; }
@@ -2380,7 +2378,6 @@ function renderDash() {
   const readerDown = Boolean(ch.reader && ch.reader.up === false);
   const fallingBack = !stripChosen && Boolean(voice?.active) && ch.last === 'strip';
   const via = ch.last === 'voice' ? t('dash.chViaVoice') : ch.last === 'strip' ? t('dash.chViaStrip') : ch.last === 'screenshot' ? t('dash.chViaShot') : null;
-  // The chosen channel always explains itself; a problem gets its own line.
   const chDesc = stripChosen ? t('dash.chStripSub') : t('dash.chVoiceSub');
   let chMsg = null; // { sev: 'warn' | 'bad', text }
   let chMark;
@@ -2392,7 +2389,8 @@ function renderDash() {
   else if (voice && voice.active) chMark = 'ok';
   else if (screenBlocked) { chMsg = { sev: 'warn', text: t('dash.screenNeeded') }; chMark = 'warn'; }
   else if (voice) { chMsg = { sev: 'warn', text: t('dash.chVoiceMissing') }; chMark = 'warn'; }
-  // Evidence, caveats and the reader's reason live in the tooltip.
+  // The status line shares its row with the fix button, so evidence, caveats
+  // and the reader's reason show as a tooltip instead.
   const hintBits = [];
   if (via) hintBits.push(via);
   if (stripChosen && voice && voice.active) hintBits.push(t('dash.chStripNote'));

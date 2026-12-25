@@ -325,7 +325,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
         running: Boolean(watcher),
         problem: watcherError,
         channel: {
-          chosen: cfg.channel || 'voice',
+          chosen: cfg.channel,
           last: watcher ? watcher.lastChannel() : null,
           reader: watcher ? watcher.readerStatus() : null,
         },

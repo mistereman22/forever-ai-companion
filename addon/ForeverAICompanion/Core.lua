@@ -461,7 +461,6 @@ function Core:Ask(question, extra, chatId, again, opts)
   self.working = true
 
   -- The preparation runs a few milliseconds per frame (see Core.step).
-  -- Invisible voice channel when available and chosen; otherwise the strip.
   local context = linked and { linkedItems = linked } or nil
   local co = coroutine.create(function()
     if not again and not ns.Live:StripOnly() and ns.Voice:Available() then
