@@ -427,7 +427,7 @@ async function claudeCode(cfg, system, messages, req, dataPlane = null) {
   const args = claudeCodeArgs(c, systemFile, shell, { webSearch: canSearch(cfg), mcpConfig: mcpConfigFile });
   let out;
   try {
-    out = await run(file, args, flattenPrompt(null, messages), cfg.timeoutMs, sandboxDir(), shell);
+    out = await run(file, shell ? shellQuote(args) : args, flattenPrompt(null, messages), cfg.timeoutMs, sandboxDir(), shell);
   } catch (e) {
     // claude -p exits with 1 on errors but still prints its JSON result.
     out = e.stdout;
