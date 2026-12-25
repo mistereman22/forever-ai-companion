@@ -170,7 +170,7 @@ export function startScreenReader({ onFrame, log = () => {}, onStatus = () => {}
   let stopped = false;
   let restartTimer = null;
   let noPermission = false;
-  let fails = 0; // restarts without a "READY" in a row
+  let fails = 0;
   let reportedDown = false;
   const encoded = mac ? null : Buffer.from(helperScript(captureHeight, wholeScreen), 'utf16le').toString('base64');
 
@@ -237,7 +237,7 @@ export function startScreenReader({ onFrame, log = () => {}, onStatus = () => {}
   };
   launch();
 
-  // The Windows helper never notices this process dying: kill it on every exit path.
+  // The Windows helper never notices this process dying.
   const kill = () => {
     stopped = true;
     clearTimeout(restartTimer);

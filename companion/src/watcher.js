@@ -239,7 +239,7 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
   const doneSeqs = new Set();
   let readerUp = null; // null until READY or called down
   let readerReason = null;
-  let lastChannel = null; // 'voice' | 'strip' | 'screenshot'
+  let lastChannel = null;
   const reader = screenReader
     ? startScreenReader({
       log,
