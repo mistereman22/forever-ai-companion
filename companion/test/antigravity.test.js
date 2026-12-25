@@ -620,9 +620,10 @@ if (args[0] === 'acp' && args.includes('--login')) {
 }
 `;
 
-// startAntigravityLogin spawns agy.cmd (cmd.exe -> node): under the parallel
-// suite the child can take seconds just to start, so a settle budget that a
-// phase must fall inside has to cover child startup, not only the fake's reply.
+// startAntigravityLogin spawns agy.cmd (cmd.exe -> node) before anything can
+// answer: under the parallel suite the child can take seconds just to start,
+// so a settle budget that a returned phase must fall inside has to cover
+// child startup on top of the fake's reply time.
 const SETTLE_BUDGET_MS = 4000;
 
 test('startAntigravityLogin runs headless ACP OAuth and falls back to in-app code paste', { skip: !isWin }, async (t) => {
@@ -799,8 +800,6 @@ test('controller and server handle Antigravity auto-fallback and in-app code sub
   assert.equal(loginRes.status, 200);
   assert.equal(loginRes.json.loggedIn, false);
   assert.ok(['browser', 'code'].includes(loginRes.json.login.phase), 'the ACP flow is underway');
-  // The SSH fallback needs the ACP child to start first; the UI polls status,
-  // so the test waits instead of demanding the fallback beat a wall clock.
   const codeDeadline = Date.now() + 8000;
   let stCode = (await post('antigravity-status')).json;
   while (Date.now() < codeDeadline && stCode.login?.phase !== 'code' && !stCode.loggedIn) {

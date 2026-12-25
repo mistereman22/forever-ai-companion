@@ -29,7 +29,7 @@ test('the built-in guide has a date and the game build it describes', () => {
   assert.ok(!builtin.body.startsWith('---'), 'the header is not sent to the AI');
   assert.match(builtin.body, /December 9, 2026/);
   assert.match(builtin.body, /esMX: La Ciudad Anegada/, 'Spanish client names for Spanish players');
-  // The detailed topics ship too, as TOML with typed sections.
+  // The detailed topics ship too, as parsed sections.
   const topics = validTopics(foreverGuide('wow-forever-topics.toml'));
   assert.ok(topics, 'the topics file is valid');
   assert.ok(topics.sections.length > 50, 'the whole topics guide parsed');

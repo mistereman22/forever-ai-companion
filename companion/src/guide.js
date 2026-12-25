@@ -10,10 +10,8 @@
 //   build: 70938               (game build it describes)
 //   ---
 // (The first guides used Spanish keys "fecha" and "versionJuego": still accepted.)
-// The detailed topics ship as TOML (knowledge-builtin/wow-forever-topics.toml):
-// the fields each section needs (id, title, keywords, always, body) are data
-// there, parsed by a real TOML parser, so nothing about a section is a
-// convention smuggled into prose.
+// The detailed topics ship next to it (knowledge-builtin/wow-forever-topics.toml,
+// read by parseTopics, picked per question by selectTopics).
 import fs from 'node:fs';
 import path from 'node:path';
 import { parse as parseToml } from 'smol-toml';
@@ -61,9 +59,9 @@ export function validGuide(text, { maxBytes = MAX_BYTES } = {}) {
 
 // The detailed topics file (wow-forever-topics.toml): { meta, sections }, with
 // one { id, title, keywords, always, text, plain } per [[sections]] entry.
-// keywords are normalized for ranking (normalizeText); text is what the AI is
-// shown. A missing, malformed or duplicated field rejects the whole file: it
-// comes off the network straight into the prompt.
+// keywords are the normalized ranking form; text is what the AI is shown.
+// One missing, malformed or duplicated field rejects the whole file: it comes
+// off the network straight into the prompt.
 export function parseTopics(text) {
   let doc;
   try { doc = parseToml(String(text || '')); } catch { return null; }
@@ -92,8 +90,7 @@ export function parseTopics(text) {
   };
 }
 
-// Like validGuide: the file goes straight to the AI, so anything that isn't
-// clearly the published topics file must never replace it.
+// Guards a downloaded topics file the way validGuide guards the base guide.
 export function validTopics(text, { maxBytes = TOPICS_MAX_BYTES } = {}) {
   if (Buffer.byteLength(String(text || '')) > maxBytes) return null;
   const t = parseTopics(text);
