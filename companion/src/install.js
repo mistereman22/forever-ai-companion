@@ -64,8 +64,7 @@ export function removeLegacyAddon(wowDir) {
 
 // Copies the saved chats to the current addon and, when the game is closed,
 // removes the addon under the previous name. Safe to call often.
-// wowRunning: true / false, or undefined to check with a blocking tasklist
-// (fine from the CLI; the app always passes an answer, see controller.js).
+// wowRunning: true / false, or undefined to check with a blocking tasklist.
 export function finishLegacyMigration(wowDir, { wowRunning, log = () => {} } = {}) {
   if (!hasLegacyAddon(wowDir)) return true;
   const copied = migrateSavedVariables(wowDir);

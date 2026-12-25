@@ -1,6 +1,5 @@
-// The window's detect/install actions must wait without blocking the main
-// thread: while a registry query runs or a drive wakes up, the beat timer
-// that tells the game the app is alive has to keep firing (issue #24).
+// Detect and install must wait without blocking the main thread: while a
+// registry query runs or a drive wakes up, the beat timer has to keep firing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

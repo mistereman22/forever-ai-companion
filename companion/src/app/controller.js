@@ -149,8 +149,8 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
   }
 
   let restartSeq = 0;
-  // Async: asking whether the game runs must not block the beat timer. A
-  // newer save abandons an older restart still waiting for that answer.
+  // The game-running check is async so the beat timer keeps ticking.
+  // restartSeq: a newer save abandons a restart still waiting on that check.
   async function restartWatcher() {
     const seq = ++restartSeq;
     if (watcher) watcher.stop();
@@ -272,9 +272,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     enableMacVoice({ log }).catch((e) => log(`Could not enable the invisible voice: ${e.message}`));
   }
 
-  // First run: find the game on our own. Detection is slow by nature (it
-  // asks the registry and walks the drives), so the first watcher start
-  // waits for it without blocking anything else.
+  // First run: find the game on our own.
   if (!wowDirValid()) {
     findWowDirs()
       .then(([found]) => {

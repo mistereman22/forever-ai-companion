@@ -36,8 +36,8 @@ export function normalizeWowDir(dir) {
   return looksLikeFlavorDir(dir) ? path.resolve(dir) : null;
 }
 
-// Never blocks the main thread: while this runs the app still answers the
-// game's heartbeat (issue #24).
+// This PowerShell runs while the game's beat timer is live: it must stay
+// off the main thread.
 function registryInstallDirs() {
   if (process.platform !== 'win32') return Promise.resolve([]);
   const script =
@@ -86,8 +86,7 @@ async function commonDirs() {
   return out;
 }
 
-// Returns every WoW Forever folder found, best first. Waits without blocking
-// the main thread (see above).
+// Returns every WoW Forever folder found, best first.
 export async function findWowDirs() {
   const roots = [...await registryInstallDirs(), ...battleNetDefaultDir(), ...await commonDirs()];
   const found = new Set();
@@ -111,8 +110,7 @@ function isWowRunningMac(unknown) {
   }
 }
 
-// Blocking: only for callers that run before the app's heartbeat exists
-// (the CLI). The window's actions use isWowRunningAsync.
+// Blocking: safe only where no beat timer runs yet (the CLI).
 // unknown: the answer when tasklist fails.
 export function isWowRunning({ unknown = false } = {}) {
   if (process.platform === 'darwin') return isWowRunningMac(unknown);
