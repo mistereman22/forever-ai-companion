@@ -243,14 +243,13 @@ function parseToolArgs(raw) {
 async function openaiCompatible(cfg, system, messages, req, dataPlane = null, deps = {}) {
   const c = cfg.openai;
   const key = c.apiKey || (c.apiKeyEnv && process.env[c.apiKeyEnv]);
-  const signal = AbortSignal.timeout(cfg.timeoutMs);
   const url = `${c.baseUrl.replace(/\/$/, '')}/chat/completions`;
   const headers = { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) };
   const sendRaw = async (body) => {
     const payload = JSON.stringify(body);
-    const doFetch = () => fetch(url, { method: 'POST', headers, body: payload, signal }).catch((e) => {
+    const doFetch = () => fetch(url, { method: 'POST', headers, body: payload, signal: AbortSignal.timeout(cfg.timeoutMs) }).catch((e) => {
       // A server that is off, or a wrong port or address: say so instead of
-      // the raw "fetch failed". The question's own timeout keeps its error.
+      // the raw "fetch failed". The request's own timeout keeps its error.
       if (e?.name === 'AbortError' || e?.name === 'TimeoutError') throw e;
       throw err('apiUnreachable', { url });
     });
