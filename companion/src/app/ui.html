@@ -223,12 +223,17 @@
   .rowi .t { flex: 1; min-width: 0; }
   .rowi .t > b { display: block; font-weight: 600; }
   .rowi .t span { color: var(--muted); font-size: 13.5px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* The channel row: the choice sits above, its state and its fix-up below. */
-  .rowi.chan { flex-direction: column; align-items: stretch; gap: 12px; }
+  /* The channel row: the choice sits above, what it does below it, and a
+     problem with its button only when there is one. */
+  .rowi.chan { flex-direction: column; align-items: stretch; gap: 10px; }
   .rowi.chan .c-top { display: flex; align-items: center; gap: 14px; }
-  .rowi.chan .c-body { display: flex; align-items: center; gap: 14px; padding-left: 52px; }
-  .rowi.chan .c-body .sub { flex: 1; min-width: 0; color: var(--muted); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
-  .rowi.chan .c-body .act { display: flex; gap: 8px; flex: none; }
+  .rowi.chan .c-desc, .rowi.chan .c-status { padding-left: 52px; }
+  .rowi.chan .c-desc { color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+  .rowi.chan .c-status { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+  .rowi.chan .c-status .msg { flex: 1 1 260px; font-size: 14px; font-weight: 550; line-height: 1.4; }
+  .rowi.chan .c-status .msg.warn { color: var(--warn); }
+  .rowi.chan .c-status .msg.bad { color: var(--bad); }
+  .rowi.chan .c-status .act { display: flex; gap: 8px; flex: none; }
   .seg { display: flex; flex: none; margin-left: auto; background: var(--surface-3); border: 1px solid var(--line-2); border-radius: 99px; padding: 2px; }
   .seg button { font: inherit; font-size: 13.5px; padding: 5px 14px; border: 0; border-radius: 99px; background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
   .seg button.on { background: var(--accent); color: #fff; }
@@ -681,24 +686,25 @@ const I18N = {
     'dash.needKey': 'Missing its API key',
     'dash.needLogin': 'Not signed in: questions won\'t be answered',
     'dash.signIn': 'Sign in',
-    'dash.screenNeeded': 'Off, and the on-screen line needs the Screen Recording permission',
+    'dash.screenNeeded': 'The on-screen line needs the Screen Recording permission',
     'dash.screenOpen': 'Allow',
-    'dash.channel': 'Questions from the game',
+    'dash.channel': 'How questions arrive',
     'dash.chOptVoice': 'Invisible sending',
     'dash.chOptStrip': 'On-screen line',
-    'dash.chVoiceSub': 'Nothing is seen or heard when you ask',
-    'dash.chStripSub': 'When you ask, a line briefly appears at the top of the screen',
-    'dash.chStripNote': 'Tips on their own stop without invisible sending',
-    'dash.chVoiceMissing': 'Invisible sending is not installed: the on-screen line is used',
-    'dash.chFallingBack': 'The invisible voice is not getting through: falling back to the on-screen line',
+    'dash.chVoiceSub': 'The addon reads your question through a silent voice: nothing is drawn on screen or heard',
+    'dash.chStripSub': 'The addon briefly draws the question at the top of the screen and a background program reads it',
+    'dash.chStripNote': 'Proactive tips need the silent voice and stop in this mode',
+    'dash.chVoiceMissing': 'Invisible sending is not installed yet: questions use the on-screen line',
+    'dash.chFallingBack': 'The silent voice is installed but does not reach the app: questions are using the on-screen line',
     'dash.chFix': 'Fix invisible sending',
-    'dash.chReaderDown': 'The on-screen reader stopped',
+    'dash.voiceInstall': 'Install voice',
+    'dash.chReaderDown': 'The background program that reads the screen is not running',
     'dash.chReaderRestart': 'Restart',
     'dash.chReaderChecking': 'Restarting…',
     'dash.chRestartDone': 'Starting the on-screen reader again.',
-    'dash.chViaVoice': 'last: invisible voice',
+    'dash.chViaVoice': 'last: voice',
     'dash.chViaStrip': 'last: on-screen line',
-    'dash.chViaShot': 'last: saved screenshot',
+    'dash.chViaShot': 'last: screenshot',
     'toast.channelVoice': 'Questions now use invisible sending when it works',
     'toast.channelStrip': 'Questions now use the on-screen line',
     'dash.close': 'When closing this window',
@@ -1085,24 +1091,25 @@ const I18N = {
     'dash.needKey': 'Falta su clave de API',
     'dash.needLogin': 'Sin sesión iniciada: no responderá las preguntas',
     'dash.signIn': 'Iniciar sesión',
-    'dash.screenNeeded': 'Desactivado, y la línea en pantalla necesita el permiso de Grabación de pantalla',
+    'dash.screenNeeded': 'La línea en pantalla necesita el permiso de Grabación de pantalla',
     'dash.screenOpen': 'Permitir',
     'dash.channel': 'Cómo llegan las preguntas',
     'dash.chOptVoice': 'Envío invisible',
     'dash.chOptStrip': 'Línea en pantalla',
-    'dash.chVoiceSub': 'Al preguntar no se ve ni se oye nada',
-    'dash.chStripSub': 'Al preguntar aparece un instante una línea arriba de la pantalla',
-    'dash.chStripNote': 'Los consejos por iniciativa propia se detienen sin el envío invisible',
-    'dash.chVoiceMissing': 'El envío invisible no está instalado: se usa la línea en pantalla',
-    'dash.chFallingBack': 'La voz invisible no está llegando: usando la línea en pantalla',
+    'dash.chVoiceSub': 'El addon lee tu pregunta con una voz silenciosa: no se dibuja nada en pantalla ni se oye',
+    'dash.chStripSub': 'El addon dibuja un instante la pregunta arriba de la pantalla y un programa en segundo plano la lee',
+    'dash.chStripNote': 'Los consejos por iniciativa propia necesitan la voz silenciosa y se detienen en este modo',
+    'dash.chVoiceMissing': 'El envío invisible aún no está instalado: las preguntas usan la línea en pantalla',
+    'dash.chFallingBack': 'La voz silenciosa está instalada pero no llega a la app: las preguntas usan la línea en pantalla',
     'dash.chFix': 'Arreglar el envío invisible',
-    'dash.chReaderDown': 'El lector de pantalla se detuvo',
+    'dash.voiceInstall': 'Instalar la voz',
+    'dash.chReaderDown': 'El programa en segundo plano que lee la pantalla no está funcionando',
     'dash.chReaderRestart': 'Reiniciar',
     'dash.chReaderChecking': 'Reiniciando…',
     'dash.chRestartDone': 'Volviendo a arrancar el lector de pantalla.',
-    'dash.chViaVoice': 'última: voz invisible',
+    'dash.chViaVoice': 'última: voz',
     'dash.chViaStrip': 'última: línea en pantalla',
-    'dash.chViaShot': 'última: captura guardada',
+    'dash.chViaShot': 'última: captura',
     'toast.channelVoice': 'Las preguntas usarán el envío invisible cuando funcione',
     'toast.channelStrip': 'Las preguntas usarán la línea en pantalla',
     'dash.close': 'Al cerrar esta ventana',
@@ -1489,24 +1496,25 @@ const I18N = {
     'dash.needKey': 'API-Schlüssel fehlt',
     'dash.needLogin': 'Nicht angemeldet: Fragen werden nicht beantwortet',
     'dash.signIn': 'Anmelden',
-    'dash.screenNeeded': 'Aus, und die Linie auf dem Bildschirm braucht die Berechtigung für Bildschirmaufnahme',
+    'dash.screenNeeded': 'Die Linie auf dem Bildschirm braucht die Berechtigung für Bildschirmaufnahme',
     'dash.screenOpen': 'Erlauben',
-    'dash.channel': 'Fragen aus dem Spiel',
+    'dash.channel': 'Wie die Fragen ankommen',
     'dash.chOptVoice': 'Unsichtbares Senden',
     'dash.chOptStrip': 'Linie auf dem Bildschirm',
-    'dash.chVoiceSub': 'Beim Fragen ist nichts zu sehen oder zu hören',
-    'dash.chStripSub': 'Beim Fragen erscheint kurz eine Linie oben am Bildschirm',
-    'dash.chStripNote': 'Eigene Tipps brauchen das unsichtbare Senden',
-    'dash.chVoiceMissing': 'Unsichtbares Senden ist nicht installiert: die Linie auf dem Bildschirm wird genutzt',
-    'dash.chFallingBack': 'Die unsichtbare Stimme kommt nicht durch: ausgewichen auf die Linie am Bildschirm',
+    'dash.chVoiceSub': 'Das Addon liest deine Frage mit einer stummen Stimme vor: nichts erscheint auf dem Bildschirm, nichts ist zu hören',
+    'dash.chStripSub': 'Das Addon zeichnet die Frage kurz oben auf den Bildschirm, und ein Hintergrundprogramm liest sie ab',
+    'dash.chStripNote': 'Eigene Tipps brauchen die stumme Stimme und entfallen in diesem Modus',
+    'dash.chVoiceMissing': 'Das unsichtbare Senden ist noch nicht installiert: Fragen nutzen die Linie auf dem Bildschirm',
+    'dash.chFallingBack': 'Die stumme Stimme ist installiert, erreicht die App aber nicht: Fragen nutzen die Linie auf dem Bildschirm',
     'dash.chFix': 'Unsichtbares Senden prüfen',
-    'dash.chReaderDown': 'Der Bildschirmleser hat angehalten',
+    'dash.voiceInstall': 'Stimme installieren',
+    'dash.chReaderDown': 'Das Hintergrundprogramm, das den Bildschirm liest, läuft nicht',
     'dash.chReaderRestart': 'Neustart',
     'dash.chReaderChecking': 'Startet neu…',
     'dash.chRestartDone': 'Der Bildschirmleser startet neu.',
-    'dash.chViaVoice': 'zuletzt: unsichtbare Stimme',
+    'dash.chViaVoice': 'zuletzt: Stimme',
     'dash.chViaStrip': 'zuletzt: Linie am Bildschirm',
-    'dash.chViaShot': 'zuletzt: gespeicherter Screenshot',
+    'dash.chViaShot': 'zuletzt: Screenshot',
     'toast.channelVoice': 'Fragen nutzen wieder das unsichtbare Senden, wenn es funktioniert',
     'toast.channelStrip': 'Fragen nutzen jetzt die Linie auf dem Bildschirm',
     'dash.close': 'Beim Schließen dieses Fensters',
@@ -1572,6 +1580,7 @@ const I18N_MAC = {
     'upd.slowText': 'It is taking longer than expected. If nothing happens, open Forever AI Companion from your Applications folder.',
     'dash.voiceUpdating': 'Updating…',
     'dash.voiceUpdateFail': 'Try again in a moment. Meanwhile your invisible sending keeps working.',
+    'dash.chVoiceMissing': 'Invisible sending is off: questions use the on-screen line',
     'dash.closeText': 'The app can keep running in the menu bar.',
     'dash.footTray': 'When you close this window, the app can keep running in the menu bar: click its icon to come back here.',
     'toast.closeTray': 'When you close the window, the app will keep running in the menu bar.',
@@ -1598,6 +1607,7 @@ const I18N_MAC = {
     'upd.slowText': 'Está tardando más de lo normal. Si no pasa nada, abre Forever AI Companion desde tu carpeta Aplicaciones.',
     'dash.voiceUpdating': 'Actualizando…',
     'dash.voiceUpdateFail': 'Vuelve a intentarlo en un momento. Mientras tanto tu envío invisible sigue funcionando.',
+    'dash.chVoiceMissing': 'El envío invisible está apagado: las preguntas usan la línea en pantalla',
     'dash.closeText': 'La app puede seguir funcionando en la barra de menús.',
     'dash.footTray': 'Al cerrar esta ventana, la app puede seguir funcionando en la barra de menús: clic en su ícono para volver aquí.',
     'toast.closeTray': 'Al cerrar la ventana, la app seguirá funcionando en la barra de menús.',
@@ -1624,6 +1634,7 @@ const I18N_MAC = {
     'upd.slowText': 'Das dauert länger als erwartet. Falls nichts passiert, öffne Forever AI Companion aus deinem Programme-Ordner.',
     'dash.voiceUpdating': 'Wird aktualisiert…',
     'dash.voiceUpdateFail': 'Versuch es gleich noch mal. Dein unsichtbares Senden funktioniert so lange weiter.',
+    'dash.chVoiceMissing': 'Das unsichtbare Senden ist ausgeschaltet: Fragen nutzen die Linie auf dem Bildschirm',
     'dash.closeText': 'Die App kann in der Menüleiste weiterlaufen.',
     'dash.footTray': 'Wenn du dieses Fenster schließt, kann die App in der Menüleiste weiterlaufen: Klick auf ihr Symbol, um hierher zurückzukommen.',
     'toast.closeTray': 'Wenn du das Fenster schließt, läuft die App in der Menüleiste weiter.',
@@ -2361,7 +2372,6 @@ function renderDash() {
   const badge = (mark) => (mark ? `<i class="mark ${mark}" title="${esc(t(`mark.${mark}`))}">${mark === 'ok' ? ICON.check : mark === 'warn' || mark === 'bad' ? ICON.alert : ''}</i>` : '');
   const row = (icon, title, sub, btn, mark) => `<div class="rowi"><span class="ic">${icon}${badge(mark)}</span><div class="t"><b>${title}</b><span>${sub}</span></div>${btn}</div>`;
   const warnText = (text) => `<span style="color:var(--warn)">${text}</span>`;
-  const badText = (text) => `<span style="color:var(--bad)">${text}</span>`;
   const aiIssue = !p ? null : s.ai.issue === 'need-login' ? t('dash.needLogin') : s.ai.issue === 'need-ai' ? t('dash.needKey') : null;
   // macOS: invisible sending off and no permission to read the screen: questions can't get out.
   const screenBlocked = isMacUI && voice && !voice.active && voice.screen === 'denied';
@@ -2370,32 +2380,32 @@ function renderDash() {
   const readerDown = Boolean(ch.reader && ch.reader.up === false);
   const fallingBack = !stripChosen && Boolean(voice?.active) && ch.last === 'strip';
   const via = ch.last === 'voice' ? t('dash.chViaVoice') : ch.last === 'strip' ? t('dash.chViaStrip') : ch.last === 'screenshot' ? t('dash.chViaShot') : null;
-  let chSub = '';
+  // The chosen channel always explains itself; a problem gets its own line.
+  const chDesc = stripChosen ? t('dash.chStripSub') : t('dash.chVoiceSub');
+  let chMsg = null; // { sev: 'warn' | 'bad', text }
   let chMark;
-  if (voice && voice.legacy) { chSub = warnText(t('dash.voiceLegacy')); chMark = 'warn'; }
-  else if (stripChosen && screenBlocked) { chSub = badText(t('dash.screenNeeded')); chMark = 'bad'; }
-  else if (stripChosen && readerDown) { chSub = badText(t('dash.chReaderDown')); chMark = 'bad'; }
-  else if (stripChosen) { chSub = t('dash.chStripSub'); chMark = ch.reader && ch.reader.up ? 'ok' : undefined; }
-  else if (voice && voice.active) {
-    chSub = fallingBack ? warnText(t('dash.chFallingBack')) : t('dash.chVoiceSub');
-    chMark = fallingBack ? 'warn' : 'ok';
-  } else if (screenBlocked) { chSub = warnText(t('dash.screenNeeded')); chMark = 'warn'; }
-  else if (voice) { chSub = warnText(t('dash.chVoiceMissing')); chMark = 'warn'; }
-  // Evidence, caveats and the reader's reason live in the tooltip: the line
-  // truncates, and a warning must not be the thing that gets cut.
+  if (voice && voice.legacy) { chMsg = { sev: 'warn', text: t('dash.voiceLegacy') }; chMark = 'warn'; }
+  else if (stripChosen && screenBlocked) { chMsg = { sev: 'bad', text: t('dash.screenNeeded') }; chMark = 'bad'; }
+  else if (stripChosen && readerDown) { chMsg = { sev: 'bad', text: t('dash.chReaderDown') }; chMark = 'bad'; }
+  else if (stripChosen) chMark = ch.reader && ch.reader.up ? 'ok' : undefined;
+  else if (voice && voice.active && fallingBack) { chMsg = { sev: 'warn', text: t('dash.chFallingBack') }; chMark = 'warn'; }
+  else if (voice && voice.active) chMark = 'ok';
+  else if (screenBlocked) { chMsg = { sev: 'warn', text: t('dash.screenNeeded') }; chMark = 'warn'; }
+  else if (voice) { chMsg = { sev: 'warn', text: t('dash.chVoiceMissing') }; chMark = 'warn'; }
+  // Evidence, caveats and the reader's reason live in the tooltip.
   const hintBits = [];
   if (via) hintBits.push(via);
   if (stripChosen && voice && voice.active) hintBits.push(t('dash.chStripNote'));
   if (readerDown && ch.reader.reason) hintBits.push(ch.reader.reason);
   const chHint = hintBits.join(' · ');
   const chFix = (label) => `<button class="btn primary small" data-open="voice">${label}</button>`;
-  const chAct = [
+  const chAct = chMsg ? [
     screenBlocked ? `<button class="btn primary small" data-act="screen">${spinner('screen', t('dash.screenOpen'), t('dash.screenOpen'))}</button>` : '',
     stripChosen && readerDown ? `<button class="btn primary small" data-act="readerRestart">${spinner('readerRestart', t('dash.chReaderRestart'), t('dash.chReaderChecking'))}</button>` : '',
     voice && !stripChosen && voice.legacy ? chFix(t('dash.voiceUpdate')) : '',
-    voice && !stripChosen && !voice.active && !screenBlocked ? chFix(t('dash.voiceActivate')) : '',
+    voice && !stripChosen && !voice.active && !screenBlocked ? chFix(isMacUI ? t('dash.voiceActivate') : t('dash.voiceInstall')) : '',
     voice && !stripChosen && voice.active && fallingBack ? chFix(t('dash.chFix')) : '',
-  ].join('');
+  ].join('') : '';
   const chanHtml = voice ? `
     <div class="rowi chan">
       <div class="c-top"><span class="ic">${ICON.hide}${badge(chMark)}</span><div class="t"><b>${t('dash.channel')}</b></div>
@@ -2403,8 +2413,8 @@ function renderDash() {
           <button data-ch="voice" class="${stripChosen ? '' : 'on'}" role="radio" aria-checked="${!stripChosen}">${t('dash.chOptVoice')}</button>
           <button data-ch="strip" class="${stripChosen ? 'on' : ''}" role="radio" aria-checked="${stripChosen}">${t('dash.chOptStrip')}</button>
         </div></div>
-      <div class="c-body"><span class="sub"${chHint ? ` title="${esc(chHint)}"` : ''}>${chSub}</span>
-        <div class="act">${chAct}</div></div>
+      <div class="c-desc"${chHint ? ` title="${esc(chHint)}"` : ''}>${chDesc}</div>
+      ${chMsg ? `<div class="c-status"><span class="msg ${chMsg.sev}">${chMsg.text}</span><div class="act">${chAct}</div></div>` : ''}
     </div>` : '';
   const essentials = [s.wow.valid, s.wow.addonInstalled, Boolean(p && !aiIssue)];
   if (voiceStepNeeded() && voice) essentials.push(!voice.legacy && !screenBlocked && !readerDown);
