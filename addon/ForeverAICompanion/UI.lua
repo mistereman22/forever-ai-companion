@@ -86,10 +86,7 @@ local function settings()
   return s
 end
 
--- "|" is WoW's escape character: double it so AI text is shown literally.
-local function escape(s)
-  return (tostring(s or ""):gsub("|", "||"))
-end
+local escape = ns.Escape
 
 -- The player's question with its links working (colored, hover and click as
 -- in the chat); everything else escaped like escape().

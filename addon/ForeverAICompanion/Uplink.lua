@@ -42,16 +42,8 @@ local function bigEndian(n, bytes)
   return table.concat(out)
 end
 
--- `step`, where accepted, is called every so often during long loops so the
--- caller can pause and continue on the next frame (see Core: no freezes).
 function Uplink.Adler32(s, step)
-  local a, b = 1, 0
-  for i = 1, #s do
-    a = (a + s:byte(i)) % 65521
-    b = (b + a) % 65521
-    if step and i % 4096 == 0 then step() end
-  end
-  return b * 65536 + a
+  return ns.Json.Hash(s, step)
 end
 
 function Uplink.Compress(s, step)

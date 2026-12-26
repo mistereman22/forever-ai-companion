@@ -1085,3 +1085,9 @@ else
   ns.L = EN
 end
 ns.Locales = { en = EN, es = ES, de = DE }
+
+-- "|" is WoW's escape character: double it so text shows literally in a
+-- FontString. UI, Macros and Notify share this.
+function ns.Escape(s)
+  return (tostring(s or ""):gsub("|", "||"))
+end

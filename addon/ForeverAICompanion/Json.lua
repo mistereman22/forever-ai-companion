@@ -100,12 +100,16 @@ function Json.Encode(v)
   return encode(v, 0)
 end
 
--- Adler-32 of a string (used to tell whether a section changed).
-function Json.Hash(s)
+-- Adler-32 of a string: tells whether a section changed (Collect) and is the
+-- strip's checksum (Uplink). `step`, where accepted, is called every so often
+-- during long loops so the caller can pause and continue on the next frame
+-- (see Core: no freezes).
+function Json.Hash(s, step)
   local a, b = 1, 0
   for i = 1, #s do
     a = (a + s:byte(i)) % 65521
     b = (b + a) % 65521
+    if step and i % 4096 == 0 then step() end
   end
   return b * 65536 + a
 end
