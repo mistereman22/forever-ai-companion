@@ -399,14 +399,38 @@ export function gameDataDir(wowDir) {
   return null;
 }
 
-// The enUS locale bit: the copy of a table this app wants, and the one every WowForever install
-// carries. Any other copy is better than nothing, so callers fall back to the rest.
+// Locale bitmask values used in the root manifest (CascLib / WoW LocaleFlags).
 export const LOCALE_ENUS = 0x2;
+export const LOCALE_FLAGS = {
+  enUS: 0x2, enGB: 0x2,
+  koKR: 0x4,
+  frFR: 0x10,
+  deDE: 0x20,
+  zhCN: 0x40,
+  esES: 0x80,
+  zhTW: 0x100,
+  esMX: 0x1000,
+  ruRU: 0x2000,
+  ptBR: 0x4000,
+  itIT: 0x8000,
+};
+
+export function localeFlagFor(locale) {
+  if (!locale) return LOCALE_ENUS;
+  const direct = LOCALE_FLAGS[locale];
+  if (direct) return direct;
+  const lower = String(locale).toLowerCase();
+  for (const [k, v] of Object.entries(LOCALE_FLAGS)) {
+    if (k.toLowerCase() === lower) return v;
+  }
+  return LOCALE_ENUS;
+}
 
 // The chain, opened: build configuration -> encoding -> root manifest, ready for a FileDataID.
 // Returns `{ error }` rather than throwing: "this install cannot be read" is an answer the app has
 // to say out loud, and every step fails in its own way.
-export function openInstall(dataDir, { keys = [], localeFlag = LOCALE_ENUS } = {}) {
+export function openInstall(dataDir, { keys = [], localeFlag = LOCALE_ENUS, locale = null } = {}) {
+  const wantedLocale = locale ? localeFlagFor(locale) : localeFlag;
   if (!dataDir) return { error: 'no game data folder: this does not look like a WoW Forever install' };
   const configs = buildConfigs(dataDir);
   if (!configs.length) return { error: `no build configuration under ${path.join(dataDir, 'config')}` };
@@ -442,14 +466,16 @@ export function openInstall(dataDir, { keys = [], localeFlag = LOCALE_ENUS } = {
     // slash. `[]` means the install says nothing about the name: an answer, not a failure.
     discover: (name) => fileDataIdsForName(mfst, buffer, name),
 
-    // The bytes of the file behind one FileDataID, preferring this locale's copy. Missing or
-    // unopenable: an error with the reason; partly opened: returned with its holes listed.
+    // The bytes of the file behind one FileDataID, preferring this locale's copy
+    // (then enUS, then any other locale). Missing or unopenable: an error with
+    // the reason; partly opened: returned with its holes listed.
     file(id, { label = `FileDataID ${id}` } = {}) {
       const all = entriesForId(mfst, buffer, id);
       if (!all.length) return { error: `${label} is not in this install's manifest` };
-      const mine = all.filter((one) => one.localeFlags & localeFlag);
+      const mine = all.filter((one) => one.localeFlags & wantedLocale);
+      const en = !mine.length && wantedLocale !== LOCALE_ENUS ? all.filter((one) => one.localeFlags & LOCALE_ENUS) : [];
       const errors = [];
-      for (const entry of (mine.length ? mine : all)) {
+      for (const entry of (mine.length ? mine : en.length ? en : all)) {
         const ckey = encoding.lookupCkey(entry.ckey);
         if (!ckey?.ekeys.length) { errors.push(`${entry.ckey}: no encrypted key for it`); continue; }
         const read = readEntry(dataDir, ckey.ekeys[0], keys);

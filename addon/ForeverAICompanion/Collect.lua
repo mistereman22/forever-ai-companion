@@ -180,14 +180,27 @@ local function tooltipDetails(link, item)
 end
 
 -- Common description of an item link. `full` adds stats and requirements.
+local function parseItemLinkIds(link)
+  if type(link) ~= "string" then return nil end
+  local id, ench, _, _, _, _, suffix = link:match("item:(%d+):(%d*):(%d*):(%d*):(%d*):(%d*):(%-?%d*)")
+  local itemId = tonumber(id)
+  if not itemId then return nil end
+  local enchId = tonumber(ench)
+  local sufId = tonumber(suffix)
+  return itemId, (enchId and enchId ~= 0) and enchId or nil, (sufId and sufId ~= 0) and sufId or nil
+end
+
 local function describeItem(link, full)
   local name, _, quality, itemLevel, reqLevel, itemType, itemSubType, _, equipLoc = GetItemInfo(link)
+  local itemId, enchantId, suffixId = parseItemLinkIds(link)
   local item = {
     name = name or link:match("%[(.-)%]"),
-    itemId = tonumber(link:match("item:(%d+)")),
+    itemId = itemId,
     quality = QUALITY[quality] or quality,
     type = itemSubType or itemType,
   }
+  if enchantId then item.enchantId = enchantId end
+  if suffixId then item.suffixId = suffixId end
   local equippable = equipLoc and equipLoc ~= "" and equipLoc ~= "INVTYPE_NON_EQUIP_IGNORE"
   if equippable then
     item.equipSlot = equipLoc
@@ -265,6 +278,7 @@ local function character()
   put(c, "level", function() return UnitLevel("player") end)
   put(c, "race", function() return UnitRace("player") end)
   put(c, "raceToken", function() return select(2, UnitRace("player")) end)
+  put(c, "raceId", function() return num(select(3, UnitRace("player"))) end)
   put(c, "class", function() return (UnitClass("player")) end)
   put(c, "classToken", function() return select(2, UnitClass("player")) end)
   put(c, "faction", function() return UnitFactionGroup("player") end)
@@ -546,6 +560,21 @@ end
 
 -- Contents of the given containers, grouped by item with total counts.
 -- `full` adds stats for equippable items.
+local function containerQuestInfo(bag, slot)
+  local fn = (C_Container and C_Container.GetContainerItemQuestInfo) or GetContainerItemQuestInfo
+  if not fn then return nil end
+  local ok, a, b, c = pcall(fn, bag, slot)
+  if not ok then return nil end
+  if type(a) == "table" then
+    if a.isQuestItem or a.questID then
+      return { isQuestItem = a.isQuestItem or nil, questId = num(a.questID), questActive = a.isActive or nil }
+    end
+  elseif a or b then
+    return { isQuestItem = a or nil, questId = num(b), questActive = c or nil }
+  end
+  return nil
+end
+
 local function containerItems(bagIDs, full)
   local C = C_Container
   local getSlots = (C and C.GetContainerNumSlots) or GetContainerNumSlots
@@ -571,6 +600,12 @@ local function containerItems(bagIDs, full)
         else
           entry = describeItem(link, full)
           entry.count = count or 1
+          local qi = containerQuestInfo(bag, slot)
+          if qi then
+            if qi.isQuestItem then entry.isQuestItem = true end
+            if qi.questId and qi.questId > 0 then entry.questId = qi.questId end
+            if qi.questActive then entry.questActive = true end
+          end
           byId[key] = entry
           list[#list + 1] = entry
         end
@@ -666,8 +701,11 @@ local function reputations()
       local f = C_Reputation.GetFactionDataByIndex(i)
       if f and (not f.isHeader or f.isHeaderWithRep) then
         list[#list + 1] = {
+          factionId = num(f.factionID),
           name = f.name,
           standing = standingLabel(f.reaction),
+          standingId = num(f.reaction),
+          value = num(f.currentStanding),
           progress = f.nextReactionThreshold and string.format("%d/%d",
             (f.currentStanding or 0) - (f.currentReactionThreshold or 0),
             (f.nextReactionThreshold or 0) - (f.currentReactionThreshold or 0)) or nil,
@@ -677,11 +715,14 @@ local function reputations()
     end
   elseif GetNumFactions and GetFactionInfo then
     for i = 1, GetNumFactions() do
-      local name, _, standingID, barMin, barMax, barValue, atWar, _, isHeader, _, hasRep = GetFactionInfo(i)
+      local name, _, standingID, barMin, barMax, barValue, atWar, _, isHeader, _, hasRep, _, _, factionID = GetFactionInfo(i)
       if name and (not isHeader or hasRep) then
         list[#list + 1] = {
+          factionId = num(factionID),
           name = name,
           standing = standingLabel(standingID),
+          standingId = num(standingID),
+          value = num(barValue),
           progress = barMax and string.format("%d/%d", (barValue or 0) - (barMin or 0), barMax - (barMin or 0)) or nil,
           atWar = atWar or nil,
         }
@@ -1000,6 +1041,41 @@ local function quests()
   }
 end
 
+-- All quest IDs this character has ever completed, sorted and delta-encoded
+-- (`[first, d1, d2, ...]`) so 1,500+ IDs compress to ~1-2 KB and stay cached via
+-- the section hash until QUEST_TURNED_IN fires.
+local function completedQuests()
+  local raw
+  if C_QuestLog and C_QuestLog.GetAllCompletedQuestIDs then
+    raw = C_QuestLog.GetAllCompletedQuestIDs()
+  elseif GetQuestsCompleted then
+    local map = GetQuestsCompleted()
+    if type(map) == "table" then
+      raw = {}
+      for id, done in pairs(map) do
+        if done and type(id) == "number" then raw[#raw + 1] = id end
+      end
+    end
+  end
+  if type(raw) ~= "table" or #raw == 0 then return nil end
+  local ids = {}
+  for _, id in ipairs(raw) do
+    local n = num(id)
+    if n and n > 0 then ids[#ids + 1] = n end
+  end
+  if #ids == 0 then return nil end
+  table.sort(ids)
+  local deltas = {}
+  local prev = 0
+  for _, id in ipairs(ids) do
+    if id ~= prev then
+      deltas[#deltas + 1] = id - prev
+      prev = id
+    end
+  end
+  return #deltas > 0 and deltas or nil
+end
+
 -- Dungeons and raids with an active lockout.
 local raidInfoRequested = false
 local function lockouts()
@@ -1152,6 +1228,13 @@ local function group()
   return g
 end
 
+local function unitNpcId(unit)
+  local guid = UnitGUID and safe(UnitGUID, unit)
+  if type(guid) ~= "string" then return nil end
+  local kind, id = guid:match("^(%a+)%-[^-]+%-[^-]+%-[^-]+%-[^-]+%-(%d+)%-")
+  return (kind == "Creature" or kind == "Vehicle") and tonumber(id) or nil
+end
+
 local function target()
   if not UnitExists("target") then return nil end
   local t = {}
@@ -1169,10 +1252,7 @@ local function target()
     put(t, "race", function() return (UnitRace("target")) end)
   else
     -- NPC id, to look the creature up; family: a beast a hunter could tame.
-    put(t, "npcId", function()
-      local kind, id = UnitGUID("target"):match("^(%a+)%-[^-]+%-[^-]+%-[^-]+%-[^-]+%-(%d+)%-")
-      return (kind == "Creature" or kind == "Vehicle") and tonumber(id) or nil
-    end)
+    put(t, "npcId", function() return unitNpcId("target") end)
     put(t, "family", function() return UnitCreatureFamily("target") end)
     put(t, "questRelated", function() return C_QuestLog.UnitIsRelatedToActiveQuest("target") or nil end)
   end
@@ -1267,7 +1347,7 @@ end
 local function questWindow()
   local state = open.quest
   if not state or not shown("QuestFrame") then return nil end
-  local q = { npc = safe(UnitName, "npc") }
+  local q = { npc = safe(UnitName, "npc"), npcId = unitNpcId("npc") }
   if state == "greeting" then
     local available, active = {}, {}
     for i = 1, num(GetNumAvailableQuests and GetNumAvailableQuests()) or 0 do available[#available + 1] = GetAvailableTitle(i) end
@@ -1302,7 +1382,7 @@ end
 
 local function gossipWindow()
   if not open.gossip or not shown("GossipFrame") or not C_GossipInfo then return nil end
-  local g = { npc = safe(UnitName, "npc") }
+  local g = { npc = safe(UnitName, "npc"), npcId = unitNpcId("npc") }
   put(g, "text", function() return text(C_GossipInfo.GetText()) end)
   put(g, "options", function()
     local list = {}
@@ -1312,14 +1392,14 @@ local function gossipWindow()
   put(g, "availableQuests", function()
     local list = {}
     for _, q in ipairs(C_GossipInfo.GetAvailableQuests() or {}) do
-      list[#list + 1] = { title = q.title, level = q.questLevel, trivial = q.isTrivial or nil }
+      list[#list + 1] = { questId = num(q.questID), title = q.title, level = q.questLevel, trivial = q.isTrivial or nil }
     end
     return #list > 0 and list or nil
   end)
   put(g, "activeQuests", function()
     local list = {}
     for _, q in ipairs(C_GossipInfo.GetActiveQuests() or {}) do
-      list[#list + 1] = { title = q.title, complete = q.isComplete or nil }
+      list[#list + 1] = { questId = num(q.questID), title = q.title, complete = q.isComplete or nil }
     end
     return #list > 0 and list or nil
   end)
@@ -1756,7 +1836,7 @@ local function modernRecipes()
   for _, id in ipairs(T.GetAllRecipeIDs() or {}) do
     local r = T.GetRecipeInfo(id)
     if r and r.learned and r.name then
-      local entry = { name = r.name, difficulty = MODERN_DIFFICULTY[r.relativeDifficulty] }
+      local entry = { spellId = num(id), name = r.name, difficulty = MODERN_DIFFICULTY[r.relativeDifficulty] }
       if num(r.numAvailable) and r.numAvailable > 0 then entry.canMake = r.numAvailable end
       if entry.difficulty ~= "grey" and T.GetRecipeSchematic then
         local parts = {}
@@ -2043,7 +2123,11 @@ local SECTIONS = {
         if it.equipSlot then
           wear[#wear + 1] = it
         else
-          stacks[#stacks + 1] = { name = it.name, count = it.count, quality = it.quality, type = it.type }
+          local s = { itemId = it.itemId, name = it.name, count = it.count, quality = it.quality, type = it.type }
+          if it.isQuestItem then s.isQuestItem = true end
+          if it.questId then s.questId = it.questId end
+          if it.questActive then s.questActive = true end
+          stacks[#stacks + 1] = s
         end
       end
       return {
@@ -2053,6 +2137,7 @@ local SECTIONS = {
     end, events = { "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED" } },
   { "position", one("position", position) },
   { "quests", quests, events = { "QUEST_LOG_UPDATE", "GET_ITEM_INFO_RECEIVED" } },
+  { "completedQuests", one("completedQuests", completedQuests), events = { "QUEST_TURNED_IN", "PLAYER_ENTERING_WORLD" } },
   { "professions", one("professions", professions), events = { "SKILL_LINES_CHANGED", "PLAYER_LEVEL_UP" } },
   { "skills", one("skills", skills), events = { "SKILL_LINES_CHANGED", "PLAYER_LEVEL_UP" } },
   { "lockouts", one("lockouts", lockouts), events = { "UPDATE_INSTANCE_INFO", "PLAYER_ENTERING_WORLD" } },
@@ -2136,4 +2221,83 @@ function Collect:Snapshot()
   -- Why a section is missing (read by the companion's log, not by the AI).
   if next(errs) then snap.diagnostics = errs end
   return snap
+end
+
+-- Wire v3 compaction: shrinks heavy sections whose static metadata already
+-- lives in the companion's local CASC DB2 database (`game-data.sqlite`).
+-- Only enabled once the companion confirms it has indexed this client build.
+-- Entries without an itemId/spellId fall back to full objects so nothing is lost.
+local DIFF_CODE = { orange = 0, yellow = 1, green = 2, grey = 3 }
+
+local function compactStackItem(it)
+  if type(it) ~= "table" or not it.itemId then return it end
+  local row = { it.itemId, it.count or 1 }
+  if it.questId or it.isQuestItem or it.questActive then
+    row[3] = it.questId or 0
+    row[4] = it.questActive and 1 or (it.isQuestItem and 2 or 0)
+  end
+  return row
+end
+
+local function compactBagItem(it)
+  if type(it) ~= "table" or not it.itemId then return it end
+  -- Keep items with custom random suffixes/enchants or tooltip effects compact
+  -- by sending id + count + enchantId + suffixId; fallback if effects/stats exist
+  -- on an item that may be server-modified beyond DB2 base stats.
+  if it.suffixId or it.effects then return it end
+  if it.enchantId then return { it.itemId, it.count or 1, it.enchantId } end
+  return { it.itemId, it.count or 1 }
+end
+
+function Collect.CompactSection(key, value)
+  if type(value) ~= "table" then return value end
+  if key == "stacks" then
+    local out = {}
+    for i, it in ipairs(value) do out[i] = compactStackItem(it) end
+    return out
+  elseif key == "bank" and type(value.items) == "table" then
+    local items = {}
+    for i, it in ipairs(value.items) do items[i] = compactBagItem(it) end
+    return { seenAt = value.seenAt, items = items }
+  elseif key == "gearInBags" then
+    local out = {}
+    for i, it in ipairs(value) do out[i] = compactBagItem(it) end
+    return out
+  elseif key == "knownRecipes" then
+    local out = {}
+    for i, prof in ipairs(value) do
+      local allHaveId = type(prof.recipes) == "table" and #prof.recipes > 0
+      if allHaveId then
+        for _, r in ipairs(prof.recipes) do
+          if not r.spellId then allHaveId = false break end
+        end
+      end
+      if allHaveId then
+        local list = {}
+        for j, r in ipairs(prof.recipes) do
+          list[j] = { r.spellId, DIFF_CODE[r.difficulty] or 3 }
+        end
+        out[i] = { profession = prof.profession, rank = prof.rank, max = prof.max, seenAt = prof.seenAt, compactRecipes = list }
+      else
+        out[i] = prof
+      end
+    end
+    return out
+  elseif key == "questRewards" then
+    local out = {}
+    for i, rw in ipairs(value) do
+      local c = { id = rw.id, xp = rw.xp, money = rw.money }
+      if type(rw.items) == "table" then
+        c.items = {}
+        for j, it in ipairs(rw.items) do c.items[j] = it.itemId and { it.itemId, it.count or 1 } or it end
+      end
+      if type(rw.choices) == "table" then
+        c.choices = {}
+        for j, it in ipairs(rw.choices) do c.choices[j] = it.itemId and { it.itemId, it.count or 1 } or it end
+      end
+      out[i] = c
+    end
+    return out
+  end
+  return value
 end

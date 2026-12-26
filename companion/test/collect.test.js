@@ -97,8 +97,8 @@ test('snapshot includes bag contents grouped with counts, and ammo', () => {
   assert.equal(wear['Leotardos de cuero'].equipSlot, 'INVTYPE_LEGS');
   assert.equal(wear['Leotardos de cuero'].itemLevel, 25);
   assert.equal(wear['Paño de seda'], undefined, 'materials are not in gearInBags');
-  assert.deepEqual(stacks['Paño de seda'], { name: 'Paño de seda', count: 27, quality: 'common', type: 'Tela' },
-    'stacks carry only name, count, quality and kind');
+  assert.deepEqual(stacks['Paño de seda'], { itemId: 4306, name: 'Paño de seda', count: 27, quality: 'common', type: 'Tela' },
+    'stacks carry itemId, name, count, quality and kind');
   assert.deepEqual(snap.bags, { freeSlots: 4, totalSlots: 10 });
 
   assert.equal(snap.gear.length, 1);

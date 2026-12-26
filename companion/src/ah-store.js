@@ -16,6 +16,7 @@ import { containerInfo, decodeCbor } from './cbor.js';
 import { savedVariablesDirs } from './migrate.js';
 import { normalizeText } from './guide.js';
 import { cleanName, readItemIndex } from './item-names.js';
+import { readGameDbItemNames } from './game-db.js';
 
 export const PRICE_DB_VERSION = 8;
 const SOURCE_FILE = 'Auctionator.lua';
@@ -524,9 +525,9 @@ function loadNames(dataDir) {
   return names.map;
 }
 
-// The install's own names, read by item-names.js and cached in this app's data folder; this
-// never touches the game's folder itself. A name the game showed this player still wins over it.
-const installNames = (dataDir) => readItemIndex(dataDir)?.names ?? {};
+// The install's own names: prefers unified game-data.sqlite when present,
+// falling back to the legacy install-item-names.json cache.
+const installNames = (dataDir) => readGameDbItemNames(dataDir) ?? readItemIndex(dataDir)?.names ?? {};
 
 const withNames = (store, dataDir) => ({ ...store, names: loadNames(dataDir), catalog: installNames(dataDir) });
 

@@ -5,6 +5,9 @@
 import { coreContext, guideSection } from './prompt.js';
 import { contextNames, lookup as lookupPrices, pricesNoteText } from './ah-store.js';
 import { normalizeText, rankTopicSections } from './guide.js';
+import {
+  toolCheckQuestEligibility, toolFindRecipes, toolInspectItems, toolInspectQuest,
+} from './game-tools.js';
 
 // Every section the addon can send is either inline (CORE_SECTIONS in
 // prompt.js) or served by exactly one tool here.
@@ -148,6 +151,68 @@ export const TOOL_DEFS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'inspect_items',
+    summary: 'full item details, quest links, crafting uses, AH/vendor prices and a deterministic discard verdict',
+    description: 'Look up items from the local game database (CASC + QuestieDB + Auctionator) joined with this character\'s completed quests, active quests, bags, bank and professions. Use this to answer "can I throw this out?", "what is this item for?", "where does it drop?" or inspect all quest items / reagents / BoEs in bags in one call.',
+    parameters: {
+      type: 'object',
+      properties: {
+        itemIds: { type: 'array', items: { type: 'integer' }, description: 'Optional: exact item IDs to inspect' },
+        query: { type: 'string', description: 'Optional: item name search, e.g. "Shadowhide Pendant" or "Copper Ore"' },
+        bagGroup: { type: 'string', enum: ['quest', 'reagents', 'boe', 'all'], description: 'Optional: inspect items currently in the player\'s bags by category (e.g. "quest" for all quest items in bags)' },
+        limit: { type: 'integer', description: 'Optional: max items to return (default 12, up to 25)' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'inspect_quest',
+    summary: 'quest details, full upstream/downstream chain annotated with player progress, rewards, escort and boss-order notes',
+    description: 'Look up a quest by ID or name in the local database, walking its full prerequisite and follow-up chain annotated with this character\'s completed/active/locked status. Includes downstream XP & reward summary ("is it worth going back?"), start/end NPC coordinates, and escort / boss-order warnings.',
+    parameters: {
+      type: 'object',
+      properties: {
+        questId: { type: 'integer', description: 'Optional: exact quest ID' },
+        query: { type: 'string', description: 'Optional: quest title search' },
+        includeChain: { type: 'boolean', description: 'Optional: include upstream/downstream chain traversal (default true)' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'check_quest_eligibility',
+    summary: 'deterministically checks why a quest is or is not offered to this character, or audits all quests on an NPC',
+    description: 'Evaluates all prerequisites (preQuestGroup, preQuestSingle, exclusiveTo, nextQuestInChain, level, race/faction, class, skill, reputation) against this character\'s snapshot and completed quest history. Pass questId/query for one quest, or npcId/npcName (or omit both when targeting/talking to an NPC) to see every quest that NPC starts and why each is available or blocked.',
+    parameters: {
+      type: 'object',
+      properties: {
+        questId: { type: 'integer', description: 'Optional: exact quest ID to check' },
+        query: { type: 'string', description: 'Optional: quest name to check' },
+        npcId: { type: 'integer', description: 'Optional: NPC ID whose quests to audit (defaults to open gossip/quest window or current target)' },
+        npcName: { type: 'string', description: 'Optional: NPC name to audit' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'find_recipes',
+    summary: 'recipes from the game database with live craftable counts from current bags/bank and skill-up colors',
+    description: 'Search crafting recipes by profession or reagent item using the local game DB (SpellReagents + SkillLineAbility), computing live canMake counts from the player\'s current bags/bank and skill-up difficulty colors even if the profession window has not been opened recently.',
+    parameters: {
+      type: 'object',
+      properties: {
+        profession: { type: 'string', description: 'Optional: profession name, e.g. "Alchemy", "Blacksmithing"' },
+        reagentItemId: { type: 'integer', description: 'Optional: find recipes using this reagent item ID' },
+        reagentQuery: { type: 'string', description: 'Optional: find recipes using a reagent matching this name' },
+        craftableNow: { type: 'boolean', description: 'Optional: only recipes the player has materials to craft right now' },
+        skillUpOnly: { type: 'boolean', description: 'Optional: exclude grey recipes and recipes above current skill' },
+        includeBank: { type: 'boolean', description: 'Optional: count bank materials too (default false)' },
+        limit: { type: 'integer', description: 'Optional: max recipes to return (default 20, up to 40)' },
+      },
+      additionalProperties: false,
+    },
+  },
 ];
 
 export const TOOL_NAMES = TOOL_DEFS.map((d) => d.name);
@@ -252,7 +317,9 @@ function applyNameFilter(value, q) {
 // from disk (see ah-store.js's loadPrices / openStore) or { pricesNote } naming
 // why there is none; `priceDataDir` the folder to read it from again in the MCP
 // child; `now` only for tests.
-export function contextServer(req, { topics = null, prices = null, priceDataDir = null, now = new Date() } = {}) {
+export function contextServer(req, {
+  topics = null, prices = null, priceDataDir = null, gameDb = null, gameDbPath = null, now = new Date(),
+} = {}) {
   const store = prices && Object.keys(prices?.realms || {}).length ? prices : null;
   const snapshot = {
     ...buildSnapshot(req),
@@ -294,6 +361,18 @@ export function contextServer(req, { topics = null, prices = null, priceDataDir 
       lines.push(snapshot.pricesNote
         ? pricesNoteText(snapshot.pricesNote)
         : 'auction house prices: get_prices has no data on this computer (no Auctionator price database was found).');
+    }
+    if (Array.isArray(sections.completedQuests) && sections.completedQuests.length) {
+      lines.push(`completedQuests: ${sections.completedQuests.length} completed quest IDs tracked (used automatically by inspect_items, inspect_quest, check_quest_eligibility).`);
+    }
+    if (gameDb) {
+      const m = gameDb.meta();
+      const casc = m.casc_counts ? JSON.parse(m.casc_counts) : null;
+      const qst = m.questie_counts ? JSON.parse(m.questie_counts) : null;
+      const parts = [];
+      if (casc) parts.push(`${casc.items} items, ${casc.recipes} recipes`);
+      if (qst) parts.push(`${qst.quests} quests, ${qst.npcs} NPCs`);
+      lines.push(`local game database: ready (${parts.join(', ') || 'indexed'}) — use inspect_items, inspect_quest, check_quest_eligibility, find_recipes.`);
     }
     return `Sections you can pull with the other tools, with size and freshness:\n${lines.join('\n')}`;
   }
@@ -401,17 +480,25 @@ export function contextServer(req, { topics = null, prices = null, priceDataDir 
     return `guide topic: reviewed ${reviewed}\n${fence}`;
   }
 
+  const GAME_TOOLS = {
+    inspect_items: (args) => toolInspectItems(args, { sections: snapshot.sections, db: gameDb, prices: snapshot.prices }),
+    inspect_quest: (args) => toolInspectQuest(args, { sections: snapshot.sections, db: gameDb }),
+    check_quest_eligibility: (args) => toolCheckQuestEligibility(args, { sections: snapshot.sections, db: gameDb }),
+    find_recipes: (args) => toolFindRecipes(args, { sections: snapshot.sections, db: gameDb, prices: snapshot.prices }),
+  };
+
   function serve(name, args) {
     if (name === 'get_context_index') return serveIndex();
     if (name === 'get_guide_topic') return serveTopic(args?.topic);
     if (name === 'get_professions') return serveProfessions(args);
     if (name === 'get_prices') return servePrices(args);
+    if (GAME_TOOLS[name]) return GAME_TOOLS[name](args);
     return serveSections(TOOL_SECTIONS[name], args);
   }
 
   async function call(name, args = {}) {
     const known = name === 'get_context_index' || name === 'get_guide_topic' ||
-      name === 'get_prices' || Boolean(TOOL_SECTIONS[name]);
+      name === 'get_prices' || Boolean(GAME_TOOLS[name]) || Boolean(TOOL_SECTIONS[name]);
     if (!known) {
       return `[Unknown tool: ${name}. Available: ${TOOL_NAMES.join(', ')}.]`;
     }
@@ -431,11 +518,11 @@ export function contextServer(req, { topics = null, prices = null, priceDataDir 
     systemSection: () => SYSTEM_SECTION,
     // The parsed topics guide (or null): the MCP server child serves the same
     // data plane from a serialized snapshot (see mcp.js). The auction house store
-    // rides as a folder to read it from, not as the items themselves: it is a few
-    // megabytes and the frame has no room for it.
+    // and game-data.sqlite ride as file paths, never serialized into temp JSON.
     topics: () => topics,
     prices: () => snapshot.prices,
     priceDataDir: () => priceDataDir,
+    gameDbPath: () => gameDbPath,
     call,
     stats: () => ({ calls: state.calls, bytes: state.bytes }),
   };

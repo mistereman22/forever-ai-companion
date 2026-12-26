@@ -147,7 +147,7 @@ local DROP_ORDER = {
   -- the model can guess a rotation, not a macro's name and body — but the
   -- big lists still outrank it.
   "macros",
-  "professions", "stacks", "gearInBags", "quests", "gear",
+  "professions", "stacks", "gearInBags", "completedQuests", "quests", "gear",
   -- The inline conversation last of the big ones: follow-ups ("the weapon I
   -- mentioned before") need it, and like every section it comes back on the
   -- next question, when there is room again.
@@ -164,6 +164,7 @@ local DROP_ORDER = {
 -- mostly take care of themselves; a wrong hit only delays one small cut.
 local KEYWORDS = {
   quests = { "quest", "misi", "encargo", "auftrag" },
+  completedQuests = { "quest", "chain", "prereq", "offer", "npc", "throw", "discard", "delete", "keep", "needed", "misi", "cadena", "tirar", "auftrag" },
   questRewards = { "reward", "recompensa", "belohnung" },
   recentlyCompletedQuests = { "turned in", "entregu", "abgegeben" },
   gear = { "gear", "equip", "weapon", "armor", "armour", "shield", "sword", "dagger",
@@ -265,15 +266,30 @@ function Core:BuildFrame(req, step, maxBytes, extra)
   local snap, meta, errors = ns.Collect:Gather(step)
   for k, v in pairs(extra or {}) do snap[k] = v end
   local t1 = now()
-  local acked = self:CharData().acked or {}
+  local charData = self:CharData() or {}
+  local acked = charData.acked or {}
+  -- Enable Wire v3 compact encoding once the companion has confirmed its local
+  -- CASC database matches this client's build.
+  local clientBuild = snap.client and tostring(snap.client.build or "") or ""
+  local useCompact = (req.forceCompact == true) or (clientBuild ~= "" and tostring(charData.dbBuild or "") == clientBuild)
+  if useCompact then
+    req.v = 3
+    req.compact = true
+  end
   local ctx, encoded, hashes, same = {}, {}, {}, {}
   for k, v in pairs(snap) do
     local m = meta[k]
-    if m and not ALWAYS_SEND[k] and acked[k] == m.hash then
-      same[k] = m.hash
+    local wireVal = (useCompact and ns.Collect.CompactSection) and ns.Collect.CompactSection(k, v) or v
+    local wireJson = (wireVal == v and m) and m.json or nil
+    local wireHash = wireJson and m.hash or (m and ns.Json.Hash(ns.Json.Encode(wireVal)) or nil)
+    if wireHash and not ALWAYS_SEND[k] and acked[k] == wireHash then
+      same[k] = wireHash
     else
-      ctx[k] = v
-      if m then encoded[k], hashes[k] = m.json, m.hash end
+      ctx[k] = wireVal
+      if wireHash then
+        encoded[k] = wireJson or ns.Json.Encode(wireVal)
+        hashes[k] = wireHash
+      end
     end
   end
   if next(errors) then ctx.diagnostics = errors end
@@ -390,11 +406,12 @@ function Core:RememberStable()
 end
 
 function Core:RememberTurnIn(questID)
+  local id = tonumber(questID)
   local title = C_QuestLog and C_QuestLog.GetTitleForQuestID and C_QuestLog.GetTitleForQuestID(questID)
-  if not title then return end
+  if not title and not id then return end
   local data = self:CharData()
   data.turnedIn = data.turnedIn or {}
-  table.insert(data.turnedIn, 1, title)
+  table.insert(data.turnedIn, 1, { id = id, title = title })
   while #data.turnedIn > 10 do table.remove(data.turnedIn) end
 end
 
@@ -663,6 +680,15 @@ function Core:ApplyInbox(inbox)
   if inbox.resync and tonumber(inbox.resync) and tonumber(inbox.resync) > (data.resyncSeen or 0) then
     data.resyncSeen = tonumber(inbox.resync)
     data.acked = nil
+  end
+  -- Companion advertises the game build its local CASC DB has indexed so the
+  -- addon can safely switch to compact Wire v3 tuples.
+  if inbox.dbBuild then
+    local buildStr = tostring(inbox.dbBuild)
+    if data.dbBuild ~= buildStr then
+      data.dbBuild = buildStr
+      data.acked = nil
+    end
   end
   -- The companion saw our screenshot but could not read it: fail the
   -- questions sent shortly before that instead of waiting forever.

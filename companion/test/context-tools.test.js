@@ -73,10 +73,12 @@ body = '''
 - Level 29-38.
 '''`);
 
-test('tool defs: one per serving tool plus discovery, guide and prices, all valid', () => {
+test('tool defs: one per serving tool plus discovery, guide, prices and game DB tools, all valid', () => {
   assert.deepEqual([...TOOL_NAMES].sort(), [
-    'get_bank', 'get_context_index', 'get_gear', 'get_guide_topic', 'get_inventory',
-    'get_macros', 'get_pet', 'get_prices', 'get_professions', 'get_quests', 'get_reputation', 'get_spells', 'get_travel',
+    'check_quest_eligibility', 'find_recipes', 'get_bank', 'get_context_index', 'get_gear',
+    'get_guide_topic', 'get_inventory', 'get_macros', 'get_pet', 'get_prices',
+    'get_professions', 'get_quests', 'get_reputation', 'get_spells', 'get_travel',
+    'inspect_items', 'inspect_quest',
   ]);
   // get_prices is the one tool that does not serve a section the game sent: it
   // answers from the price store the app read from disk (see ah-store.js).

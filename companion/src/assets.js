@@ -48,8 +48,9 @@ export function trayCsSource() {
 }
 
 // Built-in guides about WoW Forever for the AI (knowledge-builtin/): the base
-// guide (wow-forever.md) and the detailed topics (wow-forever-topics.toml).
-export const GUIDE_FILES = ['wow-forever.md', 'wow-forever-topics.toml'];
+// guide (wow-forever.md), detailed topics (wow-forever-topics.toml), and
+// curated quest notes (quest-notes.json).
+export const GUIDE_FILES = ['wow-forever.md', 'wow-forever-topics.toml', 'quest-notes.json'];
 export function foreverGuide(file = 'wow-forever.md') {
   try {
     return fs.readFileSync(path.join(ROOT, 'knowledge-builtin', file), 'utf8');
