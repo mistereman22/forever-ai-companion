@@ -16,6 +16,14 @@ function Core:FindEntry(id)
   return ns.Chats:FindEntry(id)
 end
 
+-- An answer is matched to its question by this id alone, and several can be
+-- pending at once: the sequence makes ids in the same second always differ.
+local idSeq = 0
+function Core:NextId()
+  idSeq = idSeq + 1
+  return string.format("%d%06d%04d", time(), idSeq % 1000000, math.random(0, 9999))
+end
+
 -- A question sent through the invisible voice with no answer after this
 -- long is also sent through the strip, as the same question (same id): the
 -- app answers it once, whichever copy it got. A slow answer (the AI taking a
@@ -416,7 +424,7 @@ function Core:Ask(question, extra, chatId, again, opts)
   -- A tip only goes by the invisible voice, never the strip on screen.
   if silent and not ns.Voice:Available() then return end
   local chatData = ns.Chats:Get(chatId) or (silent and ns.Chats:NewProactive(question)) or ns.Chats:Current()
-  local id = again and again.id or string.format("%d%04d", time(), math.random(0, 9999))
+  local id = again and again.id or self:NextId()
   local sig, resetSignals = ns.Live:RequestFields()
   -- The id of the last answer that reached the game: the app replays its own
   -- conversation up to it, so slow or retried answers cannot desync the two.

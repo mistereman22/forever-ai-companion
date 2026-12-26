@@ -13,8 +13,12 @@ Chats.DEFAULT_TITLE = L.NEW_CHAT
 -- Empty chats created in either language still get their title from the first question.
 local DEFAULT_TITLES = { [""] = true, ["New chat"] = true, ["Nuevo chat"] = true, [L.NEW_CHAT] = true }
 
+-- Chat ids key the chats list and the app's per-chat session: same rule as
+-- Core:NextId, ids minted in the same second must differ.
+local idSeq = 0
 local function newId()
-  return string.format("c%d%04d", time(), math.random(0, 9999))
+  idSeq = idSeq + 1
+  return string.format("c%d%06d%04d", time(), idSeq % 1000000, math.random(0, 9999))
 end
 
 -- Short title from a question, without cutting a UTF-8 character in half.
