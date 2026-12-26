@@ -891,8 +891,7 @@ function UI:RefreshList()
     row.unread = c.unread
     ns.Personas.SetPortrait(row.face, p)
     row.name:SetText(escape(c.title))
-    local pending = false
-    for _, m in ipairs(c.messages) do if m.status == "pending" then pending = true break end end
+    local pending = ns.Chats:HasPendingIn(c)
     if not row.deleteBtn.confirm then
       row.info:SetText(pending and ("|cffffd100" .. string.format(L.IS_TYPING, p.name) .. "|r")
         or string.format("%s · %d %s", stamp(c.updated), #c.messages, #c.messages == 1 and L.MESSAGE_ONE or L.MESSAGE_MANY))

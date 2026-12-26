@@ -282,9 +282,7 @@ function Button:Counts()
   local unread, pending = 0, 0
   for _, chat in ipairs(ns.db and ns.db.chats or {}) do
     if chat.unread then unread = unread + 1 end
-    for _, m in ipairs(chat.messages) do
-      if m.status == "pending" then pending = pending + 1 end
-    end
+    if ns.Chats:HasPendingIn(chat) then pending = pending + 1 end
   end
   return unread, pending
 end

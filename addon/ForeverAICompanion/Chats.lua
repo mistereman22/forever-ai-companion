@@ -71,7 +71,7 @@ function Chats:Current()
   return self:Get(ns.db.currentChat) or self:New()
 end
 
-local function hasPending(chat)
+function Chats:HasPendingIn(chat)
   for _, m in ipairs(chat.messages) do
     if m.status == "pending" then return true end
   end
@@ -84,7 +84,7 @@ end
 function Chats:DropOldest(keepId)
   local victim
   for _, chat in ipairs(ns.db.chats) do
-    if chat.id ~= keepId and chat.id ~= ns.db.currentChat and chat.proactive and not hasPending(chat) then
+    if chat.id ~= keepId and chat.id ~= ns.db.currentChat and chat.proactive and not self:HasPendingIn(chat) then
       victim = chat
       break
     end
@@ -93,7 +93,7 @@ function Chats:DropOldest(keepId)
     local all = self:All()
     for i = #all, 1, -1 do
       local chat = all[i]
-      if chat.id ~= keepId and chat.id ~= ns.db.currentChat and not hasPending(chat) then victim = chat break end
+      if chat.id ~= keepId and chat.id ~= ns.db.currentChat and not self:HasPendingIn(chat) then victim = chat break end
     end
   end
   if not victim then return false end

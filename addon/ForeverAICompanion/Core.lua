@@ -33,9 +33,21 @@ end
 -- (the strip can't be read there) with no answers until /reload.
 local VOICE_TIMEOUT = 45
 
-function Core:HasPending()
-  local now = time()
+-- Whether any chat still waits for an answer. Pure check: changes nothing.
+function Core:AnyPending()
   local any = false
+  ns.Chats:EachEntry(function(e)
+    if not any and e.status == "pending" then any = true end
+  end)
+  return any
+end
+
+-- Fails entries that waited too long, removes unanswered tips, gives up the
+-- voice when one of the player's own questions got no answer at all, and asks
+-- the strip again for a voice question that went quiet. Live:Tick is its only
+-- owner; every other caller uses AnyPending.
+function Core:ExpirePending()
+  local now = time()
   local resend
   local expired = {}
   ns.Chats:EachEntry(function(e, c)
@@ -59,7 +71,6 @@ function Core:HasPending()
       ns.UI:Refresh()
       return
     end
-    any = true
     if e.viaVoice and not e.proactive and not e.resent and not resend and not self.working and now - (e.t or now) > VOICE_TIMEOUT then
       e.resent = true
       resend = { entry = e, question = e.shown or e.question, chatId = c.id }
@@ -70,7 +81,6 @@ function Core:HasPending()
   if resend then
     C_Timer.After(0, function() Core:Ask(resend.question, nil, resend.chatId, resend.entry) end)
   end
-  return any
 end
 
 -- Earlier answered turns of a chat (before the question being asked now),
