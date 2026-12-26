@@ -81,8 +81,6 @@ export function runNative(args, { timeout = 30000 } = {}) {
 // service was started by it. null otherwise (development, Windows).
 let shell = null;
 export const setShell = (s) => { shell = s; };
-// Windows: a native WebView2 window host (win-host.js) replaces the
-// "msedge --app" window when set; openWindow falls back to Edge otherwise.
 let winHost = null;
 export const setWinHost = (h) => { winHost = h; };
 export const getShell = () => shell;

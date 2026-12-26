@@ -177,10 +177,8 @@ async function main() {
     if (await selfInstall(log)) return exit(0);
   }
 
-  // Windows: the app's own WebView2 window (its own HWND, no browser
-  // profiles, no Edge sign-in prompts); FAIC_WIN_HOST=0 keeps the old
-  // "msedge --app" window. Set up before the running-copy check because
-  // that path shows a window too.
+  // Windows: the app's own WebView2 window (win-host.js). Set up before the
+  // running-copy check because that path shows a window too.
   if (sys.isWindows && envVar('WIN_HOST') !== '0') {
     try {
       const wh = await import('../win-host.js');

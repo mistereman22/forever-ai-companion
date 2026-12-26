@@ -604,7 +604,7 @@ const I18N = {
     'ai.testFail': 'The test didn\'t work',
     'ai.testFailText': 'Check the steps above and try again.',
 
-    // Settings ▸ AI (everyday editing surface, no wizard chrome)
+    // Settings ▸ AI keys
     'set.ai.provider': 'AI provider',
     'set.ai.gPlans': 'Subscriptions',
     'set.ai.gKeys': 'API keys',
@@ -2302,7 +2302,6 @@ const VIEWS = {
     return { body, ready, testOk, after, id, p, items };
   },
 
-  // The wizard wraps the shared AI form in step chrome.
   ai() {
     const f = VIEWS.aiForm();
     return {
@@ -2656,8 +2655,6 @@ function bindShell() {
 
 const warnText = (text) => `<span style="color:var(--warn)">${text}</span>`;
 
-// Status: one line per component, one Issues block while anything needs a fix,
-// and the five latest questions. When all is well, Issues is simply absent.
 function renderStatus() {
   const s = status;
   const ok = setupComplete() && s.running;
@@ -2711,8 +2708,7 @@ function renderStatus() {
   </div>`);
 }
 
-// History: conversations on the left (the newest first), the selected
-// conversation on the right with its turns oldest first and answers unclamped.
+// Conversations newest-first; turns inside one conversation oldest-first.
 function renderHistory() {
   const el = $('view-history');
   const focusId = document.activeElement?.id;
@@ -2744,12 +2740,8 @@ function renderHistory() {
   }
 }
 
-// Settings ▸ AI: everyday configuration built from the wizard's own form
-// data. The guided cards and the numbered checklist stay in the wizard; here
-// the provider is one grouped dropdown whose rows carry each option's saved
-// state, settings are plain label/control rows, tutorial steps sit behind a
-// disclosure, and the capability switches always show — dimmed with a reason
-// when the provider lacks them, so the page keeps one shape for all options.
+// Settings ▸ AI from the wizard's own form data (aiForm). Capability switches
+// stay rendered with a reason so the page keeps one shape for all providers.
 function aiSettingsView() {
   const f = VIEWS.aiForm();
   const s = status;
@@ -2835,12 +2827,11 @@ function aiSettingsView() {
 const SET_CATS = ['ai', 'answers', 'transfer', 'general', 'about'];
 
 // Settings: category list + panel. Every setup choice is editable here; the
-// wizard is only the guided first-run path (reachable from About).
+// first-run wizard is reachable from About.
 function renderSettings() {
   const s = status;
   const ci = channelInfo();
   const u = s.update;
-  // Settings is complete on its own; the wizard is only the first-run route.
   const updating = u && ['available', 'downloading', 'ready'].includes(u.status);
   let panel = '';
   let aiAfter = null;
@@ -2992,9 +2983,7 @@ const ACTIONS = {
   pick: () => run('pick', async () => { await api('pick-wow'); }),
   screen: () => run('screen', async () => { await api('screen-settings'); await checkVoice(); }),
   install: installAddon,
-  // Settings ▸ AI: same save-and-test the wizard's Next button runs.
   saveAi: () => saveAndTest(),
-  // The Status and Settings rows install without walking through the wizard.
   installNow: () => run('installNow', async () => {
     const r = await api('install-addon');
     toast(r.wowRunning ? 'warn' : 'ok', `<b>${t(r.wowRunning ? 'addon.restart' : 'addon.installed')}</b><br>${esc(r.wowRunning ? t('addon.restartText') : t('addon.safe'))}`, 8000);

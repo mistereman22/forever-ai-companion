@@ -1,8 +1,7 @@
-// Windows app window: a WinForms form hosting WebView2 (the same engine as the
-// Edge app window, but our own window, no browser profiles and no sign-in).
-// Compiled at runtime with the .NET Framework C# compiler that ships with
-// Windows, like the tray helper. Keep the source C# 5: that compiler stops
-// there. Needs the WebView2 SDK assemblies from windows\lib beside the exe.
+// App window: a WinForms form hosting WebView2, compiled at runtime with the
+// .NET Framework C# compiler that ships with Windows, like the tray helper.
+// Keep the source C# 5: that compiler stops there. Needs the WebView2 SDK
+// assemblies from windows\lib beside the exe.
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -172,10 +171,8 @@ internal sealed class MainWindow : Form
             File.WriteAllText(SizeFile(), "{\"w\":" + (r.Width - fw) + ",\"h\":" + (r.Height - fh) + "}");
         }
         catch { }
-        // Tell the app it closed: the tray question, the "keep running" hint
-        // and the quit-on-close option all follow this event. This is the
-        // native route: the page stays quiet because __faicNative suppresses
-        // its browser-style close beacon.
+        // Tell the app the window closed: the tray question, the "keep
+        // running" hint and quit-on-close all follow this event.
         try
         {
             var req = (HttpWebRequest)WebRequest.Create(_url + "api/native-window-closed");

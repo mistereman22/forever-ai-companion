@@ -47,7 +47,6 @@ export const sourcesReady = () =>
   MANAGED.every((n) => fs.existsSync(path.join(LIB_DIR, n))) &&
   fs.existsSync(path.join(LIB_DIR, NATIVE));
 
-// Compiles the host when it is missing or its source or SDK assemblies changed.
 export async function ensureHostExe({ dir, icoPath }) {
   if (!sourcesReady()) throw err('noWebView2Sdk');
   const source = fs.readFileSync(path.join(here, '..', 'windows', 'Host.cs'), 'utf8');
