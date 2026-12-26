@@ -283,7 +283,7 @@
   input[type=text]:focus, input[type=password]:focus { outline: none; border-color: var(--accent); }
   .models { display: grid; gap: 7px; }
   .models .choice { padding: 10px 12px; }
-  .models.grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .models.grid2 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
   .models.grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .result { margin-top: 14px; }
   .answer {
@@ -379,12 +379,16 @@
     font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); font-weight: 650;
   }
   .nav-foot .nf-val {
-    color: var(--muted); font-size: 12.5px; margin-top: 2px;
+    color: var(--text); font-size: 12.5px; margin-top: 3px; font-weight: 550;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .nav-foot .nf-sub {
+    color: var(--faint); font-family: var(--mono); font-size: 11px; margin-top: 2px;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
 
   .view { height: 100%; overflow-y: auto; padding: 24px 30px 34px; min-width: 0; }
-  .view-inner { max-width: 980px; }
+  .view-inner { width: 100%; }
   .view-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
   .view-head h1 { font-size: 19px; font-weight: 650; letter-spacing: -.015em; }
   .view-head .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
@@ -546,11 +550,11 @@
   .step { font-size: 12px; color: var(--faint); padding: 1px 0; font-family: var(--mono); }
   .empty { text-align: center; padding: 34px 18px; color: var(--muted); font-size: 13.5px; }
 
-  /* Settings view (horizontal tabs, single clean column) --------------------- */
-  .sett { max-width: 780px; }
+  /* Settings view (horizontal tabs, full-width fluid column) ----------------- */
+  .sett { width: 100%; }
   .sett-tabs {
-    display: flex; align-items: center; gap: 2px;
-    border-bottom: 1px solid var(--line); margin-bottom: 22px; overflow-x: auto;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 2px;
+    border-bottom: 1px solid var(--line); margin-bottom: 22px; overflow: visible;
   }
   .sett-tab {
     position: relative; font: inherit; font-size: 13.5px; font-weight: 550;
@@ -560,7 +564,7 @@
   .sett-tab:hover { color: var(--text); }
   .sett-tab.on { color: var(--text); font-weight: 650; }
   .sett-tab.on::after {
-    content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px;
+    content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px;
     background: var(--accent); border-radius: 2px 2px 0 0;
   }
   .sett-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
@@ -580,10 +584,10 @@
   .rowi:first-child { border-top: none; }
   .rowi .t { flex: 1; min-width: 0; }
   .rowi .t > b { display: block; font-weight: 600; font-size: 13.5px; color: var(--text); }
-  .rowi .t span { color: var(--muted); font-size: 13px; display: block; margin-top: 2px; overflow-wrap: anywhere; line-height: 1.45; }
+  .rowi .t span { color: var(--muted); font-size: 13px; display: block; margin-top: 2px; max-width: 78ch; overflow-wrap: anywhere; line-height: 1.45; }
   .rowi.chan { flex-direction: column; align-items: stretch; gap: 9px; }
   .rowi.chan .c-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  .rowi.chan .c-desc { color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .rowi.chan .c-desc { color: var(--muted); font-size: 13px; line-height: 1.5; max-width: 78ch; }
   .rowi.chan .c-meta { font-size: 12px; color: var(--faint); }
   .rowi.chan .c-status {
     display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -612,7 +616,7 @@
   .rowi > input[type=text] { width: min(300px, 100%); }
   .provider-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
   .provider-head .select { min-width: 260px; }
-  .provider-desc { color: var(--muted); font-size: 13px; margin: 0; line-height: 1.45; }
+  .provider-desc { color: var(--muted); font-size: 13px; margin: 0; line-height: 1.45; max-width: 78ch; }
   .keysteps { padding: 10px 16px 12px; border-top: 1px solid var(--line); }
   .keysteps ol { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.5; }
   .switch input:disabled + i { opacity: .38; cursor: default; }
@@ -1186,6 +1190,8 @@ const I18N = {
     'set.version': 'Version',
     'set.dangerTitle': 'Uninstall',
     'set.dangerDesc': 'Removes the in-game addon, saved API keys, local settings, and this application.',
+    'set.wizardDesc': 'Walk through game folder, addon, AI provider, and transfer setup again.',
+    'set.quitDesc': 'Stop listening for in-game questions and exit the background process.',
     'st.review': 'Review',
     'toast.closeAsk': 'We\'ll ask you when you close the window.',
     'toast.closeTray': 'When you close the window, the app will keep running next to the clock.',
@@ -1656,6 +1662,8 @@ const I18N = {
     'set.version': 'Versión',
     'set.dangerTitle': 'Desinstalar',
     'set.dangerDesc': 'Elimina el addon del juego, las claves guardadas, los ajustes locales y esta aplicación.',
+    'set.wizardDesc': 'Vuelve a recorrer la configuración de carpeta del juego, addon, IA y transferencia.',
+    'set.quitDesc': 'Deja de escuchar preguntas del juego y cierra el proceso en segundo plano.',
     'st.review': 'Revisar',
     'toast.closeAsk': 'Te preguntaremos al cerrar la ventana.',
     'toast.closeTray': 'Al cerrar la ventana, la app seguirá funcionando junto al reloj.',
@@ -2126,6 +2134,8 @@ const I18N = {
     'set.version': 'Version',
     'set.dangerTitle': 'Deinstallieren',
     'set.dangerDesc': 'Entfernt das Addon im Spiel, gespeicherte Schlüssel, lokale Einstellungen und diese App.',
+    'set.wizardDesc': 'Durchläuft die Einrichtung von Spielordner, Addon, KI-Anbieter und Übertragung erneut.',
+    'set.quitDesc': 'Beendet den Hintergrunddienst und wartet nicht mehr auf Fragen aus dem Spiel.',
     'st.review': 'Prüfen',
     'toast.closeAsk': 'Wir fragen dich, wenn du das Fenster schließt.',
     'toast.closeTray': 'Wenn du das Fenster schließt, läuft die App neben der Uhr weiter.',
@@ -3099,7 +3109,7 @@ function renderShell() {
   const p = ALL[status.ai.preset];
   const m = p ? modelLabel(status.ai.preset) : '';
   const footHtml = p
-    ? `<div class="nf-label">${t('nav.activeAi')}</div><div class="nf-val" title="${esc(p.name + (m ? ' · ' + m : ''))}">${esc(p.name)}${m ? ` · ${esc(m)}` : ''}</div>`
+    ? `<div class="nf-label">${t('nav.activeAi')}</div><div class="nf-val" title="${esc(p.name)}">${esc(p.name)}</div>${m ? `<div class="nf-sub" title="${esc(m)}">${esc(m)}</div>` : ''}`
     : `<div class="nf-label">${t('nav.activeAi')}</div><div class="nf-val">${t('dash.notChosen')}</div>`;
   setHtml($('nav-foot'), footHtml);
   for (const v of ['status', 'history', 'settings']) $(`view-${v}`).classList.toggle('hidden', v !== view);
@@ -3407,8 +3417,8 @@ function renderSettings(ci = channelInfo()) {
       </div>
       <div class="section-title">${t('sec.more')}</div>
       <div class="rows">
-        <div class="rowi"><div class="t"><b>${t('dash.wizard')}</b></div><button class="btn small" data-act="wizard">${t('dash.wizard')}</button></div>
-        <div class="rowi"><div class="t"><b>${t('dash.quit')}</b></div><button class="btn small" data-act="quit">${t('dash.quit')}</button></div>
+        <div class="rowi"><div class="t"><b>${t('dash.wizard')}</b><span>${t('set.wizardDesc')}</span></div><button class="btn small" data-act="wizard">${t('dash.wizard')}</button></div>
+        <div class="rowi"><div class="t"><b>${t('dash.quit')}</b><span>${t('set.quitDesc')}</span></div><button class="btn small" data-act="quit">${t('dash.quit')}</button></div>
       </div>
       <div class="danger-zone">
         <div><b>${t('set.dangerTitle')}</b><span>${t('set.dangerDesc')}</span></div>
