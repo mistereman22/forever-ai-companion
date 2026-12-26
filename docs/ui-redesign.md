@@ -1,7 +1,7 @@
 # Companion Dashboard Redesign
 
 Files: `companion/src/app/ui.html` (UI and rendering in `renderDash()`).
-The window opens at 1000×860 as an Edge app window (`system.js → openWindow`).
+The window opens at 1000×430 as an Edge app window (`system.js → openWindow`).
 
 ## 1. The core problem
 

@@ -481,11 +481,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             let web = WKWebView(frame: .zero, configuration: cfg)
             web.navigationDelegate = self
             web.uiDelegate = self
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 860),
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 430),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
             w.title = APP_NAME
             w.contentView = web
-            w.minSize = NSSize(width: 640, height: 560)
+            w.minSize = NSSize(width: 640, height: 420)
             w.isReleasedWhenClosed = false
             w.delegate = self
             w.center()
