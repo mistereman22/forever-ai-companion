@@ -177,6 +177,23 @@ async function main() {
     if (await selfInstall(log)) return exit(0);
   }
 
+  // Windows: the app's own WebView2 window (win-host.js). Set up before the
+  // running-copy check because that path shows a window too.
+  if (sys.isWindows && envVar('WIN_HOST') !== '0') {
+    try {
+      const wh = await import('../win-host.js');
+      if (wh.sourcesReady() && await wh.runtimeInstalled()) {
+        const icoPath = path.join(env.dataDir, 'app.ico');
+        fs.writeFileSync(icoPath, appIconIco());
+        const exe = await wh.ensureHostExe({ dir: env.dataDir, icoPath });
+        sys.setWinHost({ open: (u) => wh.open({ exe, url: u, title: sys.DISPLAY_NAME, icon: icoPath, userDataDir: path.join(env.dataDir, 'webview'), log }) });
+        log('App window: WebView2 host.');
+      } else log('App window: WebView2 not available. Using the browser window.');
+    } catch (e) {
+      log(`App window: ${e.message} Using the browser window.`);
+    }
+  }
+
   const running = await findRunning();
   if (running?.legacy) {
     // A copy from before the rename (e.g. started by its old shortcut): replace it.
