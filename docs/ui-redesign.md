@@ -216,7 +216,7 @@ the update state when the user goes looking.
   toast, "restart the game" when WoW is open), the AI row and the AI-issue
   "Review" line jump to Settings ▸ AI.
 
-## 8. Prototype: the native WebView2 window (FAIC_WIN_HOST=1)
+## 8. The native WebView2 window (Windows default; opt out with FAIC_WIN_HOST=0)
 
 Windows traditionally has no app window of its own: `openWindow` starts
 `msedge --app=<url>`, and every profile prompt, ignored size flag and
@@ -242,7 +242,8 @@ workaround). The prototype replaces that with a real native window:
 Verified on this Windows machine: compiled at runtime, window opened at
 1280×720 with the app title, killing the server exited the window within
 seconds, a compile failure fell back to the Edge window with a log line.
-Enable with `FAIC_WIN_HOST=1`; the default stays Edge.
+This is now the default on Windows when the WebView2 runtime is present;
+`FAIC_WIN_HOST=0` opts out back to the Edge window.
 
 Still open before this ships as the default: gate the host close on the
 close behavior (the tray "ask" question), keep a maximized window

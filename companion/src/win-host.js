@@ -1,9 +1,9 @@
 // The Windows app window as its own native window: a WinForms form hosting
 // WebView2 (windows/Host.cs), compiled at runtime with the same C# compiler
-// the tray helper uses. This replaces the "msedge --app" trick when enabled
-// (FAIC_WIN_HOST=1): no browser profiles, no sign-in prompts, and the app
-// owns the window, its size and its icon. Falls back to the Edge window
-// wherever the WebView2 runtime or the SDK assemblies are missing.
+// the tray helper uses. This is the default Windows window (FAIC_WIN_HOST=0
+// opts out): no browser profiles, no sign-in prompts, and the app owns the
+// window, its size and its icon. Falls back to the Edge window wherever the
+// WebView2 runtime or the SDK assemblies are missing.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';

@@ -177,6 +177,25 @@ async function main() {
     if (await selfInstall(log)) return exit(0);
   }
 
+  // Windows: the app's own WebView2 window (its own HWND, no browser
+  // profiles, no Edge sign-in prompts); FAIC_WIN_HOST=0 keeps the old
+  // "msedge --app" window. Set up before the running-copy check because
+  // that path shows a window too.
+  if (sys.isWindows && envVar('WIN_HOST') !== '0') {
+    try {
+      const wh = await import('../win-host.js');
+      if (wh.sourcesReady() && await wh.runtimeInstalled()) {
+        const icoPath = path.join(env.dataDir, 'app.ico');
+        fs.writeFileSync(icoPath, appIconIco());
+        const exe = await wh.ensureHostExe({ dir: env.dataDir, icoPath });
+        sys.setWinHost({ open: (u) => wh.open({ exe, url: u, title: sys.DISPLAY_NAME, userDataDir: path.join(env.dataDir, 'webview'), log }) });
+        log('App window: WebView2 host.');
+      } else log('App window: WebView2 not available. Using the browser window.');
+    } catch (e) {
+      log(`App window: ${e.message} Using the browser window.`);
+    }
+  }
+
   const running = await findRunning();
   if (running?.legacy) {
     // A copy from before the rename (e.g. started by its old shortcut): replace it.
@@ -256,22 +275,6 @@ async function main() {
       else remindedTray = true;
     };
     controller.setTrayReady(true);
-  }
-  // Prototype: FAIC_WIN_HOST=1 gives the app its own native window (WinForms
-  // + WebView2) instead of an Edge app window. Needs the WebView2 runtime.
-  if (sys.isWindows && envVar('WIN_HOST') === '1') {
-    try {
-      const wh = await import('../win-host.js');
-      if (!wh.sourcesReady()) throw err('noWebView2Sdk');
-      if (!(await wh.runtimeInstalled())) throw new Error(t('noWebView2Runtime'));
-      const icoPath = path.join(env.dataDir, 'app.ico');
-      fs.writeFileSync(icoPath, appIconIco());
-      const exe = await wh.ensureHostExe({ dir: env.dataDir, icoPath });
-      sys.setWinHost({ open: (u) => wh.open({ exe, url: u, title: sys.DISPLAY_NAME, userDataDir: path.join(env.dataDir, 'webview'), log }) });
-      log(`App window: WebView2 host (${exe}).`);
-    } catch (e) {
-      log(`App window: ${e.message} Using the browser window.`);
-    }
   }
   if (!background) sys.openWindow(url);
 
