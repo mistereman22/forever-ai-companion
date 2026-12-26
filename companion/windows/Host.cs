@@ -161,8 +161,17 @@ internal sealed class MainWindow : Form
     private void OnClosing(object sender, FormClosingEventArgs e)
     {
         if (_exiting) return;
-        Rectangle r = RestoreBounds;
-        try { File.WriteAllText(SizeFile(), "{\"w\":" + r.Width + ",\"h\":" + r.Height + "}"); } catch { }
+        // Save the client area: the constructor reads the number as ClientSize,
+        // so saving window bounds adds the frame on every open-close cycle.
+        // RestoreBounds is not refreshed by user drags, so read the live
+        // Bounds while normal; a state change is what refreshes it.
+        try
+        {
+            Rectangle r = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+            int fw = Width - ClientSize.Width, fh = Height - ClientSize.Height;
+            File.WriteAllText(SizeFile(), "{\"w\":" + (r.Width - fw) + ",\"h\":" + (r.Height - fh) + "}");
+        }
+        catch { }
         // Tell the app it closed: the tray question, the "keep running" hint
         // and the quit-on-close option all follow this event. This is the
         // native route: the page stays quiet because __faicNative suppresses
