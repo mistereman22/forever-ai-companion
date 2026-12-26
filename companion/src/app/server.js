@@ -71,6 +71,10 @@ export function createServer(controller, {
       }, closeDelayMs);
       return {};
     },
+    // Native windows (macOS's shell, the Windows WebView2 host) own their
+    // close and report it directly; the reload/multi-window guards above
+    // only make sense for browser pages.
+    'native-window-closed': () => { onWindowClosed(); return {}; },
     quit: () => { setTimeout(onQuit, 200); return {}; },
     // Another copy was opened (macOS): this one shows its window instead.
     'show-window': () => { onShowWindow(); return {}; },

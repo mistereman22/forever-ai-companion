@@ -164,10 +164,12 @@ internal sealed class MainWindow : Form
         Rectangle r = RestoreBounds;
         try { File.WriteAllText(SizeFile(), "{\"w\":" + r.Width + ",\"h\":" + r.Height + "}"); } catch { }
         // Tell the app it closed: the tray question, the "keep running" hint
-        // and the quit-on-close option all follow this event.
+        // and the quit-on-close option all follow this event. This is the
+        // native route: the page stays quiet because __faicNative suppresses
+        // its browser-style close beacon.
         try
         {
-            var req = (HttpWebRequest)WebRequest.Create(_url + "api/window-closed");
+            var req = (HttpWebRequest)WebRequest.Create(_url + "api/native-window-closed");
             req.Method = "POST";
             req.Timeout = 1500;
             req.ContentLength = 0;

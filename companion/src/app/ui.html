@@ -3050,7 +3050,8 @@ async function refresh(force = false) {
 // Closing the window: the app decides (ask / keep running / quit). A reload
 // sends this too, but the app waits and sees the page come back.
 window.addEventListener('pagehide', () => {
-  // The Mac app's own window tells the app itself when it closes.
+  // Native windows (the Mac app, the Windows WebView2 host) tell the app
+  // themselves when they close.
   if (stopped || window.__faicNative) return;
   try { fetch('/api/window-closed', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json', 'x-forever-ai-companion': '1' }, body: JSON.stringify({ page: PAGE_ID }) }); } catch { /* closing */ }
 });
