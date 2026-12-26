@@ -81,6 +81,10 @@ export function runNative(args, { timeout = 30000 } = {}) {
 // service was started by it. null otherwise (development, Windows).
 let shell = null;
 export const setShell = (s) => { shell = s; };
+// Windows: a native WebView2 window host (win-host.js) replaces the
+// "msedge --app" window when set; openWindow falls back to Edge otherwise.
+let winHost = null;
+export const setWinHost = (h) => { winHost = h; };
 export const getShell = () => shell;
 export const legacyAppDataDir = () => path.join(roamingDir(), LEGACY_NAME);
 export const legacyInstallDir = () => path.join(programsDir(), LEGACY_NAME);
@@ -226,6 +230,7 @@ export function openWindow(url) {
     path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
     path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
   ].find((p) => fs.existsSync(p));
+  if (winHost && winHost.open(url)) return;
   if (edge) detached(edge, [`--app=${url}`, '--window-size=1280,720']);
   else detached('rundll32.exe', ['url.dll,FileProtocolHandler', url]);
 }

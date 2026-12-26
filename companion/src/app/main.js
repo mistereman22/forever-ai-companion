@@ -257,6 +257,22 @@ async function main() {
     };
     controller.setTrayReady(true);
   }
+  // Prototype: FAIC_WIN_HOST=1 gives the app its own native window (WinForms
+  // + WebView2) instead of an Edge app window. Needs the WebView2 runtime.
+  if (sys.isWindows && envVar('WIN_HOST') === '1') {
+    try {
+      const wh = await import('../win-host.js');
+      if (!wh.sourcesReady()) throw err('noWebView2Sdk');
+      if (!(await wh.runtimeInstalled())) throw new Error(t('noWebView2Runtime'));
+      const icoPath = path.join(env.dataDir, 'app.ico');
+      fs.writeFileSync(icoPath, appIconIco());
+      const exe = await wh.ensureHostExe({ dir: env.dataDir, icoPath });
+      sys.setWinHost({ open: (u) => wh.open({ exe, url: u, title: sys.DISPLAY_NAME, userDataDir: path.join(env.dataDir, 'webview'), log }) });
+      log(`App window: WebView2 host (${exe}).`);
+    } catch (e) {
+      log(`App window: ${e.message} Using the browser window.`);
+    }
+  }
   if (!background) sys.openWindow(url);
 
   // Icon next to the Windows clock.

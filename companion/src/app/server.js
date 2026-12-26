@@ -5,9 +5,11 @@
 //    page can only send after a CORS preflight that we never approve.
 import http from 'node:http';
 import { appIconPng, uiHtml } from '../assets.js';
-import { APP_ID, LEGACY_NAME } from '../config.js';
+import { APP_ID, LEGACY_NAME, envVar } from '../config.js';
 
-export const BASE_PORT = 47365;
+// FAIC_PORT moves the server for development copies that must not join the
+// installed app's instance.
+export const BASE_PORT = Number(envVar('PORT')) || 47365;
 export const PORT_RANGE = 10;
 const HEADER = 'x-forever-ai-companion';
 // Copies from before the rename answer /api/ping with the previous name and

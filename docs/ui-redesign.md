@@ -215,3 +215,37 @@ the update state when the user goes looking.
   picker (`pick-wow`), Add-on installs on the spot (`install-addon` +
   toast, "restart the game" when WoW is open), the AI row and the AI-issue
   "Review" line jump to Settings ▸ AI.
+
+## 8. Prototype: the native WebView2 window (FAIC_WIN_HOST=1)
+
+Windows traditionally has no app window of its own: `openWindow` starts
+`msedge --app=<url>`, and every profile prompt, ignored size flag and
+taskbar quirk that comes with it (see the popup incident and §7's sizing
+workaround). The prototype replaces that with a real native window:
+
+- `windows/Host.cs` — a WinForms form hosting WebView2: our title/icon,
+  1280×720 default with the last size restored from
+  `%LOCALAPPDATA%\ForeverAICompanion\window.json`, no context menu, no
+  status bar, external links handed to the default browser. It injects
+  `window.__faicNative = true` (the page already hides browser workarounds
+  behind it), posts `window-closed` on close so the tray question /
+  keep-running / quit behavior stays server-side, lets a second copy show
+  the open window (mutex + window message), and self-exits when `api/ping`
+  stops answering so the window can never outlive the app.
+- `windows/lib/` — the WebView2 SDK assemblies (NuGet
+  `Microsoft.Web.WebView2`, net462 + x64 loader, ~950 KB vendored).
+- `src/win-host.js` — runtime registry probe, hash-cached `csc.exe`
+  compile, and the detached spawn; same pipeline as `tray.js`.
+- `src/app/server.js` — `FAIC_PORT` override so a dev copy does not join
+  the installed instance (needed to test while the app is running).
+
+Verified on this Windows machine: compiled at runtime, window opened at
+1280×720 with the app title, killing the server exited the window within
+seconds, a compile failure fell back to the Edge window with a log line.
+Enable with `FAIC_WIN_HOST=1`; the default stays Edge.
+
+Still open before this ships as the default: gate the host close on the
+close behavior (the tray "ask" question), keep a maximized window
+maximized, copy the DLLs during self-install so packaged builds ship them,
+embed Host.cs through `assets.js` for the single-file exe, and decide
+where size memory lives when page-side sizing is off under `__faicNative`.

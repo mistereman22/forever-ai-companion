@@ -3045,6 +3045,7 @@ async function refresh(force = false) {
 // the page sizes the window itself and remembers the size the user leaves it.
 // macOS gets a native window (macos/App.swift) and is skipped by the UA test.
 (function ownWindowSize() {
+  if (window.__faicNative) return; // native hosts size their own window
   if (!/Windows/.test(navigator.userAgent) || !/Edg\//.test(navigator.userAgent)) return;
   const KEY = 'faic.window-size';
   const DEFAULT = [1280, 720];
