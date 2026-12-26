@@ -131,26 +131,38 @@ Blender, VS Code. Headings are nouns, not sentences; "Needed to play",
 ```
 Settings
 ─────────────┬─────────────────────────────────────────────
-AI           │  AI
-Answers      │  ──────────────────────────────────────────
-Transfer     │  (◉ Claude Code (subscription)  ● recommended)
-General      │  ( ) Claude (API key)   ( ) Codex …)
-About        │  Setup — Claude Code
-             │   1. CLI installed                    [Check]
-             │   2. Signed in as nick@…              [Sign in]
-             │   3. Model  (◉ Sonnet  ○ Opus …)
-             │   4. Reasoning  (○ Low  ◉ Balanced …)
-             │   5. Web search [●]   Character data tools [○]
-             │  ──────────────────────────────────────────
-             │  [ Save & test ]   ✓ Works · answered in 3.1s
+AI           │  AI provider
+Answers      │  ┌────────────────────────────────────────┐
+Transfer     │  │ My Claude subscription          [ ▾ ] │  grouped dropdown:
+General      │  │ Install Claude Code   [Install]       │  every provider
+About        │  │ Sign in with your Claude account      │  with its saved
+             │  │   [Sign in]                           │  state (key
+             │  │ ▸ Get your key / run-your-server help │  ••••42, signed
+             │  └────────────────────────────────────────┘  in, missing…)
+             │  Model          ◉ Sonnet  ○ Opus …
+             │  How much it thinks  ◉ Quick ○ Balanced ○ Deep
+             │  Capabilities   Search the internet [●]
+             │                   Character data tools  [○]
+             │  [ Save and test ]  ✓ answered in 3.1s
 ```
+
+The AI panel is deliberately *not* the wizard's step. The wizard keeps the
+guided provider cards and the numbered checklist; Settings re-renders the
+same form data (`aiForm()` returns tagged fields, `aiSettingsView()` lays
+them out) as configuration: provider choice is one grouped `<select>` whose
+options carry each provider's saved state, settings are plain label/control
+rows, tutorial steps ("get your key", run-your-server notes) sit behind one
+`<details>` disclosure, and the capability switches always render — dimmed
+with "Not available with {provider}" when the current provider lacks them —
+so the page keeps one shape across all eight providers. The web/tools
+switches left Settings ▸ Answers; guide and notes stayed.
 
 Category contents:
 
 | Category | Contains (all existing controls) |
 |---|---|
-| **AI** | the complete setup: provider choice cards and the chosen provider's steps (CLI install/login, API key, endpoint, model, reasoning, web/tools switches) — the same form the wizard's step uses — plus a "Save & test" button with the test result |
-| **Answers** | web search toggle, character-data tools toggle, guide + check-updates, notes folder |
+| **AI** | provider dropdown (grouped: subscriptions / API keys / local & advanced, each option showing its saved state), the selected provider's rows (CLI install/login, API key with a how-to disclosure, endpoint + address, model name), model and thinking-level pickers, always-visible web-search and character-data switches, "Save and test" with the result |
+| **Answers** | guide + check-updates, notes folder |
 | **Transfer** | question delivery: TTS voice / on-screen line radio, install/fix voice, screen-recording permission state |
 | **General** | open at Windows startup, when-closing-window dropdown, updates (channel + check now + "update now" when available) |
 | **About** | version, GitHub links, re-run setup wizard, close app; **Uninstall** last, inside a separated danger section with its own heading (confirm dialog unchanged) |
@@ -175,7 +187,7 @@ the update state when the user goes looking.
 | "3 of 4 ready" count | removed; the status table shows per-component state directly |
 | Needed to play section (Game/Add-on/AI/Transfer rows) | Status ▸ table |
 | Recent questions chat drawers | History view (master–detail); Status ▸ Activity shows latest few |
-| The AI's answers toggles/guide/notes | Settings ▸ Answers |
+| The AI's answers toggles/guide/notes | toggles → Settings ▸ AI (Capabilities); guide + notes stay in Settings ▸ Answers |
 | The app (updates, autostart, close behavior) | Settings ▸ General |
 | Run setup again / Close the app | Settings ▸ About |
 | Uninstall | Settings ▸ About, danger section, confirm unchanged |

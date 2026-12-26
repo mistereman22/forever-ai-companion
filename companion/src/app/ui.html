@@ -280,6 +280,16 @@
   .seg button { font: inherit; font-size: 13.5px; padding: 5px 14px; border: 0; border-radius: 99px; background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
   .seg button.on { background: var(--accent); color: #fff; }
   .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .rowi .acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .rowi .acts input[type=text], .rowi .acts input[type=password] { width: auto; min-width: 190px; }
+  .rowi.col { flex-direction: column; align-items: stretch; gap: 10px; }
+  .rowi.col .t span { white-space: normal; }
+  .rowi.col .acts { justify-content: flex-start; }
+  .rowi > input[type=text] { width: min(340px, 100%); }
+  .keysteps { padding: 0 18px 14px; }
+  .keysteps ol { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+  .switch input:disabled + i { opacity: .4; cursor: default; }
+  .effort-help { margin: 8px 4px 0; color: var(--muted); font-size: 13.5px; }
   .section-title { font-size: 12.5px; font-weight: 650; color: var(--faint); text-transform: uppercase; letter-spacing: .07em; margin: 0 0 8px 4px; }
   .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 4px 8px; }
   .section-head .section-title { margin: 0; }
@@ -593,6 +603,25 @@ const I18N = {
     'ai.answered': '{model} answered in {s} s:',
     'ai.testFail': 'The test didn\'t work',
     'ai.testFailText': 'Check the steps above and try again.',
+
+    // Settings ▸ AI (everyday editing surface, no wizard chrome)
+    'set.ai.provider': 'AI provider',
+    'set.ai.gPlans': 'Subscriptions',
+    'set.ai.gKeys': 'API keys',
+    'set.ai.gLocal': 'Local & advanced',
+    'set.ai.keyShort': 'Key {key}',
+    'set.ai.noKeyShort': 'No key yet',
+    'set.ai.signedOut': 'Signed out',
+    'set.ai.notInstalled': 'Not installed',
+    'set.ai.waitingTitle': 'Waiting for you',
+    'set.ai.apiKey': 'API key',
+    'set.ai.model': 'Model',
+    'set.ai.effort': 'How much it thinks',
+    'set.ai.capabilities': 'Capabilities',
+    'set.ai.webDesc': 'Lets the AI look things up online.',
+    'set.ai.toolsDesc': 'Lets the AI check your characters and inventory while it answers.',
+    'set.ai.notWith': 'Not available with {name}',
+    'set.ai.hintSetup': 'Finish the provider setup first',
 
     // Voice (the TTS voice)
     'voice.activate': 'Install the TTS voice',
@@ -1020,6 +1049,24 @@ const I18N = {
     'ai.testFail': 'La prueba no funcionó',
     'ai.testFailText': 'Revisa los pasos de arriba y vuelve a intentarlo.',
 
+    'set.ai.provider': 'Proveedor de IA',
+    'set.ai.gPlans': 'Suscripciones',
+    'set.ai.gKeys': 'Claves de API',
+    'set.ai.gLocal': 'Local y avanzado',
+    'set.ai.keyShort': 'Clave {key}',
+    'set.ai.noKeyShort': 'Aún no hay clave',
+    'set.ai.signedOut': 'Sin sesión',
+    'set.ai.notInstalled': 'No instalado',
+    'set.ai.waitingTitle': 'Esperándote',
+    'set.ai.apiKey': 'Clave de API',
+    'set.ai.model': 'Modelo',
+    'set.ai.effort': 'Cuánto piensa',
+    'set.ai.capabilities': 'Capacidades',
+    'set.ai.webDesc': 'Permite que la IA consulte internet.',
+    'set.ai.toolsDesc': 'Permite que la IA revise tus personajes e inventario al responder.',
+    'set.ai.notWith': 'No disponible con {name}',
+    'set.ai.hintSetup': 'Primero termina la configuración del proveedor',
+
     'voice.activate': 'Instalar la voz TTS',
     'voice.activating': 'Instalando…',
     'voice.deactivate': 'Quitar la voz TTS',
@@ -1442,6 +1489,24 @@ const I18N = {
     'ai.answered': '{model} hat in {s} s geantwortet:',
     'ai.testFail': 'Der Test hat nicht geklappt',
     'ai.testFailText': 'Prüf die Schritte oben und versuch es noch mal.',
+
+    'set.ai.provider': 'KI-Anbieter',
+    'set.ai.gPlans': 'Abos',
+    'set.ai.gKeys': 'API-Schlüssel',
+    'set.ai.gLocal': 'Lokal & erweitert',
+    'set.ai.keyShort': 'Schlüssel {key}',
+    'set.ai.noKeyShort': 'Noch kein Schlüssel',
+    'set.ai.signedOut': 'Nicht angemeldet',
+    'set.ai.notInstalled': 'Nicht installiert',
+    'set.ai.waitingTitle': 'Wartet auf dich',
+    'set.ai.apiKey': 'API-Schlüssel',
+    'set.ai.model': 'Modell',
+    'set.ai.effort': 'Denktiefe',
+    'set.ai.capabilities': 'Fähigkeiten',
+    'set.ai.webDesc': 'Die KI kann im Internet nachschlagen.',
+    'set.ai.toolsDesc': 'Die KI prüft beim Antworten deine Charaktere und dein Inventar.',
+    'set.ai.notWith': 'Mit {name} nicht verfügbar',
+    'set.ai.hintSetup': 'Schließe zuerst die Anbieter-Einrichtung ab',
 
     'voice.activate': 'TTS-Stimme installieren',
     'voice.activating': 'Wird installiert…',
@@ -2094,7 +2159,8 @@ const VIEWS = {
     const saved = status.ai.keys[id];
     const current = aiModel || status.ai.models[id] || status.ai.defaults[id] || p.models?.find((m) => m[3])?.[0] || p.models?.[0]?.[0];
 
-    // Numbered setup for the chosen option.
+    // Fields for the chosen option, tagged by kind: the wizard renders them as
+    // its numbered checklist, Settings as plain rows (see aiSettingsView).
     const items = [];
     if (CLI[id]) {
       const c = cli[id] || {};
@@ -2122,7 +2188,7 @@ const VIEWS = {
             + ` <button class="btn small ghost" data-act="cli-pick">${spinner('cli-pick', t('ai.cliPick'), t('ai.cliPicking'))}</button>`;
         }
       }
-      items.push([c.installed, t('ai.cliInstall', { app: m.app }), installText, actions]);
+      items.push({ kind: 'install', ok: c.installed, title: t('ai.cliInstall', { app: m.app }), d: installText, act: actions });
       let loginDesc = c.loggedIn ? t('ai.cliLoggedIn')
         : c.error ? `<span style="color:var(--warn)">${esc(c.error)}</span>`
           : (m.loginText || t('ai.cliLoginText'));
@@ -2152,37 +2218,38 @@ const VIEWS = {
           loginDesc = `<span style="color:var(--bad)">${esc(agyLogin.error)}</span>`;
         }
       }
-      items.push([c.loggedIn, t('ai.cliLogin', { account: m.account }), loginDesc, loginAct]);
+      items.push({ kind: 'login', ok: c.loggedIn, title: t('ai.cliLogin', { account: m.account }), d: loginDesc, act: loginAct });
       if (c.waiting && !(c.installed && c.loggedIn) && !(id === 'antigravity' && c.installed)) {
-        items.push([false, t('ai.cliWaiting'), t('ai.cliWaitingText'), '']);
+        items.push({ kind: 'waiting', ok: false, title: t('ai.cliWaiting'), d: t('ai.cliWaitingText'), act: '' });
       }
     }
     if (p.key) {
-      items.push([Boolean(saved), t('ai.getKey'), `<ol>${p.key.map((s) => `<li>${s}</li>`).join('')}</ol>`, '']);
-      items.push([Boolean(saved), t('ai.pasteKey'), saved ? t('ai.keySaved', { key: esc(saved) }) : t('ai.keyLocal'),
-        `<input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="${esc(t('ai.keyPlaceholder'))}">`]);
+      items.push({ kind: 'howkey', ok: Boolean(saved), title: t('ai.getKey'), d: `<ol>${p.key.map((s) => `<li>${s}</li>`).join('')}</ol>`, act: '' });
+      items.push({ kind: 'key', ok: Boolean(saved), title: t('ai.pasteKey'), d: saved ? t('ai.keySaved', { key: esc(saved) }) : t('ai.keyLocal'),
+        act: `<input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="${esc(t('ai.keyPlaceholder'))}">` });
     }
-    if (p.local) items.push([false, t(p.localTitle || 'ai.openaiSetup'), `<ol>${p.local.map((s) => `<li>${s}</li>`).join('')}</ol>`, '']);
+    if (p.local) items.push({ kind: 'howlocal', ok: false, title: t(p.localTitle || 'ai.openaiSetup'), d: `<ol>${p.local.map((s) => `<li>${s}</li>`).join('')}</ol>`, act: '' });
     if (p.endpoint) {
       const base = aiBase ?? status.ai.bases?.[id] ?? status.ai.baseDefaults?.[id] ?? '';
       const known = ENDPOINTS.find(([, , url]) => url && url === base);
-      items.push([true, t('ai.endpoint'), t('ai.endpointText'),
-        `<select id="endpoint" class="select">${ENDPOINTS.map(([v, key]) => `<option value="${v}" ${(known ? v === known[0] : v === 'custom') ? 'selected' : ''}>${esc(t(key))}</option>`).join('')}</select>
-         <input type="text" id="base-url" spellcheck="false" placeholder="http://localhost:11434/v1" value="${esc(base)}">`]);
+      items.push({ kind: 'endpoint', ok: true, title: t('ai.endpoint'), d: t('ai.endpointText'),
+        act: `<select id="endpoint" class="select">${ENDPOINTS.map(([v, key]) => `<option value="${v}" ${(known ? v === known[0] : v === 'custom') ? 'selected' : ''}>${esc(t(key))}</option>`).join('')}</select>
+         <input type="text" id="base-url" spellcheck="false" placeholder="http://localhost:11434/v1" value="${esc(base)}">` });
     }
     if (p.models) {
-      items.push([true, t('ai.model'), t('ai.modelText'),
-        `<div class="models">${p.models.map(([v, title, d, rec]) => `<label class="choice ${v === current ? 'sel' : ''}"><input type="radio" name="model" value="${v}" ${v === current ? 'checked' : ''}>
-          <div><div class="head"><span class="title">${title}</span>${rec ? `<span class="badge rec">${t('badge.rec')}</span>` : ''}</div><div class="desc">${d}</div></div></label>`).join('')}</div>`]);
+      items.push({ kind: 'model', ok: true, title: t('ai.model'), d: t('ai.modelText'),
+        act: `<div class="models">${p.models.map(([v, title, d, rec]) => `<label class="choice ${v === current ? 'sel' : ''}"><input type="radio" name="model" value="${v}" ${v === current ? 'checked' : ''}>
+          <div><div class="head"><span class="title">${title}</span>${rec ? `<span class="badge rec">${t('badge.rec')}</span>` : ''}</div><div class="desc">${d}</div></div></label>`).join('')}</div>` });
     } else if (p.modelText) {
-      items.push([true, t('ai.modelName'), t(p.modelText === true ? 'ai.modelNameText' : p.modelText), `<input type="text" id="model-text" spellcheck="false" value="${esc(aiModel || status.ai.models[id] || status.ai.defaults[id] || 'llama3.2')}">`]);
+      items.push({ kind: 'modelname', ok: true, title: t('ai.modelName'), d: t(p.modelText === true ? 'ai.modelNameText' : p.modelText),
+        act: `<input type="text" id="model-text" spellcheck="false" value="${esc(aiModel || status.ai.models[id] || status.ai.defaults[id] || 'llama3.2')}">` });
     }
     const effortRec = status.ai.effortDefaults?.[id];
     if (effortRec) {
       const effort = aiEffort || status.ai.efforts[id] || effortRec;
-      items.push([true, t('ai.effort'), t('ai.effortText'),
-        `<div class="models efforts">${['low', 'medium', 'high'].map((v) => `<label class="choice ${v === effort ? 'sel' : ''}"><input type="radio" name="effort" value="${v}" ${v === effort ? 'checked' : ''}>
-          <div><div class="head"><span class="title">${t(`effort.${v}`)}</span>${v === effortRec ? `<span class="badge rec">${t('badge.rec')}</span>` : ''}</div><div class="desc">${t(`effort.${v}.desc`)}</div></div></label>`).join('')}</div>`]);
+      items.push({ kind: 'effort', ok: true, title: t('ai.effort'), d: t('ai.effortText'),
+        act: `<div class="models efforts">${['low', 'medium', 'high'].map((v) => `<label class="choice ${v === effort ? 'sel' : ''}"><input type="radio" name="effort" value="${v}" ${v === effort ? 'checked' : ''}>
+          <div><div class="head"><span class="title">${t(`effort.${v}`)}</span>${v === effortRec ? `<span class="badge rec">${t('badge.rec')}</span>` : ''}</div><div class="desc">${t(`effort.${v}.desc`)}</div></div></label>`).join('')}</div>` });
     }
 
     const ready = !CLI[id] || (cli[id]?.installed && cli[id]?.loggedIn);
@@ -2192,8 +2259,8 @@ const VIEWS = {
         ${id === 'antigravity' ? `<div class="callout warn" style="margin-top:18px"><span class="ic">${ICON.alert}</span><div><b>${t('p.antigravity.warnTitle')}</b>
           <p>${t('p.antigravity.warn')}</p></div></div>` : ''}
         ${items.length ? `<div class="card" style="margin-top:18px"><h3>${t('ai.setup', { name: p.name })}</h3>
-          <ol class="todo">${items.map(([ok, title, d, act], i) => `<li><span class="n ${ok ? 'ok' : ''}">${ok ? '✓' : i + 1}</span>
-            <div><b>${title}</b>${d.startsWith('<ol>') ? d : d ? `<p>${d}</p>` : ''}${act ? `<div class="act">${act}</div>` : ''}</div></li>`).join('')}</ol></div>` : ''}
+          <ol class="todo">${items.map((it, i) => `<li><span class="n ${it.ok ? 'ok' : ''}">${it.ok ? '✓' : i + 1}</span>
+            <div><b>${it.title}</b>${it.kind === 'howkey' || it.kind === 'howlocal' ? it.d : it.d ? `<p>${it.d}</p>` : ''}${it.act ? `<div class="act">${it.act}</div>` : ''}</div></li>`).join('')}</ol></div>` : ''}
         ${SEARCHES.includes(id) ?`<div class="card"><div class="line"><div class="t"><b>${t('ai.web')}</b><p>${t('ai.webText')}</p></div>
           <label class="switch" title="${esc(t('ai.webTitle'))}"><input type="checkbox" id="web-search" ${status.ai.webSearch ? 'checked' : ''}><i></i></label></div></div>` : ''}
         ${PULLS.includes(id) ?`<div class="card"><div class="line"><div class="t"><b>${t('ai.tools')}</b><p>${t('ai.toolsText')}</p></div>
@@ -2232,7 +2299,7 @@ const VIEWS = {
           agyCode.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); ACTIONS['agy-login-submit'](); } };
         }
     };
-    return { body, ready, testOk, after };
+    return { body, ready, testOk, after, id, p, items };
   },
 
   // The wizard wraps the shared AI form in step chrome.
@@ -2677,6 +2744,94 @@ function renderHistory() {
   }
 }
 
+// Settings ▸ AI: everyday configuration built from the wizard's own form
+// data. The guided cards and the numbered checklist stay in the wizard; here
+// the provider is one grouped dropdown whose rows carry each option's saved
+// state, settings are plain label/control rows, tutorial steps sit behind a
+// disclosure, and the capability switches always show — dimmed with a reason
+// when the provider lacks them, so the page keeps one shape for all options.
+function aiSettingsView() {
+  const f = VIEWS.aiForm();
+  const s = status;
+  const active = s.ai.preset;
+  const id = f.id;
+  const p = f.p;
+
+  const stateOf = (pid) => {
+    if (CLI[pid]) {
+      const c = cli[pid] || {};
+      return c.installed ? (c.loggedIn ? t('ai.cliLoggedIn') : t('set.ai.signedOut')) : t('set.ai.notInstalled');
+    }
+    if (ALL[pid].key) return s.ai.keys[pid] ? t('set.ai.keyShort', { key: s.ai.keys[pid] }) : t('set.ai.noKeyShort');
+    return '';
+  };
+  const opt = (pid) => {
+    const st = stateOf(pid);
+    return `<option value="${pid}" ${pid === id ? 'selected' : ''}>${esc(ALL[pid].name)}${st ? ` — ${esc(st)}` : ''}${pid === active ? ` (${esc(t('badge.using'))})` : ''}</option>`;
+  };
+  const group = (label, ids) => `<optgroup label="${esc(label)}">${ids.map(opt).join('')}</optgroup>`;
+
+  const rows = [];
+  let howto = '';
+  let models = '';
+  let effort = '';
+  for (const it of f.items) {
+    if (it.kind === 'model') models = it.act;
+    else if (it.kind === 'effort') effort = it.act;
+    else if (it.kind === 'howkey' || it.kind === 'howlocal')
+      howto += `<details class="more keysteps"><summary>${it.title}</summary>${it.d}</details>`;
+    else if (it.kind === 'modelname')
+      rows.push(`<div class="rowi"><div class="t"><b>${it.title}</b><span>${it.d}</span></div>${it.act}</div>`);
+    else
+      rows.push(`<div class="rowi${it.act.includes('<input') ? ' col' : ''}"><div class="t"><b>${it.title}</b><span>${it.d}</span></div>${it.act ? `<div class="acts">${it.act}</div>` : ''}</div>`);
+  }
+
+  const capRow = (ok, label, desc, inputId, on, tip) => `<div class="rowi"><div class="t"><b>${label}</b><span>${ok ? desc : t('set.ai.notWith', { name: esc(p.name) })}</span></div>
+    <label class="switch" title="${esc(tip)}"><input type="checkbox" id="${inputId}" ${on ? 'checked' : ''} ${ok ? '' : 'disabled'}><i></i></label></div>`;
+
+  const html = `
+    <div class="section-title">${t('set.ai.provider')}</div>
+    <div class="rows">
+      <div class="rowi"><div class="t"><b>${esc(p.name)}</b><span>${p.desc}</span></div>
+        <select id="ai-provider" class="select" title="${esc(t('set.ai.provider'))}">
+          ${group(t('set.ai.gPlans'), ['claude-code', 'codex', 'antigravity'])}
+          ${group(t('set.ai.gKeys'), ['claude', 'chatgpt', 'gemini', 'grok'])}
+          ${group(t('set.ai.gLocal'), ['openai', 'echo'])}
+        </select></div>
+      ${rows.join('')}
+      ${howto}
+    </div>
+    ${id === 'antigravity' ? `<div class="callout warn" style="margin-top:18px"><span class="ic">${ICON.alert}</span><div><b>${t('p.antigravity.warnTitle')}</b>
+      <p>${t('p.antigravity.warn')}</p></div></div>` : ''}
+    ${models ? `<div class="section-title" style="margin-top:22px">${t('set.ai.model')}</div>${models}` : ''}
+    ${effort ? `<div class="section-title" style="margin-top:22px">${t('set.ai.effort')}</div>
+      <p class="effort-help" style="margin-top:0">${t('ai.effortText')}</p>${effort}` : ''}
+    <div class="section-title" style="margin-top:22px">${t('set.ai.capabilities')}</div>
+    <div class="rows">
+      ${capRow(SEARCHES.includes(id), t('dash.web'), t('set.ai.webDesc'), 'web-search', s.ai.webSearch, t('ai.webTitle'))}
+      ${capRow(PULLS.includes(id), t('dash.tools'), t('set.ai.toolsDesc'), 'context-tools', s.ai.contextTools, t('ai.toolsTitle'))}
+    </div>
+    <div class="ai-foot">
+      <button class="btn primary" data-act="saveAi" ${!f.ready || busyAction ? 'disabled' : ''}>${spinner('save', t('ai.save'), t('ai.testing'))}</button>
+      <span class="small faint">${!f.ready ? t('set.ai.hintSetup') : t('ai.hintTest')}</span>
+    </div>
+    <div class="result" id="ai-result">${aiTest ? aiTest.html : ''}</div>`;
+
+  const after = () => {
+    f.after();
+    const ps = $('ai-provider');
+    if (ps) ps.onchange = () => {
+      if (aiChoice === 'antigravity' && ps.value !== 'antigravity' && ['starting', 'browser', 'code'].includes(cli.antigravity?.login?.phase)) {
+        api('antigravity-login-cancel').catch(() => {});
+      }
+      aiChoice = ps.value; aiModel = null; aiBase = null; aiEffort = null; aiTest = null;
+      render();
+      if (CLI[ps.value]) checkCli(ps.value);
+    };
+  };
+  return { html, after };
+}
+
 const SET_CATS = ['ai', 'answers', 'transfer', 'general', 'about'];
 
 // Settings: category list + panel. Every setup choice is editable here; the
@@ -2690,21 +2845,11 @@ function renderSettings() {
   let panel = '';
   let aiAfter = null;
   if (settingsCat === 'ai') {
-    // The same full AI form the wizard's step shows: provider, CLI install and
-    // login, keys, endpoint, model, reasoning, web/tools switches, test.
-    const f = VIEWS.aiForm();
+    const f = aiSettingsView();
     aiAfter = f.after;
-    panel = `${f.body}
-      <div class="ai-foot">
-        <button class="btn primary" data-act="saveAi" ${!f.ready || busyAction ? 'disabled' : ''}>${spinner('save', t('ai.save'), t('ai.testing'))}</button>
-        <span class="small faint">${!f.ready ? t('ai.hintSteps') : t('ai.hintTest')}</span>
-      </div>`;
+    panel = f.html;
   } else if (settingsCat === 'answers') {
     panel = `<div class="rows">
-      ${SEARCHES.includes(s.ai.preset) ? `<div class="rowi"><div class="t"><b>${t('dash.web')}</b><span>${s.ai.webSearch ? t('dash.webOn') : t('dash.webOff')}</span></div>
-        <label class="switch" title="${esc(t('dash.web'))}"><input type="checkbox" id="web-search" ${s.ai.webSearch ? 'checked' : ''}><i></i></label></div>` : ''}
-      ${PULLS.includes(s.ai.preset) ? `<div class="rowi"><div class="t"><b>${t('dash.tools')}</b><span>${s.ai.contextTools ? t('dash.toolsOn') : t('dash.toolsOff')}</span></div>
-        <label class="switch" title="${esc(t('dash.tools'))}"><input type="checkbox" id="context-tools" ${s.ai.contextTools ? 'checked' : ''}><i></i></label></div>` : ''}
       ${s.guide ? `<div class="rowi"><div class="t"><b>${t('dash.guide')}</b><span>${guideText(s.guide)}</span></div>
         ${s.guide.autoUpdate ? `<button class="btn small" data-act="guide">${spinner('guide', t('dash.guideCheck'), t('dash.guideChecking'))}</button>` : ''}</div>` : ''}
       <div class="rowi"><div class="t"><b>${t('dash.notesTitle')}</b><span>${t('dash.notesText')}</span></div>
