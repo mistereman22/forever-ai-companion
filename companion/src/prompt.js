@@ -67,7 +67,7 @@ const DATA_INTRO_TOOLS = `The question comes with a JSON of the character's stat
 // get_prices and local game DB tools are only listed with the tools on.
 const PRICES_DOC = `
 - get_prices: auction house prices from the player's own Auctionator database: per item, one entry per auction suffix plus a summary entry, each with price, quantity and age, plus vendor prices, per realm (the answer names which). No averages or price history, so quote the entries; use it when the item is not on screen.
-- inspect_items: look up items in the local game database (CASC + QuestieDB + Auctionator) joined with this character's completed quests, active quests, bags, bank and professions, including a deterministic discard verdict ("can I throw this out?").
+- inspect_items: for "what in my bags can I throw out/sell/keep?", call inspect_items({ bagGroup: "all" }) ONCE—it audits the entire bag against completed quests, active quests, professions, equipped gear and Auctionator prices in one grouped response. Never call it once per item; pass multiple IDs in a single itemIds array.
 - inspect_quest: look up a quest and its full upstream/downstream chain annotated with this character's completed/active/locked status, downstream XP/rewards ("is it worth going back?"), NPC coords, and escort / boss-order notes.
 - check_quest_eligibility: deterministically evaluate why a quest is or is not offered to this character (or audit every quest an NPC starts).
 - find_recipes: search crafting recipes from the game database with live craftable counts from current bags/bank and skill-up colors.`;

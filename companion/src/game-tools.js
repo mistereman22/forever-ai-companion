@@ -405,10 +405,42 @@ function formatNpcSummary(npcId, db) {
 
 // --- Tool 1: inspect_items ---------------------------------------------------------------------
 
+const MAX_BULK_ITEMS = 120;
+
+function equippedBySlot(sections) {
+  const map = new Map();
+  if (!Array.isArray(sections?.gear)) return map;
+  for (const g of sections.gear) {
+    if (g && g.slot) map.set(g.slot, g);
+  }
+  return map;
+}
+
+function compareVsEquipped(item, eqMap) {
+  if (!item?.slots?.length || !eqMap.size) return undefined;
+  const comparisons = [];
+  for (const slot of item.slots) {
+    const eq = eqMap.get(slot);
+    if (!eq) {
+      comparisons.push(`${slot}: empty`);
+    } else if (eq.itemLevel && item.itemLevel) {
+      const diff = item.itemLevel - eq.itemLevel;
+      const sign = diff > 0 ? `+${diff}` : String(diff);
+      comparisons.push(`${slot}: ilvl ${item.itemLevel} vs ${eq.itemLevel} (${sign}, ${eq.name})`);
+    } else {
+      comparisons.push(`${slot}: wearing ${eq.name}`);
+    }
+  }
+  return comparisons.length ? comparisons.join('; ') : undefined;
+}
+
 export function toolInspectItems(args, { sections, db, prices }) {
   if (!db) return 'game database: not yet indexed from the local game files.';
   const player = buildPlayerProfile(sections, db);
-  const limit = Math.min(Math.max(Number(args?.limit) || 12, 1), 25);
+  const hasBagGroup = typeof args?.bagGroup === 'string' && args.bagGroup.trim().length > 0;
+  const hasItemIds = Array.isArray(args?.itemIds) && args.itemIds.length > 0;
+  const defaultLimit = hasBagGroup ? MAX_BULK_ITEMS : hasItemIds ? Math.min(args.itemIds.length, MAX_BULK_ITEMS) : 12;
+  const limit = Math.min(Math.max(Number(args?.limit) || defaultLimit, 1), MAX_BULK_ITEMS);
 
   const ids = [];
   const seen = new Set();
@@ -417,7 +449,7 @@ export function toolInspectItems(args, { sections, db, prices }) {
     if (n > 0 && !seen.has(n) && ids.length < limit) { seen.add(n); ids.push(n); }
   };
 
-  if (Array.isArray(args?.itemIds)) {
+  if (hasItemIds) {
     for (const id of args.itemIds) addId(id);
   }
 
@@ -425,7 +457,7 @@ export function toolInspectItems(args, { sections, db, prices }) {
     for (const it of db.findItems(args.query.trim(), limit)) addId(it.itemId);
   }
 
-  if (typeof args?.bagGroup === 'string' && args.bagGroup.trim()) {
+  if (hasBagGroup) {
     const group = args.bagGroup.toLowerCase().trim();
     const bagItems = [
       ...(Array.isArray(sections.stacks) ? sections.stacks : []),
@@ -446,18 +478,32 @@ export function toolInspectItems(args, { sections, db, prices }) {
   }
 
   if (!ids.length) {
-    return 'inspect_items: no matching items found. Pass itemIds, query, or bagGroup ("quest", "reagents", "boe", "all").';
+    return 'inspect_items: no matching items found. Pass bagGroup ("all", "quest", "reagents", "boe"), itemIds (array), or query.';
   }
 
+  const eqMap = equippedBySlot(sections);
+  const compactTriage = args?.detailed !== true && (hasBagGroup || ids.length > 10);
   const results = [];
+  const buckets = {
+    safeToDiscard: [],
+    vendorJunk: [],
+    sellOnAh: [],
+    keepQuest: [],
+    keepProfession: [],
+    gearInBags: [],
+    other: [],
+  };
+
   for (const id of ids) {
     const item = db.getItem(id);
     if (!item) {
-      results.push({ itemId: id, missing: true, locked: db.isLocked('ItemSparse', id) });
+      const miss = { itemId: id, missing: true, locked: db.isLocked('ItemSparse', id) };
+      if (compactTriage) buckets.other.push(miss);
+      else results.push(miss);
       continue;
     }
 
-    const effects = db.getItemEffects(id);
+    const effects = compactTriage ? [] : db.getItemEffects(id);
     const questLinks = db.getQuestsForItem(id);
     const startsQuestId = item.startQuestId || questLinks.find((q) => q.relation === 'starts')?.quest_id || 0;
 
@@ -536,6 +582,34 @@ export function toolInspectItems(args, { sections, db, prices }) {
       discardVerdict = { verdict: 'no_quest_requirement', reason: 'Not required for any known quest or your professions.' };
     }
 
+    const vsEquipped = item.equipSlot ? compareVsEquipped(item, eqMap) : undefined;
+    const inBags = player.bagCounts.get(id) || 0;
+    const vendorSell = money(item.sellPrice) || '0c';
+
+    if (compactTriage) {
+      const slim = {
+        itemId: item.itemId,
+        name: item.name,
+        ...(inBags ? { count: inBags } : {}),
+        ...(item.quality && item.quality !== 'common' ? { quality: item.quality } : {}),
+        ...(item.bonding !== 'none' ? { bonding: item.bonding } : {}),
+        ...(item.sellPrice ? { vendorSell } : {}),
+        ...(ahPrice ? { ahPrice: ahPrice.cheapest } : {}),
+        ...(vsEquipped ? { vsEquipped } : {}),
+        verdict: discardVerdict.verdict,
+        reason: discardVerdict.reason,
+      };
+      const v = discardVerdict.verdict;
+      if (v === 'safe_to_discard') buckets.safeToDiscard.push(slim);
+      else if (v === 'vendor_junk') buckets.vendorJunk.push(slim);
+      else if (v === 'keep_active_quest' || v === 'keep_starts_quest' || v === 'keep_future_quest') buckets.keepQuest.push(slim);
+      else if (v === 'keep_profession_reagent') buckets.keepProfession.push(slim);
+      else if (item.equipSlot) buckets.gearInBags.push(slim);
+      else if (v === 'sell_on_ah' || v === 'tradeable_reagent') buckets.sellOnAh.push(slim);
+      else buckets.other.push(slim);
+      continue;
+    }
+
     const sources = db.getItemSources(id);
     results.push({
       itemId: item.itemId,
@@ -546,14 +620,15 @@ export function toolInspectItems(args, { sections, db, prices }) {
       ...(item.itemLevel ? { itemLevel: item.itemLevel } : {}),
       ...(item.reqLevel ? { reqLevel: item.reqLevel } : {}),
       ...(item.equipSlot ? { equipSlot: item.equipSlot, slots: item.slots } : {}),
+      ...(vsEquipped ? { vsEquipped } : {}),
       ...(item.stats ? { stats: item.stats } : {}),
       ...(item.weaponSpeed ? { weaponSpeed: item.weaponSpeed } : {}),
       ...(item.description ? { description: item.description } : {}),
       ...(effects.length ? { effects: effects.map((e) => ({ trigger: e.trigger, spell: e.spellName, description: e.description })) } : {}),
-      vendorSell: money(item.sellPrice) || '0c',
+      vendorSell,
       ...(ahPrice ? { ahPrice } : {}),
-      inBags: player.bagCounts.get(id) || 0,
-      inBank: Math.max(0, (player.totalCounts.get(id) || 0) - (player.bagCounts.get(id) || 0)),
+      inBags,
+      inBank: Math.max(0, (player.totalCounts.get(id) || 0) - inBags),
       ...(quests.length ? { quests } : {}),
       ...(yourProfRecipes.length ? { usedInYourRecipes: yourProfRecipes.slice(0, 8) } : {}),
       ...(otherProfCount ? { usedInOtherProfessionRecipesCount: otherProfCount } : {}),
@@ -561,6 +636,15 @@ export function toolInspectItems(args, { sections, db, prices }) {
       ...(sources?.vendors?.length ? { soldByVendors: sources.vendors.slice(0, 5).map((nid) => formatNpcSummary(nid, db)) } : {}),
       discardVerdict,
     });
+  }
+
+  if (compactTriage) {
+    const nonEmpty = Object.fromEntries(Object.entries(buckets).filter(([, arr]) => arr.length > 0));
+    return `inspect_items triage (${ids.length} items scanned in one call)\n${JSON.stringify({
+      mode: 'triage',
+      scannedCount: ids.length,
+      ...nonEmpty,
+    })}`;
   }
 
   return `inspect_items (${results.length} item${results.length === 1 ? '' : 's'})\n${JSON.stringify({ items: results })}`;

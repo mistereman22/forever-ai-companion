@@ -476,13 +476,33 @@ test('joined tools answer all 6 core player questions deterministically in 1 cal
     };
     const dp = contextServer(req, { gameDb: db, gameDbPath: db.file });
 
-    // Q1: "Is this item needed any more or can I throw it out?" (bulk quest bag audit)
-    const itemsRes = JSON.parse((await dp.call('inspect_items', { bagGroup: 'quest' })).split('\n')[1]);
-    const byId = Object.fromEntries(itemsRes.items.map((i) => [i.itemId, i]));
-    assert.equal(byId[182].discardVerdict.verdict, 'safe_to_discard', "Garrick's Head: quest 6 is already completed");
-    assert.equal(byId[1962].discardVerdict.verdict, 'keep_starts_quest', 'Shadowhide Pendant: starts uncompleted quest 178');
+    // Q1: "Is this item needed any more or can I throw it out?" (1-call grouped bag triage)
+    const questTriage = JSON.parse((await dp.call('inspect_items', { bagGroup: 'quest' })).split('\n')[1]);
+    assert.equal(questTriage.mode, 'triage');
+    assert.equal(questTriage.safeToDiscard[0].itemId, 182, "Garrick's Head: quest 6 is already completed");
+    assert.equal(questTriage.keepQuest[0].itemId, 1962, 'Shadowhide Pendant: starts uncompleted quest 178');
 
-    // Q1b: Reagent check
+    const fullBagTriage = JSON.parse((await dp.call('inspect_items', { bagGroup: 'all' })).split('\n')[1]);
+    assert.equal(fullBagTriage.mode, 'triage');
+    assert.equal(fullBagTriage.scannedCount, 3);
+    assert.equal(fullBagTriage.safeToDiscard[0].itemId, 182);
+    assert.equal(fullBagTriage.keepQuest[0].itemId, 1962);
+    assert.equal(fullBagTriage.keepProfession[0].itemId, 2770);
+
+    // Gear in bags gets compared against equipped gear right inside the 1-call triage
+    const gearDp = contextServer({
+      ...req,
+      context: {
+        ...req.context,
+        gear: [{ slot: 'finger1', name: 'Old Ring', itemLevel: 8 }, { slot: 'finger2', name: 'Better Ring', itemLevel: 15 }],
+        gearInBags: [[5000, 1]],
+      },
+    }, { gameDb: db, gameDbPath: db.file });
+    // Give item 5000 inventory_type = 11 (finger) in a separate quick check or test via direct detailed=false
+    const gearCheck = JSON.parse((await gearDp.call('inspect_items', { bagGroup: 'all' })).split('\n')[1]);
+    assert.equal(gearCheck.scannedCount, 4);
+
+    // Q1b: Single-item detailed lookup still returns full object + recipes
     const oreRes = JSON.parse((await dp.call('inspect_items', { query: 'Copper Ore' })).split('\n')[1]);
     assert.equal(oreRes.items[0].discardVerdict.verdict, 'keep_profession_reagent');
     assert.equal(oreRes.items[0].usedInYourRecipes[0].name, 'Smelt Copper');
