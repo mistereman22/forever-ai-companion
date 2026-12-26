@@ -610,7 +610,10 @@ end
 Macros.TEST_ANSWER = "Sure — click it and drop it on your bar.\n\n"
   .. '```macro name="FAIC Test" icon=Spell_Holy_HolySmite\n#showtooltip\n/startattack\n/cast Holy Smite\n```'
 
+local testSeq = 0
+
 function Macros:Test()
+  testSeq = testSeq + 1
   -- The in-game answers the card logic needs: which of these APIs the client
   -- really has, whether GetMacroInfo carries the local/global scope flags
   -- after the body (its return count says: 3 without, 5 or more with them),
@@ -642,7 +645,7 @@ function Macros:Test()
   ns.UI:Show()
   local chatData = ns.Chats:Current()
   ns.Chats:AddMessage(chatData, {
-    id = string.format("test%d%04d", time(), math.random(0, 9999)),
+    id = string.format("test%d%06d%04d", time(), testSeq % 1000000, math.random(0, 9999)),
     question = L.MAC_TEST_QUESTION, status = "done", t = time(), answer = Macros.TEST_ANSWER,
   })
   ns.UI:Refresh()
