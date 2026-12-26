@@ -236,6 +236,8 @@
   .arow .st { flex: none; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--faint); }
   .arow .st.bad { color: var(--bad); }
   .arow .st .spin { width: 11px; height: 11px; border-color: rgba(91,140,255,.3); border-top-color: var(--accent); }
+  .feed li.jump { animation: jumpflash 1.8s ease-out 1; border-radius: 10px; }
+  @keyframes jumpflash { 0% { background: rgba(91,140,255,.22); } 100% { background: transparent; } }
 
   /* History view ------------------------------------------------------------------ */
   .hbar { display: flex; margin-bottom: 12px; }
@@ -2437,6 +2439,7 @@ function guideText(g) {
 // lands on the view the user was on.
 let view = 'status';       // 'status' | 'history' | 'settings'
 let histSel = null;        // chat key selected in History
+let histJump = null;       // event id to scroll to once History is shown
 let histQuery = '';        // History search text
 let settingsCat = 'ai';    // Settings category: ai | answers | transfer | general | about
 
@@ -2460,7 +2463,7 @@ function turnHtml(e) {
   const steps = (e.timeline || []).map((item) => item.kind === 'tool'
     ? `<div class="step">${t('dash.toolCall', { tool: esc(toolName(item.tool)) })}</div>`
     : `<div class="step">${t('dash.thought', { n: fmtSeconds(item.seconds) })}</div>`).join('');
-  return `<li>
+  return `<li id="turn-${esc(e.id)}">
     <div class="meta">${ago(e.time)}${e.tokens ? ` · <span title="${esc(t('dash.tokensTip', { i: fmtNum(e.tokens.i), c: fmtNum(e.tokens.c), o: fmtNum(e.tokens.o) }))}">${t('dash.tokens', { n: fmtTokens(e.tokens.i + e.tokens.o) })}</span>` : ''}</div>
     <div class="q">${esc(e.question)}</div>
     ${steps}
@@ -2557,7 +2560,7 @@ function bindShell() {
   document.querySelectorAll('#app [data-act]').forEach((b) => { b.onclick = () => ACTIONS[b.dataset.act](); });
   document.querySelectorAll('#app [data-viewgo]').forEach((b) => { b.onclick = () => { view = b.dataset.viewgo; if (b.dataset.cat) settingsCat = b.dataset.cat; render(); }; });
   document.querySelectorAll('#app .cats .navbtn').forEach((b) => { b.onclick = () => { settingsCat = b.dataset.cat; render(); }; });
-  document.querySelectorAll('#app [data-hopen]').forEach((b) => { b.onclick = () => { histSel = b.dataset.hopen; view = 'history'; render(); }; });
+  document.querySelectorAll('#app [data-hopen]').forEach((b) => { b.onclick = () => { histSel = b.dataset.hopen; histJump = b.dataset.hjump || null; view = 'history'; render(); }; });
   document.querySelectorAll('#app [data-hselect]').forEach((b) => { b.onclick = () => { histSel = b.dataset.hselect; render(); }; });
   const q = $('hist-q');
   if (q) q.oninput = () => { histQuery = q.value; render(); };
@@ -2587,7 +2590,7 @@ function bindShell() {
 const warnText = (text) => `<span style="color:var(--warn)">${text}</span>`;
 
 // Status: one line per component, one Issues block while anything needs a fix,
-// and the latest conversations. When all is well, Issues is simply absent.
+// and the five latest questions. When all is well, Issues is simply absent.
 function renderStatus() {
   const s = status;
   const ok = setupComplete() && s.running;
@@ -2612,14 +2615,13 @@ function renderStatus() {
     `<button class="btn primary small" data-act="voiceUpdate" ${busyAction ? 'disabled' : ''}>${spinner('voiceUpdate', t('dash.voiceUpdateNow'), t('dash.voiceUpdating'))}</button>`));
   if (ci.chMsg) issues.push(issue(ci.chMsg.sev, ci.chMsg.text, ci.chAct));
   if (ok && s.ai.preset === 'echo') issues.push(issue('info', t('dash.testMode')));
-  const activity = groups.length ? groups.slice(0, 5).map((g) => {
-    const last = g.turns[0];
-    const st = last.pending ? `<span class="spin"></span>${t('dash.thinking')}`
-      : last.ok === false ? t('hist.error')
-      : `${t('hist.answered')} · ${t('dash.turns', { n: g.turns.length })}`;
-    return `<button class="arow" data-hopen="${esc(g.key)}">
-      <span class="tm">${ago(last.time)}</span><span class="q">${esc(last.question)}</span>
-      <span class="st ${last.ok === false ? 'bad' : ''}">${st}</span></button>`;
+  const activity = s.events.length ? s.events.slice(0, 5).map((e) => {
+    const st = e.pending ? `<span class="spin"></span>${t('dash.thinking')}`
+      : e.ok === false ? t('hist.error')
+      : t('hist.answered');
+    return `<button class="arow" data-hopen="${esc(chatKey(e))}" data-hjump="${esc(String(e.id))}">
+      <span class="tm">${ago(e.time)}</span><span class="q">${esc(e.question)}</span>
+      <span class="st ${e.ok === false ? 'bad' : ''}">${st}</span></button>`;
   }).join('') : `<div class="empty">${t('dash.empty')}</div>`;
   setHtml($('view-status'), `<div class="view-inner">
     <div class="section-title">${t('nav.status')}</div>
@@ -2667,6 +2669,11 @@ function renderHistory() {
   </div>`)) {
     const nq = $('hist-q');
     if (nq && focusId === 'hist-q') { nq.focus(); if (sel && sel[0] !== null) nq.setSelectionRange(sel[0], sel[1]); }
+  }
+  if (histJump) {
+    const li = document.getElementById(`turn-${histJump}`);
+    if (li) { li.scrollIntoView({ behavior: 'smooth', block: 'center' }); li.classList.add('jump'); }
+    histJump = null;
   }
 }
 

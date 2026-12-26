@@ -188,7 +188,7 @@ async function main() {
         const icoPath = path.join(env.dataDir, 'app.ico');
         fs.writeFileSync(icoPath, appIconIco());
         const exe = await wh.ensureHostExe({ dir: env.dataDir, icoPath });
-        sys.setWinHost({ open: (u) => wh.open({ exe, url: u, title: sys.DISPLAY_NAME, userDataDir: path.join(env.dataDir, 'webview'), log }) });
+        sys.setWinHost({ open: (u) => wh.open({ exe, url: u, title: sys.DISPLAY_NAME, icon: icoPath, userDataDir: path.join(env.dataDir, 'webview'), log }) });
         log('App window: WebView2 host.');
       } else log('App window: WebView2 not available. Using the browser window.');
     } catch (e) {

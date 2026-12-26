@@ -90,9 +90,9 @@ export async function ensureHostExe({ dir, icoPath }) {
 
 // Shows (or opens) the app window. The host exits by itself when its window
 // closes or the local server stops, so one process per window lifetime.
-export function open({ exe, url, title, userDataDir, log = () => {} }) {
+export function open({ exe, url, title, icon, userDataDir, log = () => {} }) {
   try {
-    const child = spawn(exe, [url, '--title', title, '--data', userDataDir], { detached: true, stdio: 'ignore' });
+    const child = spawn(exe, [url, '--title', title, '--data', userDataDir, ...(icon ? ['--icon', icon] : [])], { detached: true, stdio: 'ignore' });
     child.unref();
     child.on('error', (e) => log(`App window: ${e.message}`));
     return true;
