@@ -30,16 +30,12 @@ import { err, t } from '../i18n.js';
 import { migrateDataDir, removeLegacyInstallDir, tidyLegacyDataDir } from '../migrate.js';
 import { isLegacyEngineRegistered, isLegacyVoiceVisible } from '../tts-voice.js';
 import { maybeRunContextMcpServer } from '../mcp.js';
+import { maybeRunGameDbRefresh } from '../game-db.js';
 import { sweepSandbox } from '../providers.js';
 
 const args = process.argv.slice(2);
 // --background: started with Windows, no window. --no-window: for testing.
 const background = args.includes('--background') || args.includes('--no-window');
-
-// The AI CLIs spawn this program as a one-question MCP server (see ../mcp.js):
-// serve the snapshot and exit, before any app logic (self-install,
-// single-instance checks, window) runs.
-if (await maybeRunContextMcpServer()) process.exit(0);
 
 const LOG_FILE = 'forever-ai-companion.log';
 
@@ -147,6 +143,11 @@ async function showRunningWindow(url) {
 }
 
 async function main() {
+  // One-shot child modes run before any app logic (self-install, single-instance,
+  // window). Placed inside main() rather than top-level await so esbuild CJS bundling works.
+  if (await maybeRunContextMcpServer()) process.exit(0);
+  if (await maybeRunGameDbRefresh()) process.exit(0);
+
   const dataOverride = envVar('DATA_DIR');
   if (sys.isPackaged()) env.dataDir = sys.appDataDir();
   if (dataOverride) env.dataDir = dataOverride;

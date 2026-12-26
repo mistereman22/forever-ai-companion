@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { cacheStamp, gameDataDir, openInstall } from './casc.js';
-import { cacheFile, candidateKeys, merge, readCache } from './hotfix.js';
+import { cacheFile, candidateKeys, merge, readHotfixCache } from './hotfix.js';
 import { readTable, rowBytes } from './wdc5.js';
 
 // ItemSparse: the table a tooltip's name line comes from. Both numbers are this fork's own,
@@ -82,29 +82,6 @@ export function itemRowName(bytes) {
 }
 
 // --- the install, read ------------------------------------------------------------------------
-
-// The hotfix cache's file, read twice when the first read came out half-written: the client runs
-// while this happens and rewrites on login or push. `EBUSY` and a half read are normal here and
-// are reported, never mistaken for an empty cache.
-function readHotfixCache(file) {
-  let first;
-  try {
-    first = readCache(file);
-  } catch (e) {
-    return { entries: [], error: e.message };
-  }
-  let best = first;
-  if (first.end !== 'complete') {
-    try {
-      const again = readCache(file);
-      if (again.out.length > first.out.length) best = again;
-    } catch { /* the first read stands, with whatever it reached */ }
-  }
-  return {
-    entries: best.out, build: best.build, end: best.end,
-    error: best.end === 'complete' ? null : `read ${best.out.length} records and stopped (${best.end})`,
-  };
-}
 
 // The names a WowForever install hashes ItemSparse under (the manifest hashes the upper-cased
 // backslashed path, see hash64.js, so case and slash here do not matter). Both spellings are tried;

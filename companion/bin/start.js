@@ -4,10 +4,11 @@ import { ensureAddon, isAddonInstalled } from '../src/install.js';
 import { startWatcher } from '../src/watcher.js';
 import { loadKnowledge } from '../src/prompt.js';
 import { maybeRunContextMcpServer } from '../src/mcp.js';
+import { maybeRunGameDbRefresh } from '../src/game-db.js';
 
-// The AI CLIs spawn this script as a one-question MCP server (see src/mcp.js):
-// serve the snapshot and exit, before any watcher starts.
+// One-shot child modes: MCP server or off-thread game-db indexer.
 if (await maybeRunContextMcpServer()) process.exit(0);
+if (await maybeRunGameDbRefresh()) process.exit(0);
 
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
 

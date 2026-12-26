@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import readline from 'node:readline';
 import { TOOL_DEFS, contextServer } from './context-tools.js';
 import { openStore } from './ah-store.js';
+import { openGameDb } from './game-db.js';
 
 // Server name in the MCP configs; tools surface as mcp__forever__<tool> for
 // Claude Code's permission rules.
@@ -27,6 +28,7 @@ export function contextMcpPayload(dataPlane) {
     stale: [...dataPlane.snapshot.stale],
     topics: dataPlane.topics(),
     priceDataDir: dataPlane.priceDataDir ? dataPlane.priceDataDir() : null,
+    gameDbPath: dataPlane.gameDbPath ? dataPlane.gameDbPath() : null,
   };
 }
 
@@ -56,35 +58,39 @@ export async function runContextMcpServer(snapshotFile) {
   let stale = [];
   let topics = null;
   let priceDataDir = null;
+  let gameDbPath = null;
   try {
     const snap = JSON.parse(fs.readFileSync(snapshotFile, 'utf8'));
     if (snap && typeof snap.sections === 'object' && snap.sections !== null) sections = snap.sections;
     if (snap && Array.isArray(snap.stale)) stale = snap.stale;
     if (snap && typeof snap.topics === 'object' && snap.topics !== null) topics = snap.topics;
     if (snap && typeof snap.priceDataDir === 'string') priceDataDir = snap.priceDataDir;
+    if (snap && typeof snap.gameDbPath === 'string') gameDbPath = snap.gameDbPath;
   } catch (e) {
     process.stderr.write(`[context mcp] unreadable snapshot: ${e.message}\n`);
     return;
   }
-  // The auction house store from the same files the app reads, so the CLI's tool
-  // answers with the same prices. A store that cannot be read only costs the one
-  // tool: the rest of the question is served the same.
   let prices = null;
   try {
     prices = priceDataDir ? openStore(priceDataDir) : null;
   } catch (e) {
     process.stderr.write(`[context mcp] no auction house data: ${e.message}\n`);
   }
-  const dp = contextServer({ context: sections, staleResolved: stale }, { topics, prices });
+  let gameDb = null;
+  try {
+    gameDb = gameDbPath ? openGameDb(gameDbPath) : null;
+  } catch (e) {
+    process.stderr.write(`[context mcp] no game database: ${e.message}\n`);
+  }
+  const dp = contextServer({ context: sections, staleResolved: stale }, { topics, prices, gameDb, gameDbPath });
   const write = (msg) => process.stdout.write(`${JSON.stringify(msg)}\n`);
   const result = (id, r) => write({ jsonrpc: '2.0', id, result: r });
   const fail = (id, code, message) => write({ jsonrpc: '2.0', id, error: { code, message } });
 
-// The snapshot goes with us however we end: when the pipe closes (the CLI is
-  // done) or when the CLI died with the pipe still open and stdout errors on
-  // EPIPE — that path exits without the close event, so it removes it too. It
-  // holds the question's full character data and sits in the shared CLI folder.
-  const cleanup = () => { try { fs.rmSync(snapshotFile, { force: true }); } catch { /* locked or gone */ } };
+  const cleanup = () => {
+    try { gameDb?.close(); } catch { /* ignore */ }
+    try { fs.rmSync(snapshotFile, { force: true }); } catch { /* locked or gone */ }
+  };
 
   // The CLI died with the pipe open: get out instead of erroring on EPIPE.
   process.stdout.on('error', () => { cleanup(); process.exit(0); });

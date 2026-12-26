@@ -147,7 +147,7 @@ local DROP_ORDER = {
   -- the model can guess a rotation, not a macro's name and body — but the
   -- big lists still outrank it.
   "macros",
-  "professions", "stacks", "gearInBags", "quests", "gear",
+  "professions", "stacks", "gearInBags", "completedQuests", "quests", "gear",
   -- The inline conversation last of the big ones: follow-ups ("the weapon I
   -- mentioned before") need it, and like every section it comes back on the
   -- next question, when there is room again.
@@ -164,6 +164,7 @@ local DROP_ORDER = {
 -- mostly take care of themselves; a wrong hit only delays one small cut.
 local KEYWORDS = {
   quests = { "quest", "misi", "encargo", "auftrag" },
+  completedQuests = { "quest", "chain", "prereq", "offer", "npc", "throw", "discard", "delete", "keep", "needed", "misi", "cadena", "tirar", "auftrag" },
   questRewards = { "reward", "recompensa", "belohnung" },
   recentlyCompletedQuests = { "turned in", "entregu", "abgegeben" },
   gear = { "gear", "equip", "weapon", "armor", "armour", "shield", "sword", "dagger",
@@ -265,15 +266,40 @@ function Core:BuildFrame(req, step, maxBytes, extra)
   local snap, meta, errors = ns.Collect:Gather(step)
   for k, v in pairs(extra or {}) do snap[k] = v end
   local t1 = now()
-  local acked = self:CharData().acked or {}
+  local charData = self:CharData() or {}
+  local acked = charData.acked or {}
+  -- Enable Wire v3 compact encoding whenever the companion signals `sig/db-ready.wav`
+  -- or has confirmed its local CASC database matches this client's build (account-wide
+  -- SavedVariables fallback for muted clients).
+  local clientBuild = snap.client and tostring(snap.client.build or "") or ""
+  local beaconDbReady = ns.Live and ns.Live.DbReady and ns.Live:DbReady() or false
+  local savedDbBuild = (ns.db and ns.db.dbBuild) or charData.dbBuild
+  local useCompact = (req.forceCompact == true)
+    or beaconDbReady
+    or (clientBuild ~= "" and tostring(savedDbBuild or "") == clientBuild)
+  if useCompact then
+    req.v = 3
+    req.compact = true
+  end
   local ctx, encoded, hashes, same = {}, {}, {}, {}
   for k, v in pairs(snap) do
     local m = meta[k]
-    if m and not ALWAYS_SEND[k] and acked[k] == m.hash then
-      same[k] = m.hash
+    local wireVal = (useCompact and ns.Collect.CompactSection) and ns.Collect.CompactSection(k, v) or v
+    local wireJson, wireHash
+    if wireVal == v and m then
+      wireJson, wireHash = m.json, m.hash
+    elseif m then
+      wireJson = ns.Json.Encode(wireVal)
+      wireHash = ns.Json.Hash(wireJson)
+    end
+    if wireHash and not ALWAYS_SEND[k] and acked[k] == wireHash then
+      same[k] = wireHash
     else
-      ctx[k] = v
-      if m then encoded[k], hashes[k] = m.json, m.hash end
+      ctx[k] = wireVal
+      if wireHash then
+        encoded[k] = wireJson
+        hashes[k] = wireHash
+      end
     end
   end
   if next(errors) then ctx.diagnostics = errors end
@@ -390,11 +416,16 @@ function Core:RememberStable()
 end
 
 function Core:RememberTurnIn(questID)
+  local id = tonumber(questID)
   local title = C_QuestLog and C_QuestLog.GetTitleForQuestID and C_QuestLog.GetTitleForQuestID(questID)
-  if not title then return end
+  if not title and not id then return end
   local data = self:CharData()
   data.turnedIn = data.turnedIn or {}
-  table.insert(data.turnedIn, 1, title)
+  -- Normalize any legacy string entries from earlier addon versions.
+  for i, entry in ipairs(data.turnedIn) do
+    if type(entry) == "string" then data.turnedIn[i] = { title = entry } end
+  end
+  table.insert(data.turnedIn, 1, { id = id, title = title })
   while #data.turnedIn > 10 do table.remove(data.turnedIn) end
 end
 
@@ -663,6 +694,17 @@ function Core:ApplyInbox(inbox)
   if inbox.resync and tonumber(inbox.resync) and tonumber(inbox.resync) > (data.resyncSeen or 0) then
     data.resyncSeen = tonumber(inbox.resync)
     data.acked = nil
+  end
+  -- Companion advertises the game build its local CASC DB has indexed (or 0
+  -- when unavailable, resetting a stale saved build back to Wire v2).
+  -- No need to clear data.acked: compact and full payloads hash differently.
+  if inbox.dbBuild ~= nil and ns.db then
+    local n = tonumber(inbox.dbBuild)
+    if inbox.dbBuild == false or n == 0 then
+      ns.db.dbBuild = nil
+    else
+      ns.db.dbBuild = tostring(inbox.dbBuild)
+    end
   end
   -- The companion saw our screenshot but could not read it: fail the
   -- questions sent shortly before that instead of waiting forever.

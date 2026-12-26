@@ -15,7 +15,8 @@ import { guideFreshness } from './guide.js';
 import { ask, askWithRetries, canSearch, supportsContextTools } from './providers.js';
 import { contextServer } from './context-tools.js';
 import { loadPrices, rememberNames } from './ah-store.js';
-import { startIndexRefresh } from './item-names.js';
+import { openGameDb, startGameDbRefresh } from './game-db.js';
+import { hydrateContext } from './hydrate.js';
 import { loadSession, rememberTurn } from './session.js';
 import { loadState, saveState } from './state.js';
 import { loadContextCache, resolveContext, saveContextCache } from './context-cache.js';
@@ -83,16 +84,32 @@ export async function handleRequest(req, {
   const diagnostics = req.context?.diagnostics;
   if (diagnostics !== undefined) delete req.context.diagnostics;
 
+  // Open the local SQLite game database (CASC DB2 + QuestieDB) read-only for
+  // this question, hydrate compact Wire v3 tuples, and advertise the indexed
+  // build (or 0 when unavailable) so the addon stays in sync.
+  const gameDb = openGameDb(env.dataDir);
+  if (gameDb) {
+    const dbMeta = gameDb.meta();
+    extra.dbBuild = dbMeta.build ? (Number(dbMeta.build) || dbMeta.build) : 0;
+  } else {
+    extra.dbBuild = 0;
+  }
+  if (req.context) {
+    req.context = hydrateContext(req.context, gameDb);
+  }
+
   // Providers with the character data tools on pull the heavy sections with
   // tools; proactive tips keep the full context inline. Built after
-  // resolveContext, so the snapshot holds the complete rehydrated context.
+  // resolveContext + hydrateContext, so the snapshot holds the complete context.
   const gated = !req.proactive && !req.probeStart && !req.probe && supportsContextTools(cfg);
   // The price database the player's other addon keeps knows items by number only.
   // Every question carries names, so each one teaches the app a few more, whatever
   // provider it is answered by.
   if (req.context) rememberNames(req.context, { dataDir: env.dataDir });
   const prices = gated ? loadPrices({ wowDir: paths.wowDir, dataDir: env.dataDir, log }) : null;
-  const dataPlane = gated ? contextServer(req, { topics, prices, priceDataDir: env.dataDir }) : null;
+  const dataPlane = gated
+    ? contextServer(req, { topics, prices, priceDataDir: env.dataDir, gameDb, gameDbPath: gameDb?.file ?? null })
+    : null;
   if (dataPlane) {
     const serve = dataPlane.call.bind(dataPlane);
     dataPlane.call = (name, args) => {
@@ -148,6 +165,8 @@ export async function handleRequest(req, {
   } catch (e) {
     answer = { id: req.id, ok: false, answer: `Error: ${e.message}` };
     log(`Error: ${e.message}`);
+  } finally {
+    gameDb?.close();
   }
   if (dataPlane) {
     const used = dataPlane.stats();
@@ -174,7 +193,7 @@ export async function handleRequest(req, {
 // state: the app hands its one state object through a restart. An answer the
 // previous watcher is still processing then appends to it, instead of saving
 // an outdated copy over the new watcher's newer one.
-export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, screenReader = true, guides = null, state: shared = null }) {
+export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, onDbReady = () => {}, screenReader = true, guides = null, state: shared = null }) {
   const paths = wowPaths(wowDir);
   fs.mkdirSync(paths.screenshots, { recursive: true });
   const state = shared ?? loadState();
@@ -217,10 +236,16 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
     return queue;
   };
 
-  // The item names, refreshed while the app is idle: a read walks this player's install and writes
-  // the index the price tool reads (see item-names.js), so it is not done while a question is on its
-  // way through. The install will still be here in ten minutes; the answer will not.
-  const itemNames = startIndexRefresh({ wowDir: paths.wowDir, dataDir: env.dataDir, log, isBusy: () => pending > 0 });
+  // Refresh the unified local game database (CASC DB2s + QuestieDB) in a
+  // background child process while idle so questions and the 3-second beacon
+  // heartbeat never stall on a multi-second archive walk.
+  const gameDbRefresher = startGameDbRefresh({
+    wowDir: paths.wowDir,
+    dataDir: env.dataDir,
+    log,
+    isBusy: () => pending > 0,
+    onDone: onDbReady,
+  });
 
   // A request we saw but could not read: tell the addon so the question
   // shows an error instead of "thinking..." forever.
@@ -326,9 +351,11 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
   return {
     readerStatus: () => (reader ? { up: readerUp, reason: readerReason } : null),
     lastChannel: () => lastChannel,
+    gameDbRefreshing: () => gameDbRefresher.isRefreshing(),
+    refreshGameDb: (opts) => gameDbRefresher.refresh(opts),
     stop: () => {
       clearInterval(timer);
-      itemNames.stop();
+      gameDbRefresher.stop();
       if (reader) reader.stop();
       probeMonitor.stop();
       voice.stop();

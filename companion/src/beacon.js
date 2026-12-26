@@ -11,13 +11,15 @@
 //                 at most one plays: why the app can't answer yet.
 //   strip         plays while the player chose the on-screen line: the addon
 //                 then uses it even with the TTS voice installed.
+//   db-ready      plays while game-data.sqlite is indexed for this install's
+//                 current build, letting the addon use compact Wire v3 on Q#1.
 import fs from 'node:fs';
 import path from 'node:path';
 import { silentWav, writeAtomic } from './inbox.js';
 
 export const BEAT_MS = 3000;
 export const REASONS = ['need-ai', 'need-login', 'problem'];
-export const CHOICES = ['strip'];
+export const CHOICES = ['strip', 'db-ready'];
 const BEATS = ['beat1', 'beat2'];
 const SILENT = Buffer.alloc(0);
 const SOUND = silentWav();
@@ -43,7 +45,11 @@ export function createStatusFiles(paths) {
 // paths(): the addon's paths, or null when there is no game folder or addon.
 // reason(): null when ready, or one of REASONS.
 // stripOnly(): true while the player chose the on-screen line (cfg.channel).
-export function startBeacon({ paths: getPaths, reason: getReason, stripOnly: getStrip = () => false, log = () => {}, intervalMs = BEAT_MS }) {
+// dbReady(): true while game-data.sqlite matches this install's current build.
+export function startBeacon({
+  paths: getPaths, reason: getReason, stripOnly: getStrip = () => false,
+  dbReady: getDbReady = () => false, log = () => {}, intervalMs = BEAT_MS,
+}) {
   let beat = 1;
   let ticks = 0;
   let written = new Map(); // file -> playing, for the reason files
@@ -68,11 +74,14 @@ export function startBeacon({ paths: getPaths, reason: getReason, stripOnly: get
           written.set(file, on);
         }
       }
-      const stripFile = statusFile(p, 'strip');
-      const stripOn = Boolean(getStrip());
-      if (written.get(stripFile) !== stripOn) {
-        writeAtomic(stripFile, stripOn ? SOUND : SILENT);
-        written.set(stripFile, stripOn);
+      const choiceValues = { strip: Boolean(getStrip()), 'db-ready': Boolean(getDbReady()) };
+      for (const name of CHOICES) {
+        const file = statusFile(p, name);
+        const on = choiceValues[name];
+        if (written.get(file) !== on) {
+          writeAtomic(file, on ? SOUND : SILENT);
+          written.set(file, on);
+        }
       }
       // The old beat goes silent before the new one plays: for an instant
       // none plays (the addon waits for two silent checks), never both.
