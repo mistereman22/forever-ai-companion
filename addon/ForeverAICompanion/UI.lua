@@ -606,7 +606,15 @@ function UI:Build()
   local content = CreateFrame("Frame", nil, scroll)
   content:SetSize(400, 10)
   scroll:SetScrollChild(content)
-  scroll:SetScript("OnSizeChanged", function() UI:RefreshConversation() end)
+  -- Size changes fire every frame while dragging; one coalesced refresh follows.
+  scroll:SetScript("OnSizeChanged", function()
+    if UI.resizeQueued then return end
+    UI.resizeQueued = true
+    C_Timer.After(0.15, function()
+      UI.resizeQueued = nil
+      UI:RefreshConversation()
+    end)
+  end)
 
   -- Composer: gold-edged text box and the red "Send" button.
   local composer = newFrame("Frame", nil, main)

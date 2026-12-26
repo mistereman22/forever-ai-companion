@@ -230,8 +230,14 @@ function Button:Init()
 
   -- Animations: ring glow on hover; while thinking the gadget spins and the
   -- ring pulses; the portrait hops when an answer arrives.
-  local t, angle = 0, 0
+  local t, angle, ringAtRest = 0, 0, false
   b:SetScript("OnUpdate", function(self, elapsed)
+    -- The angle term keeps one final frame alive to park the ring and gadget.
+    if not (Button.thinking or Button.hopUntil or self.moving or angle ~= 0) then
+      if not ringAtRest then setRing(ring, 1); ringAtRest = true end
+      return
+    end
+    ringAtRest = false
     elapsed = elapsed or 0
     t = t + elapsed
     if self.moving then place(self, cursorAngle()) end
@@ -263,7 +269,8 @@ function Button:Init()
   place(b)
   b:SetShown(settings().shown ~= false)
   self:Update()
-  C_Timer.NewTicker(1, function() Button:Update() end)
+  -- Badge changes call Update themselves; this ticker mops up what they miss.
+  C_Timer.NewTicker(5, function() Button:Update() end)
 end
 
 -- Portrait, gadget and colors of the current assistant.

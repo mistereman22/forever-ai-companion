@@ -2059,7 +2059,7 @@ local SECTIONS = {
   { "spells", one("spells", spells), events = { "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB" } },
   { "actionBars", actionBars, events = {
     "ACTIONBAR_SLOT_CHANGED", "UPDATE_BINDINGS", "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB" } },
-  { "macros", one("macros", macros) },
+  { "macros", one("macros", macros), events = { "UPDATE_MACROS", "UPDATE_BINDINGS", "ACTIONBAR_SLOT_CHANGED" } },
   { "buffs", one("buffs", auras, "HELPFUL") },
   { "debuffs", one("debuffs", auras, "HARMFUL") },
   { "reputations", one("reputations", reputations), events = { "UPDATE_FACTION" } },

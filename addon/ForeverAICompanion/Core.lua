@@ -69,6 +69,7 @@ function Core:ExpirePending()
       -- the voice isn't working this session.
       if e.viaVoice then ns.Voice.broken = true end
       ns.UI:Refresh()
+      if ns.Button then ns.Button:Update() end
       return
     end
     if e.viaVoice and not e.proactive and not e.resent and not resend and not self.working and now - (e.t or now) > VOICE_TIMEOUT then
@@ -77,7 +78,7 @@ function Core:ExpirePending()
     end
   end)
   for _, id in ipairs(expired) do ns.Chats:RemoveEntry(id) end
-  if #expired > 0 then ns.UI:Refresh() end
+  if #expired > 0 then ns.UI:Refresh() if ns.Button then ns.Button:Update() end end
   if resend then
     C_Timer.After(0, function() Core:Ask(resend.question, nil, resend.chatId, resend.entry) end)
   end

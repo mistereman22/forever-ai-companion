@@ -18,6 +18,7 @@ ns.Voice = Voice
 Voice.CHUNK = 24000            -- base64 characters per spoken message
 Voice.VOLUME = 0               -- volume passed to SpeakText
 Voice.MAX_FRAME_BYTES = 60000  -- no screen limits on this channel
+Voice.FIND_SECONDS = 5         -- how long a found voice is remembered
 
 local floor, ceil = math.floor, math.ceil
 local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -36,19 +37,25 @@ function Voice.Base64(s, step)
   return table.concat(out)
 end
 
+-- The status line asks ~2.2 times a second. A miss is looked up every call,
+-- so a fresh install is noticed at once.
 function Voice:Find()
   local get = C_VoiceChat and C_VoiceChat.GetTtsVoices
   if not get then return nil end
+  local now = GetTime and GetTime()
+  if self.found and now and now - (self.foundAt or 0) < self.FIND_SECONDS then return self.found end
+  self.foundAt = now
   local ok, list = pcall(get)
   -- "ForeverAICompanion". Installs from before the rename still have the voice
   -- under the project's previous name; it keeps working until the app updates it.
   local legacy
   for _, v in ipairs(ok and type(list) == "table" and list or {}) do
     if type(v.name) == "string" then
-      if v.name:find("^ForeverAICompanion") then return v.voiceID end
+      if v.name:find("^ForeverAICompanion") then self.found = v.voiceID return self.found end
       if v.name:find("^AzerothIA") then legacy = v.voiceID end
     end
   end
+  self.found = legacy
   return legacy
 end
 
