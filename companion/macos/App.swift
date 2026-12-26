@@ -489,7 +489,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             w.isReleasedWhenClosed = false
             w.delegate = self
             w.center()
-            w.setFrameAutosaveName("ForeverAICompanionWindow")
+            w.setFrameAutosaveName("ForeverAICompanionWindow2")
             web.load(URLRequest(url: url))
             window = w
             webView = web

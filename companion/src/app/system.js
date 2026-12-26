@@ -34,7 +34,8 @@ export const isMac = process.platform === 'darwin';
 export const APP_BUNDLE = `${DISPLAY_NAME}.app`;
 export const BUNDLE_ID = 'io.github.lucasmenares.ForeverAICompanion';
 
-const programsDir = () => path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'Programs');
+const localAppData = () => process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+const programsDir = () => path.join(localAppData(), 'Programs');
 // macOS: the user's own Applications folder (no administrator needed).
 const userApplications = () => path.join(os.homedir(), 'Applications');
 export const appDataDir = () => path.join(roamingDir(), APP_NAME);
@@ -226,8 +227,13 @@ export function openWindow(url) {
     path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
     path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
   ].find((p) => fs.existsSync(p));
-  if (edge) detached(edge, [`--app=${url}`, '--window-size=1000,430']);
-  else detached('rundll32.exe', ['url.dll,FileProtocolHandler', url]);
+  if (edge) {
+    // A dedicated profile: with the main Edge profile Windows restores the app
+    // window's stored bounds and ignores --window-size.
+    const profile = path.join(localAppData(), APP_NAME, 'edge-profile');
+    fs.mkdirSync(profile, { recursive: true });
+    detached(edge, [`--app=${url}`, '--window-size=1000,430', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check']);
+  } else detached('rundll32.exe', ['url.dll,FileProtocolHandler', url]);
 }
 
 // Opens a URL with the system's default browser / handler (System Settings, OAuth...).

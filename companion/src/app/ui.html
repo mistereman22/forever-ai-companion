@@ -253,8 +253,9 @@
   .hdetail { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 18px 10px; min-width: 0; }
 
   /* Settings view ----------------------------------------------------------------- */
-  .sett { display: grid; grid-template-columns: 170px 1fr; gap: 22px; align-items: start; max-width: 860px; }
+  .sett { display: grid; grid-template-columns: 170px 1fr; gap: 22px; align-items: start; max-width: 900px; }
   .sett .cats { display: flex; flex-direction: column; gap: 2px; }
+  .ai-foot { display: flex; align-items: center; gap: 12px; margin: 18px 0 6px; }
   .danger-zone { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
   .rows { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 22px; }
   .rowi { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-top: 1px solid var(--line); }
@@ -782,9 +783,6 @@ const I18N = {
     'set.cat.general': 'General',
     'set.cat.about': 'About',
     'set.version': 'Version',
-    'set.providerSetup': 'Setup assistant…',
-    'set.model': 'Model',
-    'set.reasoning': 'Reasoning',
     'st.review': 'Review',
     'toast.closeAsk': 'We\'ll ask you when you close the window.',
     'toast.closeTray': 'When you close the window, the app will keep running next to the clock.',
@@ -1208,9 +1206,6 @@ const I18N = {
     'set.cat.general': 'General',
     'set.cat.about': 'Acerca de',
     'set.version': 'Versión',
-    'set.providerSetup': 'Asistente de configuración…',
-    'set.model': 'Modelo',
-    'set.reasoning': 'Razonamiento',
     'st.review': 'Revisar',
     'toast.closeAsk': 'Te preguntaremos al cerrar la ventana.',
     'toast.closeTray': 'Al cerrar la ventana, la app seguirá funcionando junto al reloj.',
@@ -1634,9 +1629,6 @@ const I18N = {
     'set.cat.general': 'Allgemein',
     'set.cat.about': 'Info',
     'set.version': 'Version',
-    'set.providerSetup': 'Setup-Assistent…',
-    'set.model': 'Modell',
-    'set.reasoning': 'Reasoning',
     'st.review': 'Prüfen',
     'toast.closeAsk': 'Wir fragen dich, wenn du das Fenster schließt.',
     'toast.closeTray': 'Wenn du das Fenster schließt, läuft die App neben der Uhr weiter.',
@@ -2085,7 +2077,10 @@ const VIEWS = {
     };
   },
 
-  ai() {
+  // The AI form, shared by the wizard's AI step and Settings ▸ AI: provider
+  // choices, per-provider setup (CLI install/login, keys, endpoint, model,
+  // reasoning) and the test result.
+  aiForm() {
     const active = status.ai.preset;
     const id = aiChoice || active || 'claude-code';
     aiChoice = id;
@@ -2190,10 +2185,7 @@ const VIEWS = {
 
     const ready = !CLI[id] || (cli[id]?.installed && cli[id]?.loggedIn);
     const testOk = aiTest?.state === 'ok' && active === id;
-    return {
-      html: `<div class="kicker">${t('kicker.step', { n: 4 })}</div><h1>${t('ai.title')}</h1>
-        <p class="lead">${t('ai.lead')}</p>
-        <div class="choices">${Object.entries(PROVIDERS).map(([pid, q]) => choice(pid, q)).join('')}</div>
+    const body = `<div class="choices">${Object.entries(PROVIDERS).map(([pid, q]) => choice(pid, q)).join('')}</div>
         <details class="more" ${ADVANCED[id] ? 'open' : ''}><summary>${t('ai.more')}</summary><div class="choices" style="margin-top:10px">${Object.entries(ADVANCED).map(([pid, q]) => choice(pid, q)).join('')}</div></details>
         ${id === 'antigravity' ? `<div class="callout warn" style="margin-top:18px"><span class="ic">${ICON.alert}</span><div><b>${t('p.antigravity.warnTitle')}</b>
           <p>${t('p.antigravity.warn')}</p></div></div>` : ''}
@@ -2204,12 +2196,8 @@ const VIEWS = {
           <label class="switch" title="${esc(t('ai.webTitle'))}"><input type="checkbox" id="web-search" ${status.ai.webSearch ? 'checked' : ''}><i></i></label></div></div>` : ''}
         ${PULLS.includes(id) ?`<div class="card"><div class="line"><div class="t"><b>${t('ai.tools')}</b><p>${t('ai.toolsText')}</p></div>
           <label class="switch" title="${esc(t('ai.toolsTitle'))}"><input type="checkbox" id="context-tools" ${status.ai.contextTools ? 'checked' : ''}><i></i></label></div></div>` : ''}
-        <div class="result" id="ai-result">${aiTest ? aiTest.html : ''}</div>`,
-      next: testOk
-        ? { label: returnToDash ? t('btn.backToDash') : t('btn.next'), action: () => (returnToDash ? openDash() : go(voiceStepNeeded() ? 'voice' : 'done')) }
-        : { label: spinner('save', t('ai.save'), t('ai.testing')), disabled: !ready || Boolean(busyAction), action: saveAndTest },
-      hint: !ready ? t('ai.hintSteps') : testOk ? '' : t('ai.hintTest'),
-      after() {
+        <div class="result" id="ai-result">${aiTest ? aiTest.html : ''}</div>`;
+    const after = () => {
         document.querySelectorAll('input[name=provider]').forEach((r) => {
           r.onchange = () => {
             if (aiChoice === 'antigravity' && r.value !== 'antigravity' && ['starting', 'browser', 'code'].includes(cli.antigravity?.login?.phase)) {
@@ -2223,7 +2211,7 @@ const VIEWS = {
             if (r.name === 'model') aiModel = r.value; else aiEffort = r.value;
             aiTest = null;
             r.closest('.models').querySelectorAll('.choice').forEach((c) => c.classList.toggle('sel', c.contains(r)));
-            renderWizard(false);
+            if (mode === 'wizard') renderWizard(false); else render();
           };
         });
         bindWebSearch();
@@ -2241,7 +2229,21 @@ const VIEWS = {
         if (agyCode) {
           agyCode.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); ACTIONS['agy-login-submit'](); } };
         }
-      },
+    };
+    return { body, ready, testOk, after };
+  },
+
+  // The wizard wraps the shared AI form in step chrome.
+  ai() {
+    const f = VIEWS.aiForm();
+    return {
+      html: `<div class="kicker">${t('kicker.step', { n: 4 })}</div><h1>${t('ai.title')}</h1>
+        <p class="lead">${t('ai.lead')}</p>${f.body}`,
+      next: f.testOk
+        ? { label: returnToDash ? t('btn.backToDash') : t('btn.next'), action: () => (returnToDash ? openDash() : go(voiceStepNeeded() ? 'voice' : 'done')) }
+        : { label: spinner('save', t('ai.save'), t('ai.testing')), disabled: !f.ready || Boolean(busyAction), action: saveAndTest },
+      hint: !f.ready ? t('ai.hintSteps') : f.testOk ? '' : t('ai.hintTest'),
+      after: f.after,
     };
   },
 
@@ -2331,18 +2333,7 @@ function renderWizard(full = true) {
 
   currentView = VIEWS[step]();
   if (full) {
-    const focusId = document.activeElement?.id;
-    const keyVal = $('key')?.value;
-    const agyEl = $('agy-login-code');
-    const agyCodeVal = agyEl?.value;
-    const agySel = agyEl && focusId === 'agy-login-code' ? [agyEl.selectionStart, agyEl.selectionEnd] : null;
-    $('page-inner').innerHTML = currentView.html;
-    if (keyVal && $('key')) $('key').value = keyVal;
-    if (agyCodeVal && $('agy-login-code')) {
-      $('agy-login-code').value = agyCodeVal;
-      if (agySel && agySel[0] !== null) $('agy-login-code').setSelectionRange(agySel[0], agySel[1]);
-    }
-    if (focusId && $(focusId)) $(focusId).focus();
+    swapHtml($('page-inner'), currentView.html);
     document.querySelectorAll('#page [data-act]').forEach((b) => { b.onclick = () => ACTIONS[b.dataset.act](); });
     currentView.after?.();
   }
@@ -2479,12 +2470,28 @@ function turnHtml(e) {
 }
 
 // Writes innerHTML only when it changed, so 2 s polling never disturbs focus.
-const setHtml = (el, html) => {
+// keep=true restores the AI form's typed values and caret after the rewrite.
+const setHtml = (el, html, keep) => {
   if (el._html === html) return false;
   el._html = html;
-  el.innerHTML = html;
+  if (keep) swapHtml(el, html);
+  else el.innerHTML = html;
   return true;
 };
+
+const KEEP_INPUTS = ['key', 'base-url', 'model-text', 'agy-login-code'];
+
+function swapHtml(el, html) {
+  const focusId = document.activeElement?.id;
+  const vals = {};
+  for (const id of KEEP_INPUTS) { if ($(id)) vals[id] = $(id).value; }
+  const agy = $('agy-login-code');
+  const sel = agy && focusId === 'agy-login-code' ? [agy.selectionStart, agy.selectionEnd] : null;
+  el.innerHTML = html;
+  for (const [id, v] of Object.entries(vals)) { if (v && $(id)) $(id).value = v; }
+  if (sel && $('agy-login-code')) $('agy-login-code').setSelectionRange(sel[0], sel[1]);
+  if (focusId && $(focusId)) $(focusId).focus();
+}
 
 // The question-delivery channel's state, shared by Status and Settings.
 function channelInfo() {
@@ -2547,7 +2554,6 @@ function renderShell() {
 document.querySelectorAll('#viewnav .navbtn').forEach((b) => { b.onclick = () => { view = b.dataset.view; render(); }; });
 
 function bindShell() {
-  document.querySelectorAll('#app [data-open]').forEach((b) => { b.onclick = () => openWizard(b.dataset.open, true); });
   document.querySelectorAll('#app [data-act]').forEach((b) => { b.onclick = () => ACTIONS[b.dataset.act](); });
   document.querySelectorAll('#app [data-viewgo]').forEach((b) => { b.onclick = () => { view = b.dataset.viewgo; if (b.dataset.cat) settingsCat = b.dataset.cat; render(); }; });
   document.querySelectorAll('#app .cats .navbtn').forEach((b) => { b.onclick = () => { settingsCat = b.dataset.cat; render(); }; });
@@ -2576,7 +2582,6 @@ function bindShell() {
   bindAutostart();
   bindWebSearch();
   bindContextTools();
-  bindSetAI();
 }
 
 const warnText = (text) => `<span style="color:var(--warn)">${text}</span>`;
@@ -2667,30 +2672,26 @@ function renderHistory() {
 
 const SET_CATS = ['ai', 'answers', 'transfer', 'general', 'about'];
 
-// Settings: category list + panel. The wizard owns guided flows (changing the
-// AI, installing the add-on or the voice); the panels hold the quick controls.
+// Settings: category list + panel. Every setup choice is editable here; the
+// wizard is only the guided first-run path (reachable from About).
 function renderSettings() {
   const s = status;
-  const p = ALL[s.ai.preset];
   const ci = channelInfo();
   const u = s.update;
+  // Settings is complete on its own; the wizard is only the first-run route.
   const updating = u && ['available', 'downloading', 'ready'].includes(u.status);
-  const aiIssue = !p ? null : s.ai.issue === 'need-login' ? t('dash.needLogin') : s.ai.issue === 'need-ai' ? t('dash.needKey') : null;
   let panel = '';
+  let aiAfter = null;
   if (settingsCat === 'ai') {
-    const cur = p ? (s.ai.models[s.ai.preset] || s.ai.defaults[s.ai.preset] || '') : '';
-    const curEffort = p ? (s.ai.efforts?.[s.ai.preset] || s.ai.effortDefaults?.[s.ai.preset]) : null;
-    panel = `<div class="rows">
-      <div class="rowi"><div class="t"><b>${p ? esc(p.name) : warnText(t('dash.notChosen'))}</b>
-        ${aiIssue ? `<span>${warnText(aiIssue)}</span>` : modelLabel(s.ai.preset) ? `<span>${esc(modelLabel(s.ai.preset))}</span>` : ''}</div>
-        <button class="btn small" data-open="ai">${s.ai.issue === 'need-login' ? t('dash.signIn') : t('set.providerSetup')}</button></div>
-      ${p?.models?.length ? `<div class="rowi"><div class="t"><b>${t('set.model')}</b><span>${t('ai.modelText')}</span></div>
-        <select id="set-model" class="select" title="${esc(t('set.model'))}">${p.models.map(([v, name]) =>
-          `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></div>` : ''}
-      ${curEffort ? `<div class="rowi"><div class="t"><b>${t('set.reasoning')}</b><span>${t('ai.effortText')}</span></div>
-        <select id="set-effort" class="select" title="${esc(t('set.reasoning'))}">${['low', 'medium', 'high'].map((e) =>
-          `<option value="${e}" ${e === curEffort ? 'selected' : ''}>${t(`effort.${e}`)}</option>`).join('')}</select></div>` : ''}
-    </div>`;
+    // The same full AI form the wizard's step shows: provider, CLI install and
+    // login, keys, endpoint, model, reasoning, web/tools switches, test.
+    const f = VIEWS.aiForm();
+    aiAfter = f.after;
+    panel = `${f.body}
+      <div class="ai-foot">
+        <button class="btn primary" data-act="saveAi" ${!f.ready || busyAction ? 'disabled' : ''}>${spinner('save', t('ai.save'), t('ai.testing'))}</button>
+        <span class="small faint">${!f.ready ? t('ai.hintSteps') : t('ai.hintTest')}</span>
+      </div>`;
   } else if (settingsCat === 'answers') {
     panel = `<div class="rows">
       ${SEARCHES.includes(s.ai.preset) ? `<div class="rowi"><div class="t"><b>${t('dash.web')}</b><span>${s.ai.webSearch ? t('dash.webOn') : t('dash.webOff')}</span></div>
@@ -2735,7 +2736,9 @@ function renderSettings() {
     <nav class="cats" aria-label="${esc(t('nav.settings'))}">${SET_CATS.map((c) =>
       `<button class="navbtn ${settingsCat === c ? 'on' : ''}" data-cat="${c}">${t(`set.cat.${c}`)}</button>`).join('')}</nav>
     <div class="panel">${panel}</div>
-  </div>`);
+  </div>`, settingsCat === 'ai');
+  // Handlers bind to fresh nodes each render; cheap to re-apply when unchanged.
+  aiAfter?.();
 }
 
 function bindWebSearch() {
@@ -2772,20 +2775,6 @@ function bindAutostart() {
     } catch (e) { toast('bad', esc(e.message)); }
     await refresh(true);
   };
-}
-
-function bindSetAI() {
-  const bind = (id, field) => {
-    const el = $(id);
-    if (!el) return;
-    el.onchange = async () => {
-      try { await api('set-ai', { preset: status.ai.preset, [field]: el.value }); }
-      catch (e) { toast('bad', esc(e.message)); }
-      await refresh(true);
-    };
-  };
-  bind('set-model', 'model');
-  bind('set-effort', 'effort');
 }
 
 // ---------------------------------------------------------------------------
@@ -2851,6 +2840,8 @@ const ACTIONS = {
   pick: () => run('pick', async () => { await api('pick-wow'); }),
   screen: () => run('screen', async () => { await api('screen-settings'); await checkVoice(); }),
   install: installAddon,
+  // Settings ▸ AI: same save-and-test the wizard's Next button runs.
+  saveAi: () => saveAndTest(),
   // The Status and Settings rows install without walking through the wizard.
   installNow: () => run('installNow', async () => {
     const r = await api('install-addon');
@@ -3008,7 +2999,8 @@ function checkCli(id, fresh = false) {
 }
 let codexAutoSearched = false;
 setInterval(() => {
-  if (!stopped && mode === 'wizard' && step === 'ai' && CLI[aiChoice] && !(cli[aiChoice]?.installed && cli[aiChoice]?.loggedIn)) checkCli(aiChoice);
+  const onAiPage = (mode === 'wizard' && step === 'ai') || (mode === 'dash' && view === 'settings' && settingsCat === 'ai');
+  if (!stopped && onAiPage && CLI[aiChoice] && !(cli[aiChoice]?.installed && cli[aiChoice]?.loggedIn)) checkCli(aiChoice);
 }, 3000);
 
 async function checkVoice() {

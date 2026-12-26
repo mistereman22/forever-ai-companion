@@ -43,8 +43,8 @@ view is tall enough to need more than a screen or two of scrolling.
 - **Settings** — everything configurable, grouped into standard
   settings categories.
 
-The current wizard remains a separate flow (opened from Settings); views
-jump into it exactly as "Change"/"Install" buttons do today.
+The wizard stays as the guided first-run flow; after that everything is
+editable directly in the views (see §5 and §7).
 
 ## 3. View: Status (default)
 
@@ -122,24 +122,23 @@ Settings
 ─────────────┬─────────────────────────────────────────────
 AI           │  AI
 Answers      │  ──────────────────────────────────────────
-Transfer     │  Provider      Claude (subscription)  [Change…]
-General      │  Model        Sonnet ▾
-About        │  Reasoning    Balanced ▾
-             │  API key      ••••••3f  [Replace…]
-             │
-             │  Answers
+Transfer     │  (◉ Claude Code (subscription)  ● recommended)
+General      │  ( ) Claude (API key)   ( ) Codex …)
+About        │  Setup — Claude Code
+             │   1. CLI installed                    [Check]
+             │   2. Signed in as nick@…              [Sign in]
+             │   3. Model  (◉ Sonnet  ○ Opus …)
+             │   4. Reasoning  (○ Low  ◉ Balanced …)
+             │   5. Web search [●]   Character data tools [○]
              │  ──────────────────────────────────────────
-             │  Web search            Search guides…      [●]
-             │  Character data tools                       [○]
-             │  Guide                  reviewed 13 Nov     [Check]
-             │  Custom notes folder    knowledge\          [Open]
+             │  [ Save & test ]   ✓ Works · answered in 3.1s
 ```
 
 Category contents:
 
 | Category | Contains (all existing controls) |
 |---|---|
-| **AI** | provider and its state; **model** and **reasoning** selects that save on the spot; an explicit "Setup assistant…" button for changing provider, keys or sign-in (the only remaining entry into the wizard after first run) |
+| **AI** | the complete setup: provider choice cards and the chosen provider's steps (CLI install/login, API key, endpoint, model, reasoning, web/tools switches) — the same form the wizard's step uses — plus a "Save & test" button with the test result |
 | **Answers** | web search toggle, character-data tools toggle, guide + check-updates, notes folder |
 | **Transfer** | question delivery: TTS voice / on-screen line radio, install/fix voice, screen-recording permission state |
 | **General** | open at Windows startup, when-closing-window dropdown, updates (channel + check now + "update now" when available) |
@@ -158,7 +157,7 @@ the update state when the user goes looking.
 | Current element | New location |
 |---|---|
 | Top bar (logo, name, version, pill) | unchanged, spans full width |
-| Wizard (entire setup flow) | unchanged flow, entered from Settings ▸ AI ▸ Change, Add-on ▸ Reinstall, Transfer ▸ …, About ▸ Run setup, or first-run |
+| Wizard (entire setup flow) | unchanged flow, entered on first run or from Settings ▸ About ▸ "Run setup" (the single re-entry button) |
 | "Everything is working" / "Something needs setting up" banner | removed; absence of an Issues section *is* "working" |
 | "Version available" banner | Status ▸ Issues with Update action; also visible in Settings ▸ General |
 | "Update the TTS voice" banner | Status ▸ Issues with Update action |
@@ -179,7 +178,7 @@ the update state when the user goes looking.
 - `renderDash()` became `renderShell()` + `renderStatus()`,
   `renderHistory()`, `renderSettings()`; the shared channel logic moved to
   `channelInfo()`. Event wiring is one `bindShell()` (`#app [data-act]`,
-  `[data-open]`, `[data-ch]`, `[data-cat]`, `[data-hopen]`, `[data-hselect]`).
+  `[data-viewgo]`, `[data-ch]`, `[data-cat]`, `[data-hopen]`, `[data-hselect]`).
 - New CSS: the grid wrapper, nav buttons (`.navbtn`), status rows
   (`.strow`/`.sdot`), issue rows (`.issue`), activity rows (`.arow`), the
   history master–detail (`.hist`), and the settings two-pane (`.sett`).
@@ -193,14 +192,18 @@ the update state when the user goes looking.
   redraw the same way the wizard's inputs already did.
 - Below 960px the nav becomes a horizontal tab strip and both two-pane
   layouts stack, mirroring the existing 780px wizard behavior.
-- i18n: 20 new keys per language (en/es/de) for the nav, status labels,
+- i18n: 16 new keys per language (en/es/de) for the nav, status labels,
   history search/labels, and settings categories; the banner strings the
   old dashboard used (`dash.ok`, `sec.essential`, …) remain in the
   dictionaries but are no longer referenced.
-- The wizard is first-run only: Status edits without it — Game opens the
-  native folder picker (`pick-wow`), Add-on installs on the spot
-  (`install-addon` + toast, "restart the game" when WoW is open), the AI
-  row jumps to Settings ▸ AI, and Settings ▸ AI saves model/reasoning
-  changes through the same `set-ai` endpoint the wizard uses. Only the
-  explicit "Setup assistant…" button (provider changes, keys, sign-in)
-  re-enters the wizard.
+- Settings needs no wizard: the wizard's AI step body was factored into a
+  shared `VIEWS.aiForm()` (provider cards, per-provider setup steps, key,
+  endpoint, model, reasoning, web/tools switches, test result) that both
+  the wizard step and Settings ▸ AI render, saving through the same
+  `saveAndTest()` → `set-ai` path. Its inputs survive the 2 s poll because
+  the AI panel re-renders with the value-preserving `swapHtml`. The only
+  wizard entry after first run is the single "Run setup" button in
+  Settings ▸ About. Status edits around it: Game opens the native folder
+  picker (`pick-wow`), Add-on installs on the spot (`install-addon` +
+  toast, "restart the game" when WoW is open), the AI row and the AI-issue
+  "Review" line jump to Settings ▸ AI.
