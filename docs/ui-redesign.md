@@ -139,7 +139,7 @@ Category contents:
 
 | Category | Contains (all existing controls) |
 |---|---|
-| **AI** | provider, model, reasoning effort, API key / sign-in (link into wizard for the guided flow) |
+| **AI** | provider and its state; **model** and **reasoning** selects that save on the spot; an explicit "Setup assistant…" button for changing provider, keys or sign-in (the only remaining entry into the wizard after first run) |
 | **Answers** | web search toggle, character-data tools toggle, guide + check-updates, notes folder |
 | **Transfer** | question delivery: TTS voice / on-screen line radio, install/fix voice, screen-recording permission state |
 | **General** | open at Windows startup, when-closing-window dropdown, updates (channel + check now + "update now" when available) |
@@ -193,7 +193,14 @@ the update state when the user goes looking.
   redraw the same way the wizard's inputs already did.
 - Below 960px the nav becomes a horizontal tab strip and both two-pane
   layouts stack, mirroring the existing 780px wizard behavior.
-- i18n: 16 new keys per language (en/es/de) for the nav, status labels,
+- i18n: 20 new keys per language (en/es/de) for the nav, status labels,
   history search/labels, and settings categories; the banner strings the
   old dashboard used (`dash.ok`, `sec.essential`, …) remain in the
   dictionaries but are no longer referenced.
+- The wizard is first-run only: Status edits without it — Game opens the
+  native folder picker (`pick-wow`), Add-on installs on the spot
+  (`install-addon` + toast, "restart the game" when WoW is open), the AI
+  row jumps to Settings ▸ AI, and Settings ▸ AI saves model/reasoning
+  changes through the same `set-ai` endpoint the wizard uses. Only the
+  explicit "Setup assistant…" button (provider changes, keys, sign-in)
+  re-enters the wizard.

@@ -782,6 +782,10 @@ const I18N = {
     'set.cat.general': 'General',
     'set.cat.about': 'About',
     'set.version': 'Version',
+    'set.providerSetup': 'Setup assistant…',
+    'set.model': 'Model',
+    'set.reasoning': 'Reasoning',
+    'st.review': 'Review',
     'toast.closeAsk': 'We\'ll ask you when you close the window.',
     'toast.closeTray': 'When you close the window, the app will keep running next to the clock.',
     'toast.closeQuit': 'When you close the window, the app will quit.',
@@ -1204,6 +1208,10 @@ const I18N = {
     'set.cat.general': 'General',
     'set.cat.about': 'Acerca de',
     'set.version': 'Versión',
+    'set.providerSetup': 'Asistente de configuración…',
+    'set.model': 'Modelo',
+    'set.reasoning': 'Razonamiento',
+    'st.review': 'Revisar',
     'toast.closeAsk': 'Te preguntaremos al cerrar la ventana.',
     'toast.closeTray': 'Al cerrar la ventana, la app seguirá funcionando junto al reloj.',
     'toast.closeQuit': 'Al cerrar la ventana, la app se cerrará.',
@@ -1626,6 +1634,10 @@ const I18N = {
     'set.cat.general': 'Allgemein',
     'set.cat.about': 'Info',
     'set.version': 'Version',
+    'set.providerSetup': 'Setup-Assistent…',
+    'set.model': 'Modell',
+    'set.reasoning': 'Reasoning',
+    'st.review': 'Prüfen',
     'toast.closeAsk': 'Wir fragen dich, wenn du das Fenster schließt.',
     'toast.closeTray': 'Wenn du das Fenster schließt, läuft die App neben der Uhr weiter.',
     'toast.closeQuit': 'Wenn du das Fenster schließt, wird die App beendet.',
@@ -2537,7 +2549,7 @@ document.querySelectorAll('#viewnav .navbtn').forEach((b) => { b.onclick = () =>
 function bindShell() {
   document.querySelectorAll('#app [data-open]').forEach((b) => { b.onclick = () => openWizard(b.dataset.open, true); });
   document.querySelectorAll('#app [data-act]').forEach((b) => { b.onclick = () => ACTIONS[b.dataset.act](); });
-  document.querySelectorAll('#app .navbtn[data-viewgo]').forEach((b) => { b.onclick = () => { view = b.dataset.viewgo; render(); }; });
+  document.querySelectorAll('#app .navbtn[data-viewgo]').forEach((b) => { b.onclick = () => { view = b.dataset.viewgo; if (b.dataset.cat) settingsCat = b.dataset.cat; render(); }; });
   document.querySelectorAll('#app .cats .navbtn').forEach((b) => { b.onclick = () => { settingsCat = b.dataset.cat; render(); }; });
   document.querySelectorAll('#app [data-hopen]').forEach((b) => { b.onclick = () => { histSel = b.dataset.hopen; view = 'history'; render(); }; });
   document.querySelectorAll('#app [data-hselect]').forEach((b) => { b.onclick = () => { histSel = b.dataset.hselect; render(); }; });
@@ -2564,6 +2576,7 @@ function bindShell() {
   bindAutostart();
   bindWebSearch();
   bindContextTools();
+  bindSetAI();
 }
 
 const warnText = (text) => `<span style="color:var(--warn)">${text}</span>`;
@@ -2586,7 +2599,7 @@ function renderStatus() {
   const issues = [];
   if (!ok) issues.push(issue('warn', esc(s.problem || t('dash.missingText'))));
   if (aiIssue) issues.push(issue('bad', `${esc(p?.name)}: ${esc(aiIssue)}`,
-    `<button class="btn primary small" data-open="ai">${s.ai.issue === 'need-login' ? t('dash.signIn') : t('btn.change')}</button>`));
+    `<button class="btn primary small" data-viewgo="settings" data-cat="ai">${t('st.review')}</button>`));
   if (updating) issues.push(issue('info', `<b>${t('upd.title', { v: esc(u.latest) })}</b> ${t('upd.text')}`,
     `<button class="btn primary small" data-act="update" ${busyAction || u.status === 'downloading' ? 'disabled' : ''}>${u.status === 'downloading' || busyAction === 'update' ? `<span class="spin"></span>${t('upd.downloading', { n: u.progress || 0 })}` : t('upd.now')}</button>
      <a class="btn small" href="${esc(u.notesUrl)}" target="_blank" rel="noopener">${t('upd.notes')}</a>`));
@@ -2607,12 +2620,12 @@ function renderStatus() {
     <div class="section-title">${t('nav.status')}</div>
     <div class="stable">
       ${stRow(t('dash.game'), s.wow.valid ? 'ok' : 'warn', s.wow.valid ? esc(s.wow.dir) : warnText(t('dash.notFound')),
-        `<button class="btn small" data-open="game">${t('btn.change')}</button>`)}
+        `<button class="btn small" data-act="pick">${t('btn.change')}</button>`)}
       ${stRow(t('dash.addon'), s.wow.addonInstalled ? 'ok' : 'warn', s.wow.addonInstalled ? t('dash.addonInstalled', { v: esc(s.wow.addonVersion) }) : warnText(t('dash.notInstalled')),
-        `<button class="btn small" data-open="addon">${s.wow.addonInstalled ? t('btn.reinstall') : t('btn.install')}</button>`)}
+        `<button class="btn small" data-act="installNow" ${busyAction ? 'disabled' : ''}>${spinner('installNow', s.wow.addonInstalled ? t('btn.reinstall') : t('btn.install'), t('busy.installing'))}</button>`)}
       ${stRow(t('st.aiProvider'), p && !aiIssue ? 'ok' : 'warn',
         p ? `${esc(p.name)}${modelLabel(s.ai.preset) ? ' · ' + esc(modelLabel(s.ai.preset)) : ''}${aiIssue ? ` · ${warnText(aiIssue)}` : ''}` : warnText(t('dash.notChosen')),
-        `<button class="btn small" data-open="ai">${s.ai.issue === 'need-login' ? t('dash.signIn') : t('btn.change')}</button>`)}
+        `<button class="btn small" data-viewgo="settings" data-cat="ai">${t('btn.change')}</button>`)}
       ${voice ? stRow(t('dash.channel'), ci.chMark,
         `${ci.stripChosen ? t('dash.chOptStrip') : t('dash.chOptVoice')}${ci.via ? ` · ${ci.via}` : ''}`, ci.seg) : ''}
     </div>
@@ -2665,10 +2678,19 @@ function renderSettings() {
   const aiIssue = !p ? null : s.ai.issue === 'need-login' ? t('dash.needLogin') : s.ai.issue === 'need-ai' ? t('dash.needKey') : null;
   let panel = '';
   if (settingsCat === 'ai') {
-    const aiSub = p ? `${modelLabel(s.ai.preset) ? esc(modelLabel(s.ai.preset)) : ''}${aiIssue ? `${p && modelLabel(s.ai.preset) ? ' · ' : ''}${warnText(aiIssue)}` : ''}` : warnText(t('dash.notChosen'));
-    panel = `<div class="rows"><div class="rowi"><div class="t"><b>${p ? esc(p.name) : warnText(t('dash.notChosen'))}</b>
-      ${aiSub ? `<span>${aiSub}</span>` : ''}</div>
-      <button class="btn small" data-open="ai">${s.ai.issue === 'need-login' ? t('dash.signIn') : t('btn.change')}</button></div></div>`;
+    const cur = p ? (s.ai.models[s.ai.preset] || s.ai.defaults[s.ai.preset] || '') : '';
+    const curEffort = p ? (s.ai.efforts?.[s.ai.preset] || s.ai.effortDefaults?.[s.ai.preset]) : null;
+    panel = `<div class="rows">
+      <div class="rowi"><div class="t"><b>${p ? esc(p.name) : warnText(t('dash.notChosen'))}</b>
+        ${aiIssue ? `<span>${warnText(aiIssue)}</span>` : modelLabel(s.ai.preset) ? `<span>${esc(modelLabel(s.ai.preset))}</span>` : ''}</div>
+        <button class="btn small" data-open="ai">${s.ai.issue === 'need-login' ? t('dash.signIn') : t('set.providerSetup')}</button></div>
+      ${p?.models?.length ? `<div class="rowi"><div class="t"><b>${t('set.model')}</b><span>${t('ai.modelText')}</span></div>
+        <select id="set-model" class="select" title="${esc(t('set.model'))}">${p.models.map(([v, name]) =>
+          `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></div>` : ''}
+      ${curEffort ? `<div class="rowi"><div class="t"><b>${t('set.reasoning')}</b><span>${t('ai.effortText')}</span></div>
+        <select id="set-effort" class="select" title="${esc(t('set.reasoning'))}">${['low', 'medium', 'high'].map((e) =>
+          `<option value="${e}" ${e === curEffort ? 'selected' : ''}>${t(`effort.${e}`)}</option>`).join('')}</select></div>` : ''}
+    </div>`;
   } else if (settingsCat === 'answers') {
     panel = `<div class="rows">
       ${SEARCHES.includes(s.ai.preset) ? `<div class="rowi"><div class="t"><b>${t('dash.web')}</b><span>${s.ai.webSearch ? t('dash.webOn') : t('dash.webOff')}</span></div>
@@ -2752,6 +2774,20 @@ function bindAutostart() {
   };
 }
 
+function bindSetAI() {
+  const bind = (id, field) => {
+    const el = $(id);
+    if (!el) return;
+    el.onchange = async () => {
+      try { await api('set-ai', { preset: status.ai.preset, [field]: el.value }); }
+      catch (e) { toast('bad', esc(e.message)); }
+      await refresh(true);
+    };
+  };
+  bind('set-model', 'model');
+  bind('set-effort', 'effort');
+}
+
 // ---------------------------------------------------------------------------
 // Actions
 // ---------------------------------------------------------------------------
@@ -2815,6 +2851,11 @@ const ACTIONS = {
   pick: () => run('pick', async () => { await api('pick-wow'); }),
   screen: () => run('screen', async () => { await api('screen-settings'); await checkVoice(); }),
   install: installAddon,
+  // The Status and Settings rows install without walking through the wizard.
+  installNow: () => run('installNow', async () => {
+    const r = await api('install-addon');
+    toast(r.wowRunning ? 'warn' : 'ok', `<b>${t(r.wowRunning ? 'addon.restart' : 'addon.installed')}</b><br>${esc(r.wowRunning ? t('addon.restartText') : t('addon.safe'))}`, 8000);
+  }),
   'cli-install': async () => {
     const id = aiChoice;
     try {
