@@ -718,7 +718,7 @@ const I18N = {
     'dash.testMode': '<b>You\'re in Test mode:</b> once you see it works, choose an AI.',
     'dash.missing': 'Something still needs setting up',
     'dash.missingText': 'Check what\'s marked below.',
-    'dash.game': 'Game',
+    'dash.game': 'Installation Folder',
     'dash.notFound': 'Not found',
     'dash.addon': 'Addon',
     'dash.addonInstalled': 'Installed · version {v}',
@@ -1172,7 +1172,7 @@ const I18N = {
     'dash.testMode': '<b>Estás en Modo prueba:</b> cuando veas que funciona, elige una IA.',
     'dash.missing': 'Falta algo por configurar',
     'dash.missingText': 'Revisa lo que está marcado abajo.',
-    'dash.game': 'Juego',
+    'dash.game': 'Carpeta de instalación',
     'dash.notFound': 'No encontrado',
     'dash.addon': 'Addon',
     'dash.addonInstalled': 'Instalado · versión {v}',
@@ -1626,7 +1626,7 @@ const I18N = {
     'dash.testMode': '<b>Du bist im Testmodus:</b> Sobald du siehst, dass alles klappt, wähl eine KI.',
     'dash.missing': 'Es muss noch etwas eingerichtet werden',
     'dash.missingText': 'Schau dir die markierten Punkte unten an.',
-    'dash.game': 'Spiel',
+    'dash.game': 'Installationsordner',
     'dash.notFound': 'Nicht gefunden',
     'dash.addon': 'Addon',
     'dash.addonInstalled': 'Installiert · Version {v}',
@@ -2731,13 +2731,6 @@ function renderStatus() {
     <div class="stable">
       ${stRow(t('dash.game'), s.wow.valid ? 'ok' : 'warn', s.wow.valid ? esc(s.wow.dir) : warnText(t('dash.notFound')),
         `<button class="btn small" data-act="pick">${t('btn.change')}</button>`)}
-      ${stRow(t('dash.addon'), s.wow.addonInstalled ? 'ok' : 'warn', s.wow.addonInstalled ? t('dash.addonInstalled', { v: esc(s.wow.addonVersion) }) : warnText(t('dash.notInstalled')),
-        `<button class="btn small" data-act="installNow" ${busyAction ? 'disabled' : ''}>${spinner('installNow', s.wow.addonInstalled ? t('btn.reinstall') : t('btn.install'), t('busy.installing'))}</button>`)}
-      ${stRow(t('st.aiProvider'), p && !aiIssue ? 'ok' : 'warn',
-        p ? `${esc(p.name)}${modelLabel(s.ai.preset) ? ' · ' + esc(modelLabel(s.ai.preset)) : ''}${aiIssue ? ` · ${warnText(aiIssue)}` : ''}` : warnText(t('dash.notChosen')),
-        `<button class="btn small" data-viewgo="settings" data-cat="ai">${t('btn.change')}</button>`)}
-      ${voice ? stRow(t('dash.channel'), ci.chMark,
-        `${ci.stripChosen ? t('dash.chOptStrip') : t('dash.chOptVoice')}${ci.via ? ` · ${ci.via}` : ''}`, ci.seg) : ''}
       ${(() => {
         const db = s.gameDb || {};
         const counts = [];
@@ -2757,6 +2750,13 @@ function renderStatus() {
         return stRow(t('st.gameData'), mark, state,
           `<button class="btn small" data-act="gameDbRefresh" ${busyAction || !s.wow.valid || db.refreshing ? 'disabled' : ''}>${spinner('gameDbRefresh', t('btn.refresh'), t('busy.refreshing'))}</button>`);
       })()}
+      ${stRow(t('dash.addon'), s.wow.addonInstalled ? 'ok' : 'warn', s.wow.addonInstalled ? t('dash.addonInstalled', { v: esc(s.wow.addonVersion) }) : warnText(t('dash.notInstalled')),
+        `<button class="btn small" data-act="installNow" ${busyAction ? 'disabled' : ''}>${spinner('installNow', s.wow.addonInstalled ? t('btn.reinstall') : t('btn.install'), t('busy.installing'))}</button>`)}
+      ${stRow(t('st.aiProvider'), p && !aiIssue ? 'ok' : 'warn',
+        p ? `${esc(p.name)}${modelLabel(s.ai.preset) ? ' · ' + esc(modelLabel(s.ai.preset)) : ''}${aiIssue ? ` · ${warnText(aiIssue)}` : ''}` : warnText(t('dash.notChosen')),
+        `<button class="btn small" data-viewgo="settings" data-cat="ai">${t('btn.change')}</button>`)}
+      ${voice ? stRow(t('dash.channel'), ci.chMark,
+        `${ci.stripChosen ? t('dash.chOptStrip') : t('dash.chOptVoice')}${ci.via ? ` · ${ci.via}` : ''}`, ci.seg) : ''}
     </div>
     ${issues.length ? `<div class="section-title">${t('st.issues')}</div><div class="stable">${issues.join('')}</div>` : ''}
     <div class="section-head"><div class="section-title">${t('dash.recent')}</div>
