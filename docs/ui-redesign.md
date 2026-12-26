@@ -1,12 +1,15 @@
 # Companion Dashboard Redesign
 
 Files: `companion/src/app/ui.html` (UI and rendering in `renderDash()`).
-The window opens at 1000×430 as an Edge app window (`system.js → openWindow`);
-like any app window, Edge remembers a manual resize and uses it next time, so
-the default only shows on a profile that has never hosted the window. (An
-earlier attempt to force the default with a dedicated `--user-data-dir` was
-reverted: a fresh Edge profile auto-signs in with the Microsoft account
-registered on the Windows device, which users rightly read as an intrusion.)
+On Windows the app has no window of its own: `system.js → openWindow` starts
+`msedge --app=<url> --window-size=1000,430`, and macOS gets a native `NSWindow`
+(`macos/App.swift`). The flag only applies when the launch starts the Edge
+process; joining an already-running Edge ignores it (verified on real Edge), so
+`ui.html` sizes the window itself on load — the default or the size the user
+left it at, kept in `localStorage` — and skips the resize while maximized.
+(An earlier attempt to force the default with a dedicated `--user-data-dir`
+was reverted: a fresh Edge profile auto-signs in with the Microsoft account
+registered on the device, which users rightly read as an intrusion.)
 
 ## 1. The core problem
 
