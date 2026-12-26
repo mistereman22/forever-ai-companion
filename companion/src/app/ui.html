@@ -3047,7 +3047,7 @@ async function refresh(force = false) {
 (function ownWindowSize() {
   if (!/Windows/.test(navigator.userAgent) || !/Edg\//.test(navigator.userAgent)) return;
   const KEY = 'faic.window-size';
-  const DEFAULT = [1000, 430];
+  const DEFAULT = [1280, 720];
   let want = DEFAULT;
   try {
     const v = JSON.parse(localStorage.getItem(KEY));

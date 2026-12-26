@@ -2,7 +2,7 @@
 
 Files: `companion/src/app/ui.html` (UI and rendering in `renderDash()`).
 On Windows the app has no window of its own: `system.js → openWindow` starts
-`msedge --app=<url> --window-size=1000,430`, and macOS gets a native `NSWindow`
+`msedge --app=<url> --window-size=1280,720`, and macOS gets a native `NSWindow`
 (`macos/App.swift`). The flag only applies when the launch starts the Edge
 process; joining an already-running Edge ignores it (verified on real Edge), so
 `ui.html` sizes the window itself on load — the default or the size the user

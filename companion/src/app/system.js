@@ -226,7 +226,7 @@ export function openWindow(url) {
     path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
     path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
   ].find((p) => fs.existsSync(p));
-  if (edge) detached(edge, [`--app=${url}`, '--window-size=1000,430']);
+  if (edge) detached(edge, [`--app=${url}`, '--window-size=1280,720']);
   else detached('rundll32.exe', ['url.dll,FileProtocolHandler', url]);
 }
 
