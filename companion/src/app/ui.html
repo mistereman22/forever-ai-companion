@@ -7,314 +7,651 @@
 <link rel="icon" type="image/png" href="/icon.png">
 <style>
   :root {
-    --bg: #0e1014;
-    --surface: #161a21;
-    --surface-2: #1d222b;
-    --surface-3: #252b36;
-    --line: #2a303b;
-    --line-2: #363d4a;
-    --text: #eef1f6;
-    --muted: #a3abb9;
-    --faint: #737c8c;
-    --accent: #5b8cff;
-    --accent-2: #3f6fe6;
-    --accent-soft: rgba(91, 140, 255, .14);
-    --ok: #3ccf7a;
-    --ok-soft: rgba(60, 207, 122, .13);
-    --warn: #f5b43c;
-    --warn-soft: rgba(245, 180, 60, .13);
-    --bad: #f26b5b;
-    --bad-soft: rgba(242, 107, 91, .13);
-    --radius: 12px;
+    --bg: #0e1116;
+    --chrome: #0a0c10;
+    --surface: #141820;
+    --surface-2: #1a1f2a;
+    --surface-3: #222836;
+    --line: #232934;
+    --line-2: #313948;
+    --line-accent: rgba(212, 168, 75, .38);
+    --text: #eaecef;
+    --muted: #9aa3b2;
+    --faint: #6b7485;
+    --accent: #d4a84b;
+    --accent-2: #e0b860;
+    --accent-ink: #141007;
+    --accent-soft: rgba(212, 168, 75, .12);
+    --steel: #8fb4e8;
+    --steel-soft: rgba(143, 180, 232, .11);
+    --ok: #48be78;
+    --ok-soft: rgba(72, 190, 120, .12);
+    --warn: #e5a93c;
+    --warn-soft: rgba(229, 169, 60, .12);
+    --bad: #e05d53;
+    --bad-soft: rgba(224, 93, 83, .13);
+    --radius: 8px;
+    --radius-sm: 6px;
+    --mono: "Cascadia Mono", "Consolas", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --top-h: 52px;
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body { background: var(--bg); color: var(--text); font: 15px/1.55 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
-  a { color: var(--accent); }
-  code, kbd { font-family: Consolas, monospace; font-size: 13px; background: var(--surface-3); border: 1px solid var(--line-2); border-radius: 6px; padding: 1px 7px; }
+  html, body { height: 100%; margin: 0; color-scheme: dark; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--steel); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, kbd {
+    font-family: var(--mono); font-size: 12.5px;
+    background: var(--surface-2); border: 1px solid var(--line-2);
+    border-radius: 4px; padding: 1px 6px; color: var(--text);
+  }
   kbd { border-bottom-width: 2px; }
   .hidden { display: none !important; }
   .muted { color: var(--muted); }
   .faint { color: var(--faint); }
-  .small { font-size: 13px; }
-  h1, h2, h3 { margin: 0; font-weight: 650; letter-spacing: -.01em; }
+  .small { font-size: 12.5px; }
+  .mono { font-family: var(--mono); font-size: 12.5px; }
+  .num { font-variant-numeric: tabular-nums; }
+  h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -.015em; }
 
-  /* Top bar ----------------------------------------------------------------- */
-  .top { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: #0b0d11; height: 63px; }
-  .logo { width: 36px; height: 36px; flex: none; }
-  .logo svg { width: 20px; height: 20px; }
-  .top .name { font-weight: 650; font-size: 16px; }
-  .top .ver { color: var(--faint); font-size: 12.5px; margin-left: 6px; }
-  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 99px; font-size: 13px; font-weight: 600; white-space: nowrap; }
-  .chip.ok { color: var(--ok); background: var(--ok-soft); }
-  .chip.warn { color: var(--warn); background: var(--warn-soft); }
-  .chip.bad { color: var(--bad); background: var(--bad-soft); }
-  .chip .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  /* Scrollbars --------------------------------------------------------------- */
+  * { scrollbar-width: thin; scrollbar-color: #2b3240 transparent; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #2b3240; border-radius: 4px; border: 2px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background: #3b4456; border: 2px solid transparent; background-clip: content-box; }
+
+  /* Top bar ------------------------------------------------------------------ */
+  .top {
+    display: flex; align-items: center; gap: 11px; padding: 0 20px;
+    border-bottom: 1px solid var(--line);
+    background: var(--chrome);
+    height: var(--top-h);
+    box-shadow: inset 0 -1px 0 rgba(212, 168, 75, .08);
+    user-select: none;
+  }
+  .logo { width: 26px; height: 26px; flex: none; display: block; }
+  .top .brand { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .top .name { font-weight: 650; font-size: 14.5px; letter-spacing: -.01em; color: var(--text); }
+  .top .ver { font-family: var(--mono); color: var(--faint); font-size: 11.5px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 3px 10px; border-radius: var(--radius-sm);
+    font-size: 12.5px; font-weight: 600; white-space: nowrap;
+    border: 1px solid transparent;
+  }
+  .chip.ok { color: var(--ok); background: var(--ok-soft); border-color: rgba(72, 190, 120, .24); }
+  .chip.warn { color: var(--warn); background: var(--warn-soft); border-color: rgba(229, 169, 60, .26); }
+  .chip.bad { color: var(--bad); background: var(--bad-soft); border-color: rgba(224, 93, 83, .28); }
+  .chip .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .top .chip { margin-left: auto; }
 
-  /* Wizard layout --------------------------------------------------------- */
-  .wizard { display: grid; grid-template-columns: 250px 1fr; height: calc(100% - 63px); }
-  .steps { padding: 24px 16px; border-right: 1px solid var(--line); overflow-y: auto; }
+  /* Wizard layout ------------------------------------------------------------ */
+  .wizard { display: grid; grid-template-columns: 236px 1fr; height: calc(100% - var(--top-h)); }
+  .steps { padding: 20px 12px; border-right: 1px solid var(--line); background: var(--chrome); overflow-y: auto; }
   .steps ol { list-style: none; margin: 0; padding: 0; }
   .steps li { position: relative; }
-  .steps li:not(:last-child)::after { content: ""; position: absolute; left: 21px; top: 42px; bottom: -6px; width: 2px; background: var(--line); }
-  .steps li.done:not(:last-child)::after { background: var(--ok); opacity: .5; }
+  .steps li:not(:last-child)::after {
+    content: ""; position: absolute; left: 19px; top: 38px; bottom: -4px; width: 1px; background: var(--line-2);
+  }
+  .steps li.done:not(:last-child)::after { background: rgba(72, 190, 120, .45); }
   .steps button {
-    width: 100%; display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 8px 8px 14px; border-radius: 10px;
+    width: 100%; display: flex; gap: 11px; align-items: flex-start; text-align: left;
+    padding: 8px 8px 13px; border-radius: var(--radius-sm);
     background: none; border: none; color: var(--muted); font: inherit; cursor: pointer;
   }
   .steps button:disabled { cursor: default; }
   .steps button:not(:disabled):hover { background: var(--surface); }
   .steps .num {
-    width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 700; font-size: 13px;
-    border: 2px solid var(--line-2); color: var(--faint); background: var(--bg); position: relative; z-index: 1;
+    width: 24px; height: 24px; border-radius: 50%; flex: none;
+    display: grid; place-items: center; font-weight: 650; font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    border: 1px solid var(--line-2); color: var(--faint); background: var(--surface);
+    position: relative; z-index: 1; margin-top: 1px;
   }
-  .steps li.done .num { background: var(--ok); border-color: var(--ok); color: #06210f; }
-  .steps li.current .num { border-color: var(--accent); color: #fff; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
-  .steps b { display: block; font-weight: 600; color: var(--text); font-size: 14.5px; line-height: 1.3; margin-top: 3px; }
+  .steps li.done .num { background: var(--ok-soft); border-color: rgba(72, 190, 120, .5); color: var(--ok); }
+  .steps li.current .num { border-color: var(--accent); color: var(--accent-ink); background: var(--accent); }
+  .steps b { display: block; font-weight: 600; color: var(--text); font-size: 13.5px; line-height: 1.3; }
   .steps li:not(.done):not(.current) b { color: var(--muted); }
-  .steps small { display: block; font-size: 12.5px; color: var(--faint); line-height: 1.35; margin-top: 2px; }
-  .steps .opt { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--faint); margin-left: 6px; font-weight: 600; }
+  .steps small { display: block; font-size: 12px; color: var(--faint); line-height: 1.35; margin-top: 2px; }
+  .steps .opt {
+    font-size: 10px; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--faint); margin-left: 6px; font-weight: 600;
+  }
 
   .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  .page { flex: 1; overflow-y: auto; padding: 32px 40px 28px; }
+  .page { flex: 1; overflow-y: auto; padding: 28px 36px 28px; }
   .page-inner { max-width: 680px; }
-  .kicker { color: var(--accent); font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-  .page h1 { font-size: 26px; line-height: 1.25; }
-  .lead { color: var(--muted); font-size: 16px; margin: 8px 0 22px; }
-  .footer { display: flex; align-items: center; gap: 10px; padding: 14px 40px; border-top: 1px solid var(--line); background: #0b0d11; }
-  .footer .hint { color: var(--faint); font-size: 13px; margin-right: auto; }
-
-  /* Buttons ----------------------------------------------------------------- */
-  .btn {
-    font: inherit; font-weight: 600; font-size: 14.5px; padding: 9px 18px; border-radius: 9px; cursor: pointer;
-    background: var(--surface-3); color: var(--text); border: 1px solid var(--line-2); transition: background .12s, border-color .12s;
-    display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  .kicker {
+    color: var(--accent); font-size: 11.5px; font-weight: 650;
+    text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px;
   }
-  .btn:hover:not(:disabled) { border-color: #4a5262; background: #2b3240; }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .page h1 { font-size: 22px; line-height: 1.25; }
+  .lead { color: var(--muted); font-size: 14.5px; margin: 7px 0 20px; line-height: 1.55; }
+  .footer {
+    display: flex; align-items: center; gap: 10px; padding: 12px 36px;
+    border-top: 1px solid var(--line); background: var(--chrome);
+  }
+  .footer .hint { color: var(--faint); font-size: 12.5px; margin-right: auto; }
+
+  /* Buttons ------------------------------------------------------------------ */
+  .btn {
+    font: inherit; font-weight: 600; font-size: 13.5px; padding: 7px 14px;
+    border-radius: var(--radius-sm); cursor: pointer;
+    background: var(--surface-3); color: var(--text); border: 1px solid var(--line-2);
+    transition: background .12s, border-color .12s, color .12s;
+    display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+    text-decoration: none;
+  }
+  .btn:hover:not(:disabled) { border-color: #465064; background: #293142; text-decoration: none; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   .btn.primary:hover:not(:disabled) { background: var(--accent-2); border-color: var(--accent-2); }
   .btn.ghost { background: none; border-color: transparent; color: var(--muted); }
   .btn.ghost:hover:not(:disabled) { color: var(--text); background: var(--surface-2); border-color: transparent; }
-  .btn.danger { color: var(--bad); }
-  .btn.small { padding: 6px 12px; font-size: 13.5px; }
+  .btn.danger { color: var(--bad); border-color: rgba(224, 93, 83, .35); background: var(--bad-soft); }
+  .btn.danger:hover:not(:disabled) { background: rgba(224, 93, 83, .22); border-color: rgba(224, 93, 83, .55); }
+  .btn.small { padding: 5px 11px; font-size: 12.5px; }
   .btn:disabled { opacity: .45; cursor: not-allowed; }
   .btn:focus-visible, .switch input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .spin { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; display: inline-block; flex: none; }
+  .spin {
+    width: 13px; height: 13px; border: 2px solid rgba(255, 255, 255, .24);
+    border-top-color: currentColor; border-radius: 50%; animation: spin .75s linear infinite;
+    display: inline-block; flex: none;
+  }
+  .btn.primary .spin { border-color: rgba(20, 16, 7, .25); border-top-color: var(--accent-ink); }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* Content blocks ------------------------------------------------------------ */
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 14px; }
-  .card h3 { font-size: 16px; margin-bottom: 4px; }
-  .callout { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: var(--radius); margin-bottom: 14px; border: 1px solid; }
-  .callout .ic { width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; }
-  .callout .ic svg { width: 17px; height: 17px; }
-  .callout > div > b { display: block; font-size: 15.5px; margin-bottom: 2px; }
-  .callout p { margin: 0; color: var(--muted); }
+  /* Content blocks ----------------------------------------------------------- */
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 16px 18px; margin-bottom: 14px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+  }
+  .card h3 { font-size: 14.5px; margin-bottom: 4px; }
+  .callout {
+    display: flex; gap: 12px; align-items: flex-start; padding: 12px 15px;
+    border-radius: var(--radius); margin-bottom: 14px;
+    border: 1px solid var(--line); border-left-width: 3px;
+    background: var(--surface);
+  }
+  .callout .ic { width: 20px; height: 20px; flex: none; display: grid; place-items: center; margin-top: 1px; }
+  .callout .ic svg { width: 16px; height: 16px; }
+  .callout > div > b { display: block; font-size: 13.5px; margin-bottom: 2px; color: var(--text); }
+  .callout p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.48; }
   .callout > div { min-width: 0; flex: 1; }
-  .callout.ok { background: var(--ok-soft); border-color: rgba(60,207,122,.35); } .callout.ok .ic { background: var(--ok); }
-  .callout.warn { background: var(--warn-soft); border-color: rgba(245,180,60,.35); } .callout.warn .ic { background: var(--warn); }
-  .callout.bad { background: var(--bad-soft); border-color: rgba(242,107,91,.35); } .callout.bad .ic { background: var(--bad); }
-  .callout.info { background: var(--accent-soft); border-color: rgba(91,140,255,.35); } .callout.info .ic { background: var(--accent); }
-  .path { font-family: Consolas, monospace; font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; margin-top: 10px; word-break: break-all; color: var(--text); }
-  .features { display: grid; gap: 14px; margin: 4px 0 22px; }
-  .feature { display: flex; gap: 14px; align-items: flex-start; }
-  .feature .ic { width: 40px; height: 40px; border-radius: 10px; flex: none; display: grid; place-items: center; background: var(--accent-soft); }
-  .feature .ic svg { width: 20px; height: 20px; }
-  .feature div > b { display: block; }
-  .feature span { color: var(--muted); font-size: 14px; }
-  .facts { display: flex; flex-wrap: wrap; gap: 8px; }
-  .fact { font-size: 13px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px; }
+  .callout.ok { border-left-color: var(--ok); background: linear-gradient(90deg, var(--ok-soft), transparent 45%), var(--surface); }
+  .callout.ok .ic svg { stroke: var(--ok); }
+  .callout.warn { border-left-color: var(--warn); background: linear-gradient(90deg, var(--warn-soft), transparent 45%), var(--surface); }
+  .callout.warn .ic svg { stroke: var(--warn); }
+  .callout.bad { border-left-color: var(--bad); background: linear-gradient(90deg, var(--bad-soft), transparent 45%), var(--surface); }
+  .callout.bad .ic svg { stroke: var(--bad); }
+  .callout.info { border-left-color: var(--steel); background: linear-gradient(90deg, var(--steel-soft), transparent 45%), var(--surface); }
+  .callout.info .ic svg { stroke: var(--steel); }
+  .path {
+    font-family: var(--mono); font-size: 12.5px; background: var(--chrome);
+    border: 1px solid var(--line); border-radius: var(--radius-sm);
+    padding: 8px 11px; margin-top: 8px; word-break: break-all; color: var(--text);
+  }
+  .features {
+    display: grid; gap: 0; margin: 4px 0 18px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+  }
+  .feature { display: flex; gap: 13px; align-items: flex-start; padding: 13px 16px; border-top: 1px solid var(--line); }
+  .feature:first-child { border-top: none; }
+  .feature .ic {
+    width: 30px; height: 30px; border-radius: var(--radius-sm); flex: none;
+    display: grid; place-items: center;
+    background: var(--surface-2); border: 1px solid var(--line-2);
+  }
+  .feature .ic svg { width: 16px; height: 16px; }
+  .feature div > b { display: block; font-size: 13.5px; color: var(--text); }
+  .feature span { color: var(--muted); font-size: 13px; display: block; margin-top: 1px; }
+  .setup-note { font-size: 13px; color: var(--faint); margin: 0; }
   .links { display: flex; flex-wrap: wrap; gap: 8px; }
 
-  /* Choices (radio cards) ----------------------------------------------------- */
-  .choices { display: grid; gap: 10px; }
+  /* Choices (radio cards) ---------------------------------------------------- */
+  .choices { display: grid; gap: 8px; }
   .choice {
-    display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 14px; align-items: flex-start; padding: 15px 18px; border-radius: var(--radius); cursor: pointer;
-    background: var(--surface); border: 1px solid var(--line); transition: border-color .12s, background .12s;
+    display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; align-items: flex-start;
+    padding: 13px 15px; border-radius: var(--radius); cursor: pointer;
+    background: var(--surface); border: 1px solid var(--line);
+    transition: border-color .12s, background .12s;
   }
-  .choice:hover { border-color: #46505f; }
-  .choice.sel { border-color: var(--accent); background: linear-gradient(0deg, var(--accent-soft), var(--accent-soft)), var(--surface); }
-  .choice:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .choice input { appearance: none; width: 20px; height: 20px; margin: 2px 0 0; border-radius: 50%; border: 2px solid var(--line-2); background: var(--bg); cursor: pointer; }
-  .choice input:checked { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 5px, var(--bg) 6px); }
+  .choice:hover { border-color: var(--line-2); background: var(--surface-2); }
+  .choice.sel { border-color: var(--accent); background: linear-gradient(90deg, var(--accent-soft), transparent 60%), var(--surface); }
+  .choice:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .choice input {
+    appearance: none; width: 17px; height: 17px; margin: 2px 0 0; border-radius: 50%;
+    border: 1.5px solid var(--line-2); background: var(--chrome); cursor: pointer;
+  }
+  .choice input:checked { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 4px, var(--chrome) 5px); }
   .choice input:focus { outline: none; }
   .choice .head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .choice .title { font-weight: 650; font-size: 15.5px; }
-  .choice .desc { color: var(--muted); font-size: 14px; margin-top: 2px; }
-  .badge { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
-  .badge.rec { color: #fff; background: var(--accent); }
-  .badge.using { color: var(--ok); background: var(--ok-soft); }
-  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .tag { font-size: 12.5px; padding: 2px 9px; border-radius: 6px; background: var(--surface-3); color: var(--muted); }
-  .tag.good { color: var(--ok); background: var(--ok-soft); }
-  .tag.cost { color: var(--warn); background: var(--warn-soft); }
+  .choice .title { font-weight: 600; font-size: 14px; color: var(--text); }
+  .choice .desc { color: var(--muted); font-size: 13px; margin-top: 2px; line-height: 1.45; }
+  .badge {
+    font-size: 11px; font-weight: 650; padding: 1px 7px; border-radius: 4px;
+    letter-spacing: .01em;
+  }
+  .badge.rec { color: var(--accent); background: var(--accent-soft); border: 1px solid var(--line-accent); }
+  .badge.using { color: var(--ok); background: var(--ok-soft); border: 1px solid rgba(72, 190, 120, .28); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+  .tag { font-size: 11.5px; padding: 1px 7px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); }
+  .tag.good { color: var(--ok); background: var(--ok-soft); border-color: rgba(72, 190, 120, .24); }
+  .tag.cost { color: var(--warn); background: var(--warn-soft); border-color: rgba(229, 169, 60, .25); }
   details.more { margin-top: 10px; }
-  .explain { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 14px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13.5px; }
+  .explain {
+    display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 7px 14px;
+    margin: 11px 0 0; padding-top: 11px; border-top: 1px solid var(--line); font-size: 13px;
+  }
   .explain dt { color: var(--text); font-weight: 600; }
-  .explain dd { margin: 0; color: var(--muted); }
-  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 16px; font-size: 13px; }
-  .flow span { padding: 5px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); }
-  .flow span.hi { color: #fff; background: var(--accent-soft); border-color: rgba(91,140,255,.5); }
+  .explain dd { margin: 0; color: var(--muted); line-height: 1.45; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; font-size: 12.5px; }
+  .flow span {
+    padding: 4px 9px; border-radius: 4px; background: var(--surface);
+    border: 1px solid var(--line); color: var(--muted); font-weight: 500;
+  }
+  .flow span.hi { color: var(--accent); background: var(--accent-soft); border-color: var(--line-accent); font-weight: 600; }
   .flow i { color: var(--faint); font-style: normal; }
-  details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 4px 0; }
+  details.more summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 4px 0; user-select: none; }
+  details.more summary:hover { color: var(--text); }
 
   /* Setup checklist inside the AI step --------------------------------------- */
   .todo { list-style: none; margin: 8px 0 0; padding: 0; }
-  .todo > li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .todo > li { display: grid; grid-template-columns: 24px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
   .todo > li:first-child { border-top: none; padding-top: 4px; }
-  .todo .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--surface-3); color: var(--muted); }
-  .todo .n.ok { background: var(--ok); color: #06210f; }
-  .todo li > div > b { display: block; }
-  .todo p, .todo ol { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .todo .n {
+    width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums;
+    background: var(--surface-3); color: var(--muted); border: 1px solid var(--line-2);
+  }
+  .todo .n.ok { background: var(--ok-soft); border-color: rgba(72, 190, 120, .45); color: var(--ok); }
+  .todo li > div > b { display: block; font-size: 13.5px; }
+  .todo p, .todo ol { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
   .todo ol { padding-left: 18px; }
-  .todo .act { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .todo .act { margin-top: 9px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .todo .act > input, .todo .act > .models { flex: 1 1 100%; }
   input[type=text], input[type=password] {
-    width: 100%; font: inherit; padding: 10px 12px; border-radius: 9px;
-    background: var(--bg); color: var(--text); border: 1px solid var(--line-2);
+    width: 100%; font: inherit; font-size: 13.5px; padding: 7px 11px; border-radius: var(--radius-sm);
+    background: var(--chrome); color: var(--text); border: 1px solid var(--line-2);
   }
-  input[type=text]:focus, input[type=password]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-  .models { display: grid; gap: 8px; }
-  .models .choice { padding: 11px 14px; }
+  input[type=text]:focus, input[type=password]:focus { outline: none; border-color: var(--accent); }
+  .models { display: grid; gap: 7px; }
+  .models .choice { padding: 10px 12px; }
+  .models.grid2 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .models.grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .result { margin-top: 14px; }
-  .answer { white-space: pre-wrap; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: rgba(0,0,0,.25); color: var(--text); font-size: 14px; }
+  .answer {
+    white-space: pre-wrap; margin-top: 8px; padding: 10px 12px; border-radius: var(--radius-sm);
+    background: var(--chrome); border: 1px solid var(--line); color: var(--text); font-size: 13.5px; line-height: 1.55;
+  }
 
-  /* Switch ------------------------------------------------------------------- */
-  .switch { position: relative; width: 44px; height: 24px; flex: none; }
+  /* Switch & Select ---------------------------------------------------------- */
+  .switch { position: relative; width: 40px; height: 22px; flex: none; }
   .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
-  .switch i { position: absolute; inset: 0; border-radius: 99px; background: var(--surface-3); border: 1px solid var(--line-2); cursor: pointer; transition: .2s; }
-  .switch i::before { content: ""; position: absolute; width: 18px; height: 18px; left: 2px; top: 2px; border-radius: 50%; background: var(--muted); transition: .2s; }
+  .switch i {
+    position: absolute; inset: 0; border-radius: 99px;
+    background: var(--surface-3); border: 1px solid var(--line-2); cursor: pointer; transition: .18s;
+  }
+  .switch i::before {
+    content: ""; position: absolute; width: 16px; height: 16px; left: 2px; top: 2px;
+    border-radius: 50%; background: var(--muted); transition: .18s;
+  }
   .switch input:checked + i { background: var(--accent); border-color: var(--accent); }
-  .switch input:checked + i::before { transform: translateX(20px); background: #fff; }
-  .select { font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 9px; background: var(--surface-3); color: var(--text); border: 1px solid var(--line-2); cursor: pointer; max-width: 100%; }
+  .switch input:checked + i::before { transform: translateX(18px); background: var(--accent-ink); }
+  .select {
+    font: inherit; font-size: 13.5px; padding: 6px 10px; border-radius: var(--radius-sm);
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--line-2);
+    cursor: pointer; max-width: 100%;
+  }
   .select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
   .line { display: flex; align-items: center; gap: 14px; }
   .line .t { flex: 1; min-width: 0; }
-  .line .t p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .line .t p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 
-  /* Done step ------------------------------------------------------------------- */
-  .big-check { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--ok); margin-bottom: 16px; box-shadow: 0 0 0 8px var(--ok-soft); }
-  .big-check svg { width: 32px; height: 32px; }
-  .howto { counter-reset: h; list-style: none; padding: 0; margin: 0; }
-  .howto li { display: grid; grid-template-columns: 32px 1fr; gap: 12px; padding: 10px 0; }
-  .howto li::before { counter-increment: h; content: counter(h); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--accent-soft); color: var(--accent); }
-  .howto li > div > b { display: block; }
-  .howto span { color: var(--muted); font-size: 14px; }
+  /* Done step ---------------------------------------------------------------- */
+  .done-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .done-mark {
+    width: 34px; height: 34px; border-radius: var(--radius-sm); flex: none;
+    display: grid; place-items: center;
+    background: var(--ok-soft); border: 1px solid rgba(72, 190, 120, .4);
+  }
+  .done-mark svg { width: 18px; height: 18px; stroke: var(--ok); }
+  .howto {
+    counter-reset: h; list-style: none; padding: 0; margin: 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+  }
+  .howto li { display: grid; grid-template-columns: 26px 1fr; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .howto li:first-child { border-top: none; }
+  .howto li::before {
+    counter-increment: h; content: counter(h); width: 24px; height: 24px; border-radius: 50%;
+    display: grid; place-items: center; font-weight: 650; font-size: 12px; font-variant-numeric: tabular-nums;
+    background: var(--accent-soft); border: 1px solid var(--line-accent); color: var(--accent); margin-top: 1px;
+  }
+  .howto li > div > b { display: block; font-size: 13.5px; }
+  .howto span { color: var(--muted); font-size: 13px; display: block; margin-top: 2px; }
 
-  /* App shell --------------------------------------------------------------------- */
-  .shell { display: grid; grid-template-columns: 190px 1fr; height: calc(100% - 63px); }
-  .viewnav { padding: 18px 12px; border-right: 1px solid var(--line); }
-  .navbtn { display: block; width: 100%; text-align: left; font: inherit; font-weight: 600; font-size: 14.5px; color: var(--muted); background: none; border: none; border-radius: 9px; padding: 9px 12px; cursor: pointer; }
+  /* App shell ---------------------------------------------------------------- */
+  .shell { display: grid; grid-template-columns: 204px 1fr; height: calc(100% - var(--top-h)); }
+  .viewnav {
+    display: flex; flex-direction: column; padding: 14px 10px 12px;
+    border-right: 1px solid var(--line); background: var(--chrome); user-select: none;
+  }
+  .navlist { display: flex; flex-direction: column; gap: 2px; }
+  .navbtn {
+    position: relative; display: flex; align-items: center; gap: 10px; width: 100%;
+    text-align: left; font: inherit; font-weight: 550; font-size: 13.5px;
+    color: var(--muted); background: none; border: 1px solid transparent;
+    border-radius: var(--radius-sm); padding: 8px 11px; cursor: pointer;
+    transition: background .1s, color .1s;
+  }
+  .navbtn svg { width: 16px; height: 16px; flex: none; opacity: .78; }
   .navbtn:hover { background: var(--surface); color: var(--text); }
-  .navbtn.on { background: var(--accent-soft); color: var(--accent); }
-  .navbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .view { height: 100%; overflow-y: auto; padding: 28px 32px 40px; min-width: 0; }
+  .navbtn.on {
+    background: var(--surface-2); color: var(--text); border-color: var(--line);
+    font-weight: 600;
+  }
+  .navbtn.on::before {
+    content: ""; position: absolute; left: -1px; top: 6px; bottom: 6px; width: 2.5px;
+    border-radius: 2px; background: var(--accent);
+  }
+  .navbtn.on svg { color: var(--accent); opacity: 1; }
+  .navbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .nav-badge {
+    margin-left: auto; font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums;
+    padding: 1px 6px; border-radius: 4px; background: var(--surface-3); color: var(--muted);
+  }
+  .nav-badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .nav-badge.bad { background: var(--bad-soft); color: var(--bad); }
+  .nav-dot {
+    margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none;
+  }
+  .nav-foot {
+    margin-top: auto; padding: 12px 10px 4px; border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--faint); line-height: 1.4;
+  }
+  .nav-foot .nf-label {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); font-weight: 650;
+  }
+  .nav-foot .nf-val {
+    color: var(--text); font-size: 12.5px; margin-top: 3px; font-weight: 550;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .nav-foot .nf-sub {
+    color: var(--faint); font-family: var(--mono); font-size: 11px; margin-top: 2px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
 
-  /* Status view ------------------------------------------------------------------- */
-  .stable { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 22px; overflow: hidden; }
-  .strow { display: flex; align-items: center; gap: 14px; padding: 13px 18px; border-top: 1px solid var(--line); }
-  .strow:first-child { border-top: none; }
-  .strow > .n { width: 150px; flex: none; font-weight: 600; }
-  .strow > .s { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; color: var(--muted); }
+  .view { height: 100%; overflow-y: auto; padding: 24px 30px 34px; min-width: 0; }
+  .view-inner { width: 100%; }
+  .view-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .view-head h1 { font-size: 19px; font-weight: 650; letter-spacing: -.015em; }
+  .view-head .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+  /* Status view -------------------------------------------------------------- */
+  .stable {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    margin-bottom: 20px; overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+  }
+  .sthead {
+    display: flex; align-items: center; gap: 14px; padding: 8px 16px;
+    background: rgba(10, 12, 16, .55); border-bottom: 1px solid var(--line);
+    font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .07em; color: var(--faint);
+  }
+  .sthead > .n { width: 158px; flex: none; }
+  .sthead > .s { flex: 1; }
+  .strow { display: flex; align-items: center; gap: 14px; padding: 11px 16px; border-top: 1px solid var(--line); }
+  .strow:first-child, .sthead + .strow { border-top: none; }
+  .strow > .n { width: 158px; flex: none; font-weight: 600; font-size: 13.5px; color: var(--text); }
+  .strow > .s { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13.5px; }
   .strow > .s .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sdot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--line-2); }
+  .sdot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--line-2); }
   .sdot.ok { background: var(--ok); } .sdot.warn { background: var(--warn); } .sdot.bad { background: var(--bad); }
   .st-act { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
-  .issue { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid var(--line); font-size: 14px; }
+  .pill-tag {
+    display: inline-block; font-family: var(--mono); font-size: 11.5px;
+    padding: 1px 6px; border-radius: 4px; background: var(--surface-2);
+    border: 1px solid var(--line-2); color: var(--text); margin-right: 6px;
+  }
+
+  .issues-box {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    margin-bottom: 20px; overflow: hidden;
+  }
+  .issue {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 11px 16px; border-top: 1px solid var(--line); border-left: 3px solid var(--line-2);
+    font-size: 13.5px;
+  }
   .issue:first-child { border-top: none; }
-  .issue > .msg { flex: 1; min-width: 0; }
-  .issue.warn > .msg { color: var(--warn); } .issue.bad > .msg { color: var(--bad); }
+  .issue.warn { border-left-color: var(--warn); background: linear-gradient(90deg, var(--warn-soft), transparent 45%); }
+  .issue.bad { border-left-color: var(--bad); background: linear-gradient(90deg, var(--bad-soft), transparent 45%); }
+  .issue.info { border-left-color: var(--steel); background: linear-gradient(90deg, var(--steel-soft), transparent 45%); }
+  .issue > .msg { flex: 1; min-width: 220px; color: var(--text); line-height: 1.45; }
+  .issue.warn > .msg { color: #f3c874; }
+  .issue.bad > .msg { color: #f39a93; }
   .issue > .acts { display: flex; gap: 8px; flex: none; }
-  .arow { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; font: inherit; color: var(--text); background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 18px; cursor: pointer; }
+
+  .arow {
+    display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+    font: inherit; color: var(--text); background: none; border: 0; border-top: 1px solid var(--line);
+    padding: 10px 16px; cursor: pointer; transition: background .1s;
+  }
   .arow:first-child { border-top: none; }
-  .arow:hover { background: rgba(255,255,255,.04); }
+  .arow:hover { background: var(--surface-2); }
   .arow:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  .arow .tm { width: 92px; flex: none; font-size: 12.5px; color: var(--faint); }
-  .arow .q { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .arow .st { flex: none; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--faint); }
+  .arow .tm { width: 74px; flex: none; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .arow .who {
+    max-width: 140px; flex: none; font-size: 12px; font-weight: 600; color: var(--accent);
+    background: var(--accent-soft); border: 1px solid rgba(212, 168, 75, .2);
+    padding: 1px 7px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .arow .q { flex: 1; min-width: 0; font-weight: 500; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .arow .st { flex: none; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
   .arow .st.bad { color: var(--bad); }
-  .arow .st .spin { width: 11px; height: 11px; border-color: rgba(91,140,255,.3); border-top-color: var(--accent); }
-  .feed li.jump { animation: jumpflash 1.8s ease-out 1; border-radius: 10px; }
-  @keyframes jumpflash { 0% { background: rgba(91,140,255,.22); } 100% { background: transparent; } }
+  .arow .st.ok { color: var(--faint); }
+  .arow .st .spin { width: 11px; height: 11px; color: var(--accent); }
+  .arow .chev { width: 14px; height: 14px; flex: none; color: var(--faint); opacity: .55; }
+  .arow:hover .chev { opacity: 1; color: var(--text); }
 
-  /* History view ------------------------------------------------------------------ */
-  .hbar { display: flex; margin-bottom: 12px; }
-  .hbar input { max-width: 340px; }
-  .hist { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 18px; align-items: start; }
-  .hlist { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-  .hitem { display: block; width: 100%; text-align: left; font: inherit; color: var(--text); background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 14px; cursor: pointer; }
-  .hitem:first-child { border-top: none; }
-  .hitem:hover { background: rgba(255,255,255,.04); }
-  .hitem.on { background: var(--accent-soft); }
+  .feed li.jump { animation: jumpflash 1.6s ease-out 1; }
+  @keyframes jumpflash { 0% { background: rgba(212, 168, 75, .18); } 100% { background: transparent; } }
+
+  /* History view (full-height split pane) ------------------------------------ */
+  #view-history { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .hwrap { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .hbar {
+    display: flex; align-items: center; gap: 12px; padding: 12px 20px;
+    border-bottom: 1px solid var(--line); background: var(--bg); flex: none;
+  }
+  .hbar h1 { font-size: 16.5px; margin-right: 6px; }
+  .searchbox { position: relative; flex: 0 1 320px; }
+  .searchbox svg {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    width: 14px; height: 14px; color: var(--faint); pointer-events: none;
+  }
+  .searchbox input { padding-left: 30px; padding-right: 28px; height: 32px; font-size: 13px; }
+  .searchbox .sclear {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    width: 24px; height: 24px; border: 0; background: none; color: var(--muted);
+    border-radius: 4px; cursor: pointer; display: grid; place-items: center; font-size: 15px;
+  }
+  .searchbox .sclear:hover { color: var(--text); background: var(--surface-3); }
+  .hbar .hcount { margin-left: auto; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .hist { display: grid; grid-template-columns: 286px minmax(0, 1fr); flex: 1; min-height: 0; }
+  .hlist {
+    border-right: 1px solid var(--line); background: rgba(10, 12, 16, .35);
+    overflow-y: auto; min-height: 0;
+  }
+  .hitem {
+    position: relative; display: block; width: 100%; text-align: left; font: inherit;
+    color: var(--text); background: none; border: 0; border-bottom: 1px solid var(--line);
+    padding: 11px 14px 11px 16px; cursor: pointer; transition: background .1s;
+  }
+  .hitem:hover { background: var(--surface); }
+  .hitem.on { background: var(--surface-2); }
+  .hitem.on::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent);
+  }
   .hitem:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  .hitem b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .hitem span { display: block; font-size: 12.5px; color: var(--faint); margin-top: 2px; }
-  .hitem span i { color: var(--warn); font-style: normal; }
-  .hdetail { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 18px 10px; min-width: 0; }
+  .hitem b { display: block; font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hitem .hpreview {
+    display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .hitem .hmeta { display: block; font-size: 11.5px; color: var(--faint); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .hitem .hmeta i { color: var(--accent); font-style: normal; font-weight: 600; }
+  .hdetail { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; }
+  .hthread-head {
+    position: sticky; top: 0; z-index: 2;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    padding: 12px 24px; background: rgba(14, 17, 22, .94); backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--line);
+  }
+  .hthread-head b { font-size: 14.5px; }
+  .hthread-head .hsub { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .feed { list-style: none; margin: 0; padding: 8px 24px 28px; max-width: 78ch; }
+  .feed li { padding: 16px 0; border-top: 1px solid var(--line); }
+  .feed li:first-child { border-top: none; }
+  .feed .t-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 5px; }
+  .feed .meta { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .feed .q {
+    font-weight: 600; font-size: 14.5px; color: var(--text); margin: 0 0 8px;
+    padding-left: 11px; border-left: 2px solid var(--accent);
+  }
+  .feed .trace { margin: 0 0 8px; font-size: 12px; color: var(--faint); }
+  .feed .trace summary {
+    cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px;
+    padding: 2px 8px; border-radius: 4px; background: var(--surface); border: 1px solid var(--line);
+    color: var(--muted); font-variant-numeric: tabular-nums; user-select: none;
+  }
+  .feed .trace summary::-webkit-details-marker { display: none; }
+  .feed .trace summary:hover { border-color: var(--line-2); color: var(--text); }
+  .feed .trace .trace-list { margin-top: 6px; padding: 6px 10px; border-radius: 4px; background: var(--chrome); border: 1px solid var(--line); }
+  .feed .a { color: #dce1e8; white-space: pre-wrap; font-size: 14px; line-height: 1.62; }
+  .feed .q, .feed .a, .feed .step, .answer, code, kbd { overflow-wrap: anywhere; }
+  .feed .a.bad { color: var(--bad); }
+  .feed .a.wait { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+  .feed .a.wait .spin { color: var(--accent); }
+  .feed .a-foot { margin-top: 8px; display: flex; align-items: center; gap: 8px; }
+  .copy-btn {
+    font: inherit; font-size: 11.5px; font-weight: 600; padding: 3px 8px;
+    border-radius: 4px; background: var(--surface); border: 1px solid var(--line);
+    color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .copy-btn:hover { color: var(--text); border-color: var(--line-2); background: var(--surface-2); }
+  .copy-btn svg { width: 12px; height: 12px; }
+  .step { font-size: 12px; color: var(--faint); padding: 1px 0; font-family: var(--mono); }
+  .empty { text-align: center; padding: 34px 18px; color: var(--muted); font-size: 13.5px; }
 
-  /* Settings view ----------------------------------------------------------------- */
-  .sett { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 22px; align-items: start; }
-  .sett .cats { display: flex; flex-direction: column; gap: 2px; }
-  .ai-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 18px 0 6px; }
-  .danger-zone { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
-  .rows { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 22px; }
-  .rowi { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-top: 1px solid var(--line); }
+  /* Settings view (horizontal tabs, full-width fluid column) ----------------- */
+  .sett { width: 100%; }
+  .sett-tabs {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 2px;
+    border-bottom: 1px solid var(--line); margin-bottom: 22px; overflow: visible;
+  }
+  .sett-tab {
+    position: relative; font: inherit; font-size: 13.5px; font-weight: 550;
+    color: var(--muted); background: none; border: 0; padding: 9px 14px 10px;
+    cursor: pointer; white-space: nowrap; transition: color .12s;
+  }
+  .sett-tab:hover { color: var(--text); }
+  .sett-tab.on { color: var(--text); font-weight: 650; }
+  .sett-tab.on::after {
+    content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px;
+    background: var(--accent); border-radius: 2px 2px 0 0;
+  }
+  .sett-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
+  .ai-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 16px 0 6px; }
+  .danger-zone {
+    margin-top: 24px; padding: 14px 16px; border-radius: var(--radius);
+    border: 1px solid rgba(224, 93, 83, .28); background: rgba(224, 93, 83, .05);
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .danger-zone b { display: block; font-size: 13.5px; color: var(--bad); }
+  .danger-zone span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .rows {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    margin-bottom: 20px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+  }
+  .rowi { display: flex; align-items: center; gap: 14px; padding: 13px 16px; border-top: 1px solid var(--line); }
   .rowi:first-child { border-top: none; }
-  .rowi .ic { width: 38px; height: 38px; border-radius: 10px; flex: none; display: grid; place-items: center; background: var(--surface-3); }
-  .rowi .ic svg { width: 19px; height: 19px; }
   .rowi .t { flex: 1; min-width: 0; }
-  .rowi .t > b { display: block; font-weight: 600; }
-  .rowi .t span { color: var(--muted); font-size: 13.5px; display: block; overflow-wrap: anywhere; }
-  .rowi.chan { flex-direction: column; align-items: stretch; gap: 10px; }
-  .rowi.chan .c-top { display: flex; align-items: center; gap: 14px; }
-  .rowi.chan .c-desc, .rowi.chan .c-status { padding-left: 52px; }
-  .rowi.chan .c-desc { color: var(--muted); font-size: 13.5px; line-height: 1.45; }
-  .rowi.chan .c-status { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-  .rowi.chan .c-status .msg { flex: 1 1 260px; font-size: 14px; font-weight: 550; line-height: 1.4; }
+  .rowi .t > b { display: block; font-weight: 600; font-size: 13.5px; color: var(--text); }
+  .rowi .t span { color: var(--muted); font-size: 13px; display: block; margin-top: 2px; max-width: 78ch; overflow-wrap: anywhere; line-height: 1.45; }
+  .rowi.chan { flex-direction: column; align-items: stretch; gap: 9px; }
+  .rowi.chan .c-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .rowi.chan .c-desc { color: var(--muted); font-size: 13px; line-height: 1.5; max-width: 78ch; }
+  .rowi.chan .c-meta { font-size: 12px; color: var(--faint); }
+  .rowi.chan .c-status {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding-top: 9px; border-top: 1px solid var(--line);
+  }
+  .rowi.chan .c-status .msg { flex: 1 1 240px; font-size: 13px; font-weight: 550; line-height: 1.4; }
   .rowi.chan .c-status .msg.warn { color: var(--warn); }
   .rowi.chan .c-status .msg.bad { color: var(--bad); }
   .rowi.chan .c-status .act { display: flex; gap: 8px; flex: none; }
-  .seg { display: flex; flex: none; margin-left: auto; background: var(--surface-3); border: 1px solid var(--line-2); border-radius: 99px; padding: 2px; }
-  .seg button { font: inherit; font-size: 13.5px; padding: 5px 14px; border: 0; border-radius: 99px; background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
-  .seg button.on { background: var(--accent); color: #fff; }
+  .seg {
+    display: inline-flex; flex: none; margin-left: auto;
+    background: var(--chrome); border: 1px solid var(--line-2); border-radius: var(--radius-sm); padding: 2px;
+  }
+  .seg button {
+    font: inherit; font-size: 12.5px; font-weight: 550; padding: 4px 11px; border: 0;
+    border-radius: 4px; background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button.on { background: var(--accent); color: var(--accent-ink); font-weight: 650; }
   .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .rowi .acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-  .rowi .acts input[type=text], .rowi .acts input[type=password] { width: auto; min-width: 190px; }
-  .rowi.col { flex-direction: column; align-items: stretch; gap: 10px; }
+  .rowi .acts input[type=text], .rowi .acts input[type=password] { width: auto; min-width: 210px; }
+  .rowi.col { flex-direction: column; align-items: stretch; gap: 9px; }
   .rowi.col .t span { white-space: normal; }
   .rowi.col .acts { justify-content: flex-start; }
-  .rowi > input[type=text] { width: min(340px, 100%); }
-  .keysteps { padding: 0 18px 14px; }
-  .keysteps ol { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
-  .switch input:disabled + i { opacity: .4; cursor: default; }
-  .effort-help { margin: 8px 4px 0; color: var(--muted); font-size: 13.5px; }
-  .section-title { font-size: 12.5px; font-weight: 650; color: var(--faint); text-transform: uppercase; letter-spacing: .07em; margin: 0 0 8px 4px; }
-  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 4px 8px; }
+  .rowi > input[type=text] { width: min(300px, 100%); }
+  .provider-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+  .provider-head .select { min-width: 260px; }
+  .provider-desc { color: var(--muted); font-size: 13px; margin: 0; line-height: 1.45; max-width: 78ch; }
+  .keysteps { padding: 10px 16px 12px; border-top: 1px solid var(--line); }
+  .keysteps ol { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .switch input:disabled + i { opacity: .38; cursor: default; }
+  .effort-help { margin: 0 0 10px 2px; color: var(--muted); font-size: 13px; }
+  .section-title {
+    font-size: 11.5px; font-weight: 650; color: var(--faint);
+    text-transform: uppercase; letter-spacing: .075em; margin: 0 0 8px 2px;
+  }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 8px; }
   .section-head .section-title { margin: 0; }
-  .feed { list-style: none; margin: 0; padding: 0; }
-  .feed li { padding: 14px 18px; border-top: 1px solid var(--line); }
-  .feed li:first-child { border-top: none; }
-  .feed .meta { font-size: 12.5px; color: var(--faint); }
-  .feed .q { font-weight: 600; margin: 2px 0 6px; }
-  .feed .a { color: var(--muted); white-space: pre-wrap; font-size: 14px; }
-  .feed .q, .feed .a, .feed .step, .answer, code, kbd { overflow-wrap: anywhere; }
-  .feed .a.bad { color: var(--bad); }
-  .feed .a.wait { display: flex; align-items: center; gap: 8px; }
-  .feed .a.wait .spin { border-color: rgba(91,140,255,.3); border-top-color: var(--accent); }
-  .step { font-size: 12.5px; color: var(--faint); padding: 1px 0; }
-  .empty { text-align: center; padding: 26px 16px; color: var(--muted); }
+  .about-card { display: flex; align-items: center; gap: 14px; padding: 16px; }
+  .about-card img { width: 40px; height: 40px; flex: none; }
+  .about-card b { display: block; font-size: 15px; }
+  .about-card span { color: var(--muted); font-size: 12.5px; font-family: var(--mono); }
 
-  /* Toasts and dialogs --------------------------------------------------------- */
-  #toasts { position: fixed; right: 20px; bottom: 84px; display: flex; flex-direction: column; gap: 8px; z-index: 50; max-width: min(380px, calc(100vw - 40px)); }
-  .toast { background: var(--surface-3); border: 1px solid var(--line-2); border-left: 4px solid var(--accent); border-radius: 10px; padding: 10px 14px; box-shadow: 0 10px 30px rgba(0,0,0,.5); animation: rise .2s ease-out; font-size: 14px; }
+  /* Toasts and dialogs ------------------------------------------------------- */
+  #toasts {
+    position: fixed; right: 18px; bottom: 20px; display: flex; flex-direction: column; gap: 8px;
+    z-index: 50; max-width: min(370px, calc(100vw - 36px));
+  }
+  .toast {
+    background: var(--surface-2); border: 1px solid var(--line-2); border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm); padding: 10px 13px; box-shadow: 0 12px 28px rgba(0, 0, 0, .55);
+    animation: rise .18s ease-out; font-size: 13px; line-height: 1.45;
+  }
   .toast.ok { border-left-color: var(--ok); } .toast.bad { border-left-color: var(--bad); } .toast.warn { border-left-color: var(--warn); }
-  @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
-  .modal-back { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 60; padding: 16px; }
-  .modal { width: min(440px, 100%); background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 14px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
-  .modal h3 { font-size: 18px; margin-bottom: 6px; }
-  .modal p { color: var(--muted); margin: 0; }
-  .modal .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+  @keyframes rise { from { transform: translateY(6px); opacity: 0; } }
+  .modal-back { position: fixed; inset: 0; background: rgba(6, 8, 12, .72); display: grid; place-items: center; z-index: 60; padding: 16px; }
+  .modal {
+    width: min(430px, 100%); background: var(--surface); border: 1px solid var(--line-2);
+    border-radius: var(--radius); padding: 20px; box-shadow: 0 20px 54px rgba(0, 0, 0, .65);
+  }
+  .modal h3 { font-size: 16px; margin-bottom: 6px; }
+  .modal p { color: var(--muted); margin: 0; font-size: 13.5px; line-height: 1.5; }
+  .modal .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 
   @media (max-width: 780px) {
     .wizard { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
@@ -324,31 +661,40 @@
     .steps button { padding: 6px; align-items: center; }
     .steps button div { display: none; }
     .steps li.current button div { display: block; }
-    .steps li.current b { margin-top: 0; }
     .steps small { display: none; }
-    .page { padding: 22px 18px; }
-    .footer { padding: 12px 18px; }
+    .page { padding: 20px 18px; }
+    .footer { padding: 11px 18px; }
     .footer .hint { display: none; }
-    .top { padding: 12px 16px; }
+    .top { padding: 0 14px; }
     .top .ver { display: none; }
-    .view { padding: 20px 16px 32px; }
+    .view { padding: 18px 16px 28px; }
     .explain { grid-template-columns: 1fr; gap: 2px; }
     .explain dd { margin-bottom: 8px; }
+    .models.grid2, .models.grid3 { grid-template-columns: 1fr; }
   }
 
   @media (max-width: 960px) {
     .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-    .viewnav { display: flex; gap: 4px; padding: 8px 12px; border-right: none; border-bottom: 1px solid var(--line); }
-    .navbtn { width: auto; }
-    .hist, .sett { grid-template-columns: 1fr; }
-    .strow > .n { width: 110px; }
+    .viewnav {
+      flex-direction: row; align-items: center; padding: 6px 12px;
+      border-right: none; border-bottom: 1px solid var(--line);
+    }
+    .navlist { flex-direction: row; gap: 4px; }
+    .navbtn { width: auto; padding: 6px 10px; }
+    .navbtn.on::before { left: 8px; right: 8px; top: auto; bottom: -1px; width: auto; height: 2px; }
+    .nav-foot { display: none; }
+    .hist { grid-template-columns: 1fr; grid-template-rows: 220px 1fr; }
+    .hlist { border-right: none; border-bottom: 1px solid var(--line); }
+    .sthead { display: none; }
+    .strow > .n { width: 120px; }
+    .arow .who { display: none; }
   }
 </style>
 </head>
 <body>
 <header class="top">
   <img class="logo" src="/icon.png" alt="">
-  <div><span class="name">Forever AI Companion</span><span class="ver" id="version"></span></div>
+  <div class="brand"><span class="name">Forever AI Companion</span><span class="ver" id="version"></span></div>
   <span class="chip hidden" id="chip"><span class="dot"></span><span id="chip-text"></span></span>
 </header>
 
@@ -368,9 +714,12 @@
 <!-- App shell (after setup) ---------------------------------------------------->
 <div class="shell hidden" id="app">
   <nav class="viewnav" id="viewnav" aria-label="Forever AI Companion">
-    <button class="navbtn" data-view="status"></button>
-    <button class="navbtn" data-view="history"></button>
-    <button class="navbtn" data-view="settings"></button>
+    <div class="navlist">
+      <button class="navbtn" data-view="status"></button>
+      <button class="navbtn" data-view="history"></button>
+      <button class="navbtn" data-view="settings"></button>
+    </div>
+    <div class="nav-foot" id="nav-foot"></div>
   </nav>
   <section class="view" id="view-status"></section>
   <section class="view hidden" id="view-history"></section>
@@ -397,44 +746,44 @@ const I18N = {
     'btn.refresh': 'Refresh',
     'busy.installing': 'Installing…',
     'busy.refreshing': 'Refreshing…',
-    'busy.waitingChoice': 'Waiting for your choice…',
+    'busy.waitingChoice': 'Selecting folder…',
     'badge.rec': 'Recommended',
     'badge.using': 'In use',
     'badge.on': 'On',
     'chip.ok': 'Running',
-    'chip.warn': 'Check your setup',
-    'chip.down': 'The app isn\'t responding',
+    'chip.warn': 'Setup incomplete',
+    'chip.down': 'Disconnected',
     'footer.stepOf': 'Step {n} of {total}',
     'kicker.step': 'Step {n}',
     'kicker.stepOptional': 'Step {n} · Optional',
 
     'step.optional': 'optional',
-    'step.welcome.title': 'Welcome',
-    'step.welcome.sub': 'What the app does',
-    'step.game.title': 'Your game',
-    'step.game.sub': 'Where WoW Forever is',
-    'step.addon.title': 'The addon',
-    'step.addon.sub': 'The window inside the game',
-    'step.ai.title': 'Your AI',
-    'step.ai.sub': 'Who answers your questions',
-    'step.voice.title': 'TTS Voice',
-    'step.voice.sub': 'Nothing shows on screen',
-    'step.done.title': 'Done',
-    'step.done.sub': 'How to use it',
+    'step.welcome.title': 'Overview',
+    'step.welcome.sub': 'How the companion works',
+    'step.game.title': 'Game folder',
+    'step.game.sub': 'WoW Forever directory',
+    'step.addon.title': 'Addon',
+    'step.addon.sub': 'In-game chat & minimap button',
+    'step.ai.title': 'AI provider',
+    'step.ai.sub': 'Model & account',
+    'step.voice.title': 'Question transfer',
+    'step.voice.sub': 'Silent TTS or pixel strip',
+    'step.done.title': 'Finish',
+    'step.done.sub': 'In-game usage',
 
     // AI options
     'tag.inPlan': 'Included in your plan',
     'tag.needsKey': 'Requires a key',
     'tag.free': 'Free',
-    'model.planDefault': 'Your plan\'s default',
-    'model.planDefault.desc': 'Uses whatever model your plan has as its default.',
-    'model.planDefault.descRec': 'Uses whatever model your plan has as its default. The best choice for most people.',
-    'model.smartest': 'The smartest, but slower and uses more of your limit.',
-    'model.fastest': 'The fastest; uses very little of your limit.',
+    'model.planDefault': 'Plan default',
+    'model.planDefault.desc': 'Uses your subscription\'s default model.',
+    'model.planDefault.descRec': 'Uses your subscription\'s default model. Good default for most questions.',
+    'model.smartest': 'Highest quality; slower and uses more quota.',
+    'model.fastest': 'Fastest response; uses minimal quota.',
     'p.claudeCode.name': 'My Claude subscription',
     'p.claudeCode.desc': 'Uses your Claude Pro or Max plan. No keys needed and nothing extra to pay.',
     'p.claudeCode.tag': 'Requires Claude Pro or Max',
-    'p.claudeCode.sonnet': 'Fast and smart. The best choice for most people.',
+    'p.claudeCode.sonnet': 'Fast and capable. Good default for in-game questions.',
     'p.codex.name': 'My ChatGPT subscription',
     'p.codex.desc': 'Uses your ChatGPT Plus or Pro plan through Codex, the official OpenAI program. No keys needed and nothing extra to pay.',
     'p.codex.tag': 'Requires ChatGPT Plus or Pro',
@@ -516,114 +865,115 @@ const I18N = {
     'ai.cliPicking': 'Waiting for your choice…',
 
     // Welcome
-    'welcome.kicker': 'Welcome',
-    'welcome.title': 'Your AI companion for WoW Forever',
-    'welcome.lead': 'Ask it anything without leaving the game: which quest to do, how to improve your gear, where to go. The AI sees your character and answers you inside the game.',
-    'welcome.f1.title': 'Ask from the game',
-    'welcome.f1.text': 'Click the minimap button on your screen and type what you want to know.',
-    'welcome.f2.title': 'Knows your character',
-    'welcome.f2.text': 'Your class, level, gear, quests and where you are, without you having to explain.',
-    'welcome.f3.title': 'Answers in the game',
-    'welcome.f3.text': 'They show up in an in-game window, with separate chats for each topic.',
+    'welcome.kicker': 'First-time setup',
+    'welcome.title': 'Set up Forever AI Companion',
+    'welcome.lead': 'Ask quest, gear, and zone questions from inside WoW Forever. The companion reads your character state and sends answers straight to your in-game chat window.',
+    'welcome.f1.title': 'In-game chat window',
+    'welcome.f1.text': 'Open the chat window from the minimap button or by typing /ai.',
+    'welcome.f2.title': 'Live character context',
+    'welcome.f2.text': 'Reads your class, level, equipped gear, quest log, and current zone automatically.',
+    'welcome.f3.title': 'Separate topic threads',
+    'welcome.f3.text': 'Keep separate conversations for dungeons, professions, builds, or quests inside the game.',
+    'welcome.note': 'Setup runs once. Every option can be changed later in Settings.',
     'welcome.fact1': 'Takes about 3 minutes',
     'welcome.fact2': 'You only do it once',
     'welcome.fact3': 'You can change everything later',
-    'welcome.start': 'Get started',
+    'welcome.start': 'Begin setup',
 
     // Game
-    'game.title': 'Where is your game?',
-    'game.lead': 'We need the WoW Forever folder to install the addon and receive your questions.',
-    'game.found': 'We found WoW Forever',
-    'game.foundText': 'If it\'s the right folder, click Next.',
-    'game.folder': 'Game folder',
+    'game.title': 'Locate WoW Forever',
+    'game.lead': 'Select your WoW Forever installation folder so the companion can install the addon and read your questions.',
+    'game.found': 'WoW Forever folder detected',
+    'game.foundText': 'Confirm the path below and continue.',
+    'game.folder': 'Installation folder',
     'game.pickOther': 'Choose another folder…',
-    'game.notFound': 'We couldn\'t find WoW Forever automatically',
-    'game.notFoundText': 'It may be on another drive or in another folder. Look for it yourself: it\'s usually called <b>World of Warcraft</b> and has a <b>_forever_</b> folder inside.',
+    'game.notFound': 'WoW Forever folder not found automatically',
+    'game.notFoundText': 'Select the folder manually — it is usually named <b>World of Warcraft</b> and contains a <b>_forever_</b> subdirectory.',
     'game.pick': 'Choose folder…',
     'game.detect': 'Search again',
     'game.detecting': 'Searching…',
     'game.example': 'Example:',
     'game.hint': 'Choose the folder to continue',
-    'game.detectFail': 'We couldn\'t find it this time either. Use <b>Choose folder…</b>.',
+    'game.detectFail': 'Still not found automatically. Use <b>Choose folder…</b>.',
 
     // Addon
     'addon.title': 'Install the addon',
-    'addon.lead': 'The addon is the part that lives inside the game: the minimap button and the chat window where you ask and read the answers.',
+    'addon.lead': 'The addon provides the minimap button and the in-game chat window where you ask questions and read answers.',
     'addon.restart': 'Addon installed. Restart the game',
     'addon.restartText': 'WoW is open: close it completely and open it again so it loads the addon (/reload isn\'t enough).',
     'addon.installed': 'Addon installed',
     'addon.already': 'The addon is already installed',
-    'addon.version': 'Version {v}. It updates itself when a new version comes out.',
-    'addon.where': 'It will be installed in',
-    'addon.safe': 'It doesn\'t change anything else in the game. You can uninstall it whenever you want.',
-    'addon.install': 'Install the addon',
-    'addon.hint': 'Just one click',
+    'addon.version': 'Version {v}. Updates automatically when newer versions are bundled.',
+    'addon.where': 'Install path',
+    'addon.safe': 'Does not modify any other game files and can be removed at any time.',
+    'addon.install': 'Install addon',
+    'addon.hint': 'Click to install the addon',
 
     // AI
-    'ai.title': 'Choose your AI',
-    'ai.lead': 'It\'s what answers your questions. If you have Claude Pro or Max, ChatGPT Plus or Pro, or a Google AI plan, use your subscription: you pay nothing extra.',
+    'ai.title': 'Choose an AI provider',
+    'ai.lead': 'Pick the provider that answers your in-game questions. Existing Claude, ChatGPT, or Google AI subscriptions can be used without separate API billing.',
     'ai.more': 'More options',
-    'ai.setup': 'Set up: {name}',
+    'ai.setup': 'Configure: {name}',
     'ai.cliInstall': 'Install {app}',
-    'ai.cliInstalled': 'Already installed.',
+    'ai.cliInstalled': 'Installed.',
     'ai.cliLogin': 'Sign in with your {account} account',
     'ai.cliLoggedIn': 'Signed in.',
-    'ai.cliLoginText': 'Your browser will open so you can sign in with your account (first time only).',
+    'ai.cliLoginText': 'Opens your browser to sign in with your account (first time only).',
     'ai.cliLoginBtn': 'Sign in',
-    'ai.cliWaiting': 'Follow the steps in the window that opened',
-    'ai.cliWaitingText': 'This screen updates by itself when you\'re done.',
-    'ai.getKey': 'Get your key',
-    'ai.pasteKey': 'Paste your key here',
-    'ai.keySaved': 'You already have one saved ({key}). Leave this empty to keep it.',
-    'ai.keyLocal': 'It\'s only saved on this PC.',
-    'ai.keyPlaceholder': 'Paste your key',
-    'ai.model': 'Choose the model',
-    'ai.modelText': 'You can change it whenever you want.',
-    'ai.effort': 'Choose how much it thinks',
-    'ai.effortText': 'It thinks before answering: more thinking can help with tricky questions, but takes longer and uses more (tokens, or more of your plan\'s limit).',
+    'ai.cliWaiting': 'Complete the steps in the opened window',
+    'ai.cliWaitingText': 'This view updates automatically once finished.',
+    'ai.getKey': 'How to get an API key',
+    'ai.pasteKey': 'API key',
+    'ai.keySaved': 'Key saved ({key}). Leave empty to keep it.',
+    'ai.keyLocal': 'Stored locally on this PC only.',
+    'ai.keyPlaceholder': 'Paste your API key',
+    'ai.model': 'Model',
+    'ai.modelText': 'Can be changed at any time in Settings.',
+    'ai.effort': 'Reasoning depth',
+    'ai.effortText': 'Higher depth improves answers on builds and planning, at the cost of slower responses and higher token usage.',
     'effort.low': 'Quick',
-    'effort.low.desc': 'Answers fastest, and is enough for most questions in the game.',
+    'effort.low.desc': 'Fastest response; enough for most in-game questions.',
     'effort.medium': 'Balanced',
-    'effort.medium.desc': 'Thinks more for tricky questions (builds, planning). Slower.',
+    'effort.medium.desc': 'Extra reasoning for builds and planning. Slower.',
     'effort.high': 'Deep',
-    'effort.high.desc': 'Thinks the most. It can take a minute or more, so it\'s for questions you ask out of combat.',
-    'ai.modelName': 'Type the model name',
-    'ai.modelNameText': 'The model name your server is running.',
-    'ai.web': 'Search the internet when needed',
-    'ai.webText': 'Recommended. WoW Forever came out in November 2026 and the AI doesn\'t know it from memory: this way it can check Forever guides (zones, dungeons, new quests) before answering. Answers that need a search take a few seconds longer.',
-    'ai.webTitle': 'Search the internet',
-    'ai.tools': 'Pull your character data when needed',
-    'ai.toolsText': 'Experimental. Instead of sending all your character data with every question, the AI asks for the sections it needs (gear, quests, bank, recipes...). Each question is faster and lighter, and the AI remembers the whole conversation. It needs an AI that uses tools reliably.',
+    'effort.high.desc': 'Maximum reasoning. Can take a minute or more; best out of combat.',
+    'ai.modelName': 'Model name',
+    'ai.modelNameText': 'Exact model identifier served by your endpoint.',
+    'ai.web': 'Search the web when needed',
+    'ai.webText': 'Recommended. Lets the AI look up recent WoW Forever guides (zones, dungeons, quests) before answering. Queries that trigger a search take a few extra seconds.',
+    'ai.webTitle': 'Web search',
+    'ai.tools': 'Load character data on demand',
+    'ai.toolsText': 'Experimental. Instead of sending a full character dump with every prompt, the AI fetches only the sections it needs (gear, quests, bank, recipes). Keeps prompts lighter and preserves conversation history.',
     'ai.toolsTitle': 'Character data tools',
-    'ai.save': 'Save and test',
+    'ai.save': 'Save & test',
     'ai.testing': 'Testing…',
-    'ai.hintSteps': 'Complete the steps above',
-    'ai.hintTest': 'We\'ll ask a test question',
-    'ai.saveFail': 'Couldn\'t save',
-    'ai.testingText': 'We\'re asking the AI a sample question. It may take a few seconds.',
-    'ai.works': 'It works!',
-    'ai.answered': '{model} answered in {s} s:',
-    'ai.testFail': 'The test didn\'t work',
-    'ai.testFailText': 'Check the steps above and try again.',
+    'ai.hintSteps': 'Complete the setup steps above first',
+    'ai.hintTest': 'Sends a short test prompt to verify the connection',
+    'ai.saveFail': 'Could not save',
+    'ai.testingText': 'Sending a short test prompt to the AI…',
+    'ai.works': 'Connection verified',
+    'ai.answered': '{model} responded in {s} s:',
+    'ai.testFail': 'Connection test failed',
+    'ai.testFailText': 'Review the configuration above and try again.',
 
     // Settings ▸ AI keys
     'set.ai.provider': 'AI provider',
     'set.ai.gPlans': 'Subscriptions',
     'set.ai.gKeys': 'API keys',
-    'set.ai.gLocal': 'Local & advanced',
+    'set.ai.gLocal': 'Local & custom',
     'set.ai.keyShort': 'Key {key}',
-    'set.ai.noKeyShort': 'No key yet',
+    'set.ai.noKeyShort': 'No key saved',
     'set.ai.signedOut': 'Signed out',
     'set.ai.notInstalled': 'Not installed',
-    'set.ai.waitingTitle': 'Waiting for you',
+    'set.ai.waitingTitle': 'Waiting for sign-in',
     'set.ai.apiKey': 'API key',
     'set.ai.model': 'Model',
-    'set.ai.effort': 'How much it thinks',
-    'set.ai.capabilities': 'Capabilities',
-    'set.ai.webDesc': 'Lets the AI look things up online.',
-    'set.ai.toolsDesc': 'Lets the AI check your characters and inventory while it answers.',
-    'set.ai.notWith': 'Not available with {name}',
-    'set.ai.hintSetup': 'Finish the provider setup first',
+    'set.ai.effort': 'Reasoning depth',
+    'set.ai.capabilities': 'Data & search',
+    'set.ai.webDesc': 'Allow the AI to look up guides and references online.',
+    'set.ai.toolsDesc': 'Allow the AI to query your character gear, quests, and inventory on demand.',
+    'set.ai.notWith': 'Not supported with {name}',
+    'set.ai.hintSetup': 'Complete provider setup above first',
 
     // Voice (the TTS voice)
     'voice.activate': 'Install the TTS voice',
@@ -672,8 +1022,8 @@ const I18N = {
     'voice.offOkText': 'Your questions will use the on-screen line.',
 
     // Done
-    'done.title': 'You\'re all set!',
-    'done.lead': 'Here\'s how to use it in the game:',
+    'done.title': 'Setup complete',
+    'done.lead': 'Using the companion inside WoW Forever:',
     'done.s1': 'Open WoW Forever',
     'done.s1Text': 'If it was already open, close it completely and open it again.',
     'done.s2': 'Click the minimap button',
@@ -723,14 +1073,14 @@ const I18N = {
     'dash.addon': 'Addon',
     'dash.addonInstalled': 'Installed · version {v}',
     'dash.notInstalled': 'Not installed',
-    'dash.ai': 'Artificial intelligence',
-    'dash.notChosen': 'Not chosen',
-    'dash.web': 'Search the internet',
-    'dash.webOn': 'The AI checks WoW Forever guides when it needs to',
-    'dash.webOff': 'Off: answers only with what it knows and your data',
+    'dash.ai': 'AI provider',
+    'dash.notChosen': 'Not configured',
+    'dash.web': 'Web search',
+    'dash.webOn': 'Checks WoW Forever guides online when needed',
+    'dash.webOff': 'Off: answers only from model knowledge and character data',
     'dash.tools': 'Character data on demand',
-    'dash.toolsOn': 'The AI pulls the sections it needs, and remembers the whole conversation',
-    'dash.toolsOff': 'Off: every question carries all your character data',
+    'dash.toolsOn': 'Fetches only the character sections needed and keeps full thread history',
+    'dash.toolsOff': 'Off: sends full character snapshot with each question',
     'dash.guide': 'WoW Forever guide',
     'dash.guideCheck': 'Check for updates',
     'dash.guideChecking': 'Checking…',
@@ -746,24 +1096,24 @@ const I18N = {
     'sec.answers': 'The AI\'s answers',
     'sec.answersText': 'What the AI knows and where it looks things up.',
     'sec.app': 'The app',
-    'sec.more': 'Other actions',
-    'dash.notesTitle': 'Your own notes',
-    'dash.notesText': '.md or .txt files the AI reads with every question (they take priority over the guide)',
+    'sec.more': 'Maintenance',
+    'dash.notesTitle': 'Custom notes',
+    'dash.notesText': '.md or .txt files read with every question (override the built-in guide)',
     'dash.notesOpen': 'Open folder',
     'mark.ok': 'Working',
     'mark.warn': 'Needs attention',
     'mark.bad': 'Not working',
     'mark.off': 'Off (optional)',
-    'dash.needKey': 'Missing its API key',
-    'dash.needLogin': 'Not signed in: questions won\'t be answered',
+    'dash.needKey': 'Missing API key',
+    'dash.needLogin': 'Not signed in: questions will not be answered',
     'dash.signIn': 'Sign in',
     'dash.screenNeeded': 'The on-screen line needs the Screen Recording permission',
     'dash.screenOpen': 'Allow',
-    'dash.channel': 'Question delivery',
+    'dash.channel': 'Question transfer',
     'dash.chOptVoice': 'TTS Voice',
     'dash.chOptStrip': 'On-screen line',
-    'dash.chVoiceSub': 'Uses a fake system text-to-speech voice to transmit data from the in-game addon silently.',
-    'dash.chStripSub': 'Briefly flashes an encoded strip of pixels at the top of your game client to transmit data.',
+    'dash.chVoiceSub': 'Uses a silent local Windows TTS voice to pass questions from the addon to this app without showing anything on screen.',
+    'dash.chStripSub': 'Briefly flashes an encoded strip of pixels along the top edge of the game window to transmit questions.',
     'dash.chStripNote': 'Proactive tips need the TTS voice, so they stop while you use the line',
     'dash.chVoiceMissing': 'The TTS voice is not installed, so questions use the on-screen line',
     'dash.chFallingBack': 'The TTS voice is not working, so questions use the on-screen line',
@@ -803,6 +1153,13 @@ const I18N = {
     'nav.status': 'Status',
     'nav.history': 'History',
     'nav.settings': 'Settings',
+    'nav.activeAi': 'Active AI',
+    'st.colComponent': 'Component',
+    'st.colState': 'State',
+    'st.colAction': 'Action',
+    'st.subReady': 'All components connected and listening for in-game questions.',
+    'st.subIssues': '{n} item needs attention.',
+    'st.subIssuesMany': '{n} items need attention.',
     'st.aiProvider': 'AI provider',
     'st.gameData': 'Game data',
     'st.gameDataReady': 'Build {build} (v{v}) · {counts}',
@@ -813,18 +1170,28 @@ const I18N = {
     'st.gameDataItems': '{n} items',
     'st.gameDataRecipes': '{n} recipes',
     'st.gameDataQuests': '{n} quests',
-    'st.issues': 'Issues',
+    'st.issues': 'Notices',
     'st.viewAll': 'View all',
     'hist.search': 'Search questions and answers',
     'hist.none': 'Nothing matches your search.',
-    'hist.answered': 'answered',
-    'hist.error': 'error',
+    'hist.answered': 'Answered',
+    'hist.error': 'Error',
+    'hist.threads': '{n} chats',
+    'hist.clear': 'Clear search',
+    'hist.copy': 'Copy',
+    'hist.copied': 'Copied',
+    'hist.traceTools': '{n} tool calls',
+    'hist.traceOneTool': '1 tool call',
     'set.cat.ai': 'AI',
-    'set.cat.answers': 'Answers',
+    'set.cat.answers': 'Knowledge',
     'set.cat.transfer': 'Transfer',
     'set.cat.general': 'General',
     'set.cat.about': 'About',
     'set.version': 'Version',
+    'set.dangerTitle': 'Uninstall',
+    'set.dangerDesc': 'Removes the in-game addon, saved API keys, local settings, and this application.',
+    'set.wizardDesc': 'Walk through game folder, addon, AI provider, and transfer setup again.',
+    'set.quitDesc': 'Stop listening for in-game questions and exit the background process.',
     'st.review': 'Review',
     'toast.closeAsk': 'We\'ll ask you when you close the window.',
     'toast.closeTray': 'When you close the window, the app will keep running next to the clock.',
@@ -860,43 +1227,43 @@ const I18N = {
     'btn.refresh': 'Actualizar',
     'busy.installing': 'Instalando…',
     'busy.refreshing': 'Actualizando…',
-    'busy.waitingChoice': 'Esperando tu elección…',
+    'busy.waitingChoice': 'Eligiendo carpeta…',
     'badge.rec': 'Recomendado',
     'badge.using': 'En uso',
     'badge.on': 'Activado',
     'chip.ok': 'Funcionando',
-    'chip.warn': 'Revisa la configuración',
-    'chip.down': 'La app no responde',
+    'chip.warn': 'Configuración incompleta',
+    'chip.down': 'Desconectado',
     'footer.stepOf': 'Paso {n} de {total}',
     'kicker.step': 'Paso {n}',
     'kicker.stepOptional': 'Paso {n} · Opcional',
 
     'step.optional': 'opcional',
-    'step.welcome.title': 'Bienvenida',
-    'step.welcome.sub': 'Qué hace la app',
-    'step.game.title': 'Tu juego',
-    'step.game.sub': 'Dónde está WoW Forever',
-    'step.addon.title': 'El addon',
-    'step.addon.sub': 'La ventana dentro del juego',
-    'step.ai.title': 'Tu IA',
-    'step.ai.sub': 'Quién responde tus preguntas',
-    'step.voice.title': 'Voz TTS',
-    'step.voice.sub': 'Que no se vea nada',
+    'step.welcome.title': 'Resumen',
+    'step.welcome.sub': 'Cómo funciona el acompañante',
+    'step.game.title': 'Carpeta del juego',
+    'step.game.sub': 'Ubicación de WoW Forever',
+    'step.addon.title': 'Addon',
+    'step.addon.sub': 'Chat y botón del minimapa',
+    'step.ai.title': 'Proveedor de IA',
+    'step.ai.sub': 'Modelo y cuenta',
+    'step.voice.title': 'Transferencia',
+    'step.voice.sub': 'Voz silenciosa o franja',
     'step.done.title': 'Listo',
-    'step.done.sub': 'Cómo usarlo',
+    'step.done.sub': 'Uso en el juego',
 
     'tag.inPlan': 'Incluido en tu plan',
     'tag.needsKey': 'Requiere una clave',
     'tag.free': 'Gratis',
-    'model.planDefault': 'El de tu plan',
-    'model.planDefault.desc': 'Usa el modelo que tu plan tenga por defecto.',
-    'model.planDefault.descRec': 'Usa el modelo que tu plan tenga por defecto. La mejor opción para la mayoría.',
-    'model.smartest': 'El más inteligente, pero tarda más y gasta más de tu límite.',
-    'model.fastest': 'El más rápido; gasta muy poco de tu límite.',
+    'model.planDefault': 'Predeterminado del plan',
+    'model.planDefault.desc': 'Usa el modelo predeterminado de tu plan.',
+    'model.planDefault.descRec': 'Usa el modelo predeterminado de tu plan. Buena opción general.',
+    'model.smartest': 'Mayor calidad; más lento y consume más cuota.',
+    'model.fastest': 'Respuesta más rápida; consume muy poca cuota.',
     'p.claudeCode.name': 'Mi suscripción de Claude',
     'p.claudeCode.desc': 'Usa tu plan Claude Pro o Max. No necesitas claves ni pagar nada extra.',
     'p.claudeCode.tag': 'Requiere Claude Pro o Max',
-    'p.claudeCode.sonnet': 'Rápido y listo. La mejor opción para la mayoría.',
+    'p.claudeCode.sonnet': 'Rápido y capaz. Buena opción para preguntas en el juego.',
     'p.codex.name': 'Mi suscripción de ChatGPT',
     'p.codex.desc': 'Usa tu plan ChatGPT Plus o Pro a través de Codex, el programa oficial de OpenAI. No necesitas claves ni pagar nada extra.',
     'p.codex.tag': 'Requiere ChatGPT Plus o Pro',
@@ -977,19 +1344,20 @@ const I18N = {
     'ai.codexSearchAgain': 'Buscar de nuevo',
     'ai.cliPicking': 'Esperando tu elección…',
 
-    'welcome.kicker': 'Te damos la bienvenida',
-    'welcome.title': 'Tu compañero con IA para WoW Forever',
-    'welcome.lead': 'Pregúntale lo que quieras sin salir del juego: qué misión hacer, cómo mejorar tu equipo, a dónde ir. La IA ve tu personaje y te responde dentro del juego.',
-    'welcome.f1.title': 'Preguntas desde el juego',
-    'welcome.f1.text': 'Pulsa el botón del minimapa que aparece en tu pantalla y escribe lo que quieras saber.',
-    'welcome.f2.title': 'Conoce a tu personaje',
-    'welcome.f2.text': 'Tu clase, nivel, equipo, misiones y dónde estás, sin que tengas que explicarlo.',
-    'welcome.f3.title': 'Respuestas en el juego',
-    'welcome.f3.text': 'Llegan en una ventana del juego, con chats separados por tema.',
+    'welcome.kicker': 'Configuración inicial',
+    'welcome.title': 'Configura Forever AI Companion',
+    'welcome.lead': 'Consulta misiones, equipo y zonas desde WoW Forever. El acompañante lee el estado de tu personaje y envía las respuestas a tu ventana de chat en el juego.',
+    'welcome.f1.title': 'Ventana de chat en el juego',
+    'welcome.f1.text': 'Abre la ventana desde el botón del minimapa o escribiendo /ia.',
+    'welcome.f2.title': 'Contexto de tu personaje',
+    'welcome.f2.text': 'Lee automáticamente tu clase, nivel, equipo, registro de misiones y zona actual.',
+    'welcome.f3.title': 'Conversaciones por tema',
+    'welcome.f3.text': 'Mantén hilos separados para mazmorras, profesiones, builds o misiones dentro del juego.',
+    'welcome.note': 'La configuración se hace una vez. Puedes cambiar todo después en Ajustes.',
     'welcome.fact1': 'Toma unos 3 minutos',
     'welcome.fact2': 'Se hace una sola vez',
     'welcome.fact3': 'Puedes cambiar todo después',
-    'welcome.start': 'Empezar',
+    'welcome.start': 'Comenzar',
 
     'game.title': '¿Dónde está tu juego?',
     'game.lead': 'Necesitamos la carpeta de WoW Forever para instalar el addon y recibir tus preguntas.',
@@ -1037,50 +1405,50 @@ const I18N = {
     'ai.keyPlaceholder': 'Pega tu clave',
     'ai.model': 'Elige el modelo',
     'ai.modelText': 'Puedes cambiarlo cuando quieras.',
-    'ai.effort': 'Elige cuánto piensa',
-    'ai.effortText': 'Piensa antes de responder: pensar más ayuda con preguntas difíciles, pero tarda más y gasta más (tokens, o más del límite de tu plan).',
+    'ai.effort': 'Profundidad de razonamiento',
+    'ai.effortText': 'Más profundidad mejora respuestas sobre builds y planificación, pero tarda más y consume más tokens.',
     'effort.low': 'Rápido',
-    'effort.low.desc': 'Responde lo más rápido, y alcanza para la mayoría de las preguntas del juego.',
+    'effort.low.desc': 'Respuesta más rápida; suficiente para la mayoría de preguntas.',
     'effort.medium': 'Equilibrado',
-    'effort.medium.desc': 'Piensa más en preguntas difíciles (builds, planificación). Más lento.',
+    'effort.medium.desc': 'Más análisis para builds y planificación. Más lento.',
     'effort.high': 'Profundo',
-    'effort.high.desc': 'Piensa lo máximo. Puede tardar un minuto o más, así que es para preguntas fuera de combate.',
-    'ai.modelName': 'Escribe el nombre del modelo',
-    'ai.modelNameText': 'El nombre del modelo que corre tu servidor.',
+    'effort.high.desc': 'Máximo análisis. Puede tardar un minuto o más; mejor fuera de combate.',
+    'ai.modelName': 'Nombre del modelo',
+    'ai.modelNameText': 'Identificador exacto del modelo que sirve tu servidor.',
     'ai.web': 'Buscar en internet cuando haga falta',
-    'ai.webText': 'Recomendado. WoW Forever salió en noviembre de 2026 y la IA no lo conoce de memoria: así puede consultar guías de Forever (zonas, mazmorras, misiones nuevas) antes de responder. Las respuestas que necesitan buscar tardan unos segundos más.',
-    'ai.webTitle': 'Buscar en internet',
-    'ai.tools': 'Pedir tus datos cuando haga falta',
-    'ai.toolsText': 'Experimental. En vez de enviar todos los datos de tu personaje con cada pregunta, la IA pide las secciones que necesita (equipo, misiones, banco, recetas...). Cada pregunta es más rápida y ligera, y la IA recuerda toda la conversación. Necesita una IA que use herramientas con fiabilidad.',
+    'ai.webText': 'Recomendado. Permite a la IA consultar guías recientes de WoW Forever (zonas, mazmorras, misiones) antes de responder.',
+    'ai.webTitle': 'Búsqueda web',
+    'ai.tools': 'Cargar datos del personaje a demanda',
+    'ai.toolsText': 'Experimental. En lugar de enviar todos los datos con cada pregunta, la IA pide solo las secciones que necesita (equipo, misiones, banco, recetas).',
     'ai.toolsTitle': 'Herramientas de datos del personaje',
     'ai.save': 'Guardar y probar',
     'ai.testing': 'Probando…',
-    'ai.hintSteps': 'Completa los pasos de arriba',
-    'ai.hintTest': 'Haremos una pregunta de prueba',
+    'ai.hintSteps': 'Completa primero los pasos de arriba',
+    'ai.hintTest': 'Envía una pregunta corta para comprobar la conexión',
     'ai.saveFail': 'No se pudo guardar',
-    'ai.testingText': 'Hacemos una pregunta de ejemplo a la IA. Puede tardar unos segundos.',
-    'ai.works': '¡Funciona!',
+    'ai.testingText': 'Enviando una pregunta de prueba a la IA…',
+    'ai.works': 'Conexión verificada',
     'ai.answered': '{model} respondió en {s} s:',
-    'ai.testFail': 'La prueba no funcionó',
-    'ai.testFailText': 'Revisa los pasos de arriba y vuelve a intentarlo.',
+    'ai.testFail': 'Falló la prueba de conexión',
+    'ai.testFailText': 'Revisa la configuración de arriba y vuelve a intentarlo.',
 
     'set.ai.provider': 'Proveedor de IA',
     'set.ai.gPlans': 'Suscripciones',
     'set.ai.gKeys': 'Claves de API',
-    'set.ai.gLocal': 'Local y avanzado',
+    'set.ai.gLocal': 'Local y personalizado',
     'set.ai.keyShort': 'Clave {key}',
-    'set.ai.noKeyShort': 'Aún no hay clave',
+    'set.ai.noKeyShort': 'Sin clave guardada',
     'set.ai.signedOut': 'Sin sesión',
     'set.ai.notInstalled': 'No instalado',
-    'set.ai.waitingTitle': 'Esperándote',
+    'set.ai.waitingTitle': 'Esperando inicio de sesión',
     'set.ai.apiKey': 'Clave de API',
     'set.ai.model': 'Modelo',
-    'set.ai.effort': 'Cuánto piensa',
-    'set.ai.capabilities': 'Capacidades',
-    'set.ai.webDesc': 'Permite que la IA consulte internet.',
-    'set.ai.toolsDesc': 'Permite que la IA revise tus personajes e inventario al responder.',
+    'set.ai.effort': 'Profundidad de razonamiento',
+    'set.ai.capabilities': 'Datos y búsqueda',
+    'set.ai.webDesc': 'Permite que la IA consulte guías y referencias en internet.',
+    'set.ai.toolsDesc': 'Permite que la IA consulte tu equipo, misiones e inventario a demanda.',
     'set.ai.notWith': 'No disponible con {name}',
-    'set.ai.hintSetup': 'Primero termina la configuración del proveedor',
+    'set.ai.hintSetup': 'Completa primero la configuración del proveedor',
 
     'voice.activate': 'Instalar la voz TTS',
     'voice.activating': 'Instalando…',
@@ -1127,8 +1495,8 @@ const I18N = {
     'voice.offOk': 'La voz TTS se ha quitado',
     'voice.offOkText': 'Tus preguntas usarán la línea en pantalla.',
 
-    'done.title': '¡Todo listo!',
-    'done.lead': 'Así se usa en el juego:',
+    'done.title': 'Configuración completa',
+    'done.lead': 'Cómo usar el acompañante en WoW Forever:',
     'done.s1': 'Abre WoW Forever',
     'done.s1Text': 'Si ya estaba abierto, ciérralo por completo y vuelve a abrirlo.',
     'done.s2': 'Pulsa el botón del minimapa',
@@ -1200,8 +1568,8 @@ const I18N = {
     'sec.answers': 'Las respuestas de la IA',
     'sec.answersText': 'Lo que sabe la IA y dónde busca información.',
     'sec.app': 'La app',
-    'sec.more': 'Otras acciones',
-    'dash.notesTitle': 'Tus propias notas',
+    'sec.more': 'Mantenimiento',
+    'dash.notesTitle': 'Notas personalizadas',
     'dash.notesText': 'Archivos .md o .txt que la IA lee en cada pregunta (tienen prioridad sobre la guía)',
     'dash.notesOpen': 'Abrir carpeta',
     'mark.ok': 'Funciona',
@@ -1213,11 +1581,11 @@ const I18N = {
     'dash.signIn': 'Iniciar sesión',
     'dash.screenNeeded': 'La línea en pantalla necesita el permiso de Grabación de pantalla',
     'dash.screenOpen': 'Permitir',
-    'dash.channel': 'Entrega de preguntas',
+    'dash.channel': 'Transferencia de preguntas',
     'dash.chOptVoice': 'Voz TTS',
     'dash.chOptStrip': 'Línea en pantalla',
-    'dash.chVoiceSub': 'Usa una voz falsa de texto a voz del sistema para transmitir los datos del addon dentro del juego en silencio.',
-    'dash.chStripSub': 'Destella brevemente una franja codificada de píxeles arriba de tu cliente de juego para transmitir los datos.',
+    'dash.chVoiceSub': 'Usa una voz silenciosa local de Windows para enviar preguntas desde el addon a esta app sin mostrar nada en pantalla.',
+    'dash.chStripSub': 'Destella brevemente una franja codificada de píxeles en el borde superior del juego para transmitir preguntas.',
     'dash.chStripNote': 'Los consejos por iniciativa propia necesitan la voz TTS, así que se detienen al usar la línea',
     'dash.chVoiceMissing': 'La voz TTS no está instalada, así que las preguntas usan la línea en pantalla',
     'dash.chFallingBack': 'La voz TTS no funciona, así que las preguntas usan la línea en pantalla',
@@ -1257,6 +1625,13 @@ const I18N = {
     'nav.status': 'Estado',
     'nav.history': 'Historial',
     'nav.settings': 'Ajustes',
+    'nav.activeAi': 'IA activa',
+    'st.colComponent': 'Componente',
+    'st.colState': 'Estado',
+    'st.colAction': 'Acción',
+    'st.subReady': 'Todos los componentes están listos y esperando preguntas del juego.',
+    'st.subIssues': 'Hay {n} aviso pendiente.',
+    'st.subIssuesMany': 'Hay {n} avisos pendientes.',
     'st.aiProvider': 'Proveedor de IA',
     'st.gameData': 'Datos del juego',
     'st.gameDataReady': 'Build {build} (v{v}) · {counts}',
@@ -1267,18 +1642,28 @@ const I18N = {
     'st.gameDataItems': '{n} objetos',
     'st.gameDataRecipes': '{n} recetas',
     'st.gameDataQuests': '{n} misiones',
-    'st.issues': 'Incidencias',
+    'st.issues': 'Avisos',
     'st.viewAll': 'Ver todo',
     'hist.search': 'Buscar preguntas y respuestas',
     'hist.none': 'Ningún resultado coincide con tu búsqueda.',
-    'hist.answered': 'respondida',
-    'hist.error': 'error',
+    'hist.answered': 'Respondida',
+    'hist.error': 'Error',
+    'hist.threads': '{n} chats',
+    'hist.clear': 'Borrar búsqueda',
+    'hist.copy': 'Copiar',
+    'hist.copied': 'Copiado',
+    'hist.traceTools': '{n} consultas',
+    'hist.traceOneTool': '1 consulta',
     'set.cat.ai': 'IA',
-    'set.cat.answers': 'Respuestas',
-    'set.cat.transfer': 'Entrega',
+    'set.cat.answers': 'Guías y notas',
+    'set.cat.transfer': 'Transferencia',
     'set.cat.general': 'General',
     'set.cat.about': 'Acerca de',
     'set.version': 'Versión',
+    'set.dangerTitle': 'Desinstalar',
+    'set.dangerDesc': 'Elimina el addon del juego, las claves guardadas, los ajustes locales y esta aplicación.',
+    'set.wizardDesc': 'Vuelve a recorrer la configuración de carpeta del juego, addon, IA y transferencia.',
+    'set.quitDesc': 'Deja de escuchar preguntas del juego y cierra el proceso en segundo plano.',
     'st.review': 'Revisar',
     'toast.closeAsk': 'Te preguntaremos al cerrar la ventana.',
     'toast.closeTray': 'Al cerrar la ventana, la app seguirá funcionando junto al reloj.',
@@ -1314,43 +1699,43 @@ const I18N = {
     'btn.refresh': 'Aktualisieren',
     'busy.installing': 'Wird installiert…',
     'busy.refreshing': 'Wird aktualisiert…',
-    'busy.waitingChoice': 'Warte auf deine Auswahl…',
+    'busy.waitingChoice': 'Ordner wird gewählt…',
     'badge.rec': 'Empfohlen',
     'badge.using': 'Aktiv',
     'badge.on': 'An',
     'chip.ok': 'Läuft',
-    'chip.warn': 'Prüf deine Einrichtung',
-    'chip.down': 'Die App reagiert nicht',
+    'chip.warn': 'Einrichtung unvollständig',
+    'chip.down': 'Verbindung getrennt',
     'footer.stepOf': 'Schritt {n} von {total}',
     'kicker.step': 'Schritt {n}',
     'kicker.stepOptional': 'Schritt {n} · Optional',
 
     'step.optional': 'optional',
-    'step.welcome.title': 'Willkommen',
-    'step.welcome.sub': 'Was die App macht',
-    'step.game.title': 'Dein Spiel',
-    'step.game.sub': 'Wo WoW Forever liegt',
-    'step.addon.title': 'Das Addon',
-    'step.addon.sub': 'Das Fenster im Spiel',
-    'step.ai.title': 'Deine KI',
-    'step.ai.sub': 'Wer deine Fragen beantwortet',
-    'step.voice.title': 'TTS-Stimme',
-    'step.voice.sub': 'Nichts auf dem Bildschirm',
-    'step.done.title': 'Fertig',
-    'step.done.sub': 'So benutzt du es',
+    'step.welcome.title': 'Überblick',
+    'step.welcome.sub': 'So funktioniert die App',
+    'step.game.title': 'Spielordner',
+    'step.game.sub': 'WoW-Forever-Verzeichnis',
+    'step.addon.title': 'Addon',
+    'step.addon.sub': 'Chatfenster & Minikarte',
+    'step.ai.title': 'KI-Anbieter',
+    'step.ai.sub': 'Modell & Konto',
+    'step.voice.title': 'Übertragung',
+    'step.voice.sub': 'Stille Stimme oder Streifen',
+    'step.done.title': 'Abschluss',
+    'step.done.sub': 'Nutzung im Spiel',
 
     'tag.inPlan': 'In deinem Abo enthalten',
     'tag.needsKey': 'Braucht einen Schlüssel',
     'tag.free': 'Kostenlos',
-    'model.planDefault': 'Standard deines Abos',
-    'model.planDefault.desc': 'Nutzt das Modell, das in deinem Abo voreingestellt ist.',
-    'model.planDefault.descRec': 'Nutzt das Modell, das in deinem Abo voreingestellt ist. Für die meisten die beste Wahl.',
-    'model.smartest': 'Das klügste, aber langsamer und verbraucht mehr von deinem Limit.',
-    'model.fastest': 'Das schnellste; verbraucht kaum etwas von deinem Limit.',
+    'model.planDefault': 'Abo-Standard',
+    'model.planDefault.desc': 'Nutzt das Standardmodell deines Abos.',
+    'model.planDefault.descRec': 'Nutzt das Standardmodell deines Abos. Gute Standardwahl.',
+    'model.smartest': 'Höchste Qualität; langsamer und höherer Verbrauch.',
+    'model.fastest': 'Schnellste Antwort; minimaler Verbrauch.',
     'p.claudeCode.name': 'Mein Claude-Abo',
     'p.claudeCode.desc': 'Nutzt dein Abo Claude Pro oder Max. Du brauchst keine Schlüssel und zahlst nichts extra.',
     'p.claudeCode.tag': 'Braucht Claude Pro oder Max',
-    'p.claudeCode.sonnet': 'Schnell und klug. Für die meisten die beste Wahl.',
+    'p.claudeCode.sonnet': 'Schnell und zuverlässig. Gute Standardwahl im Spiel.',
     'p.codex.name': 'Mein ChatGPT-Abo',
     'p.codex.desc': 'Nutzt dein Abo ChatGPT Plus oder Pro über Codex, das offizielle Programm von OpenAI. Du brauchst keine Schlüssel und zahlst nichts extra.',
     'p.codex.tag': 'Braucht ChatGPT Plus oder Pro',
@@ -1431,19 +1816,20 @@ const I18N = {
     'ai.codexSearchAgain': 'Erneut suchen',
     'ai.cliPicking': 'Warte auf deine Auswahl…',
 
-    'welcome.kicker': 'Willkommen',
-    'welcome.title': 'Dein KI-Begleiter für WoW Forever',
-    'welcome.lead': 'Frag einfach, ohne das Spiel zu verlassen: welche Quest als Nächstes dran ist, wie du deine Ausrüstung verbesserst, wo es hingeht. Die KI sieht deinen Charakter und antwortet dir direkt im Spiel.',
-    'welcome.f1.title': 'Fragen aus dem Spiel',
-    'welcome.f1.text': 'Klick auf den Button an der Minikarte und schreib, was du wissen willst.',
-    'welcome.f2.title': 'Kennt deinen Charakter',
-    'welcome.f2.text': 'Deine Klasse, Stufe, Ausrüstung, Quests und wo du gerade bist, ohne dass du etwas erklären musst.',
-    'welcome.f3.title': 'Antworten im Spiel',
-    'welcome.f3.text': 'Sie erscheinen in einem Fenster im Spiel, mit eigenen Chats für jedes Thema.',
+    'welcome.kicker': 'Ersteinrichtung',
+    'welcome.title': 'Forever AI Companion einrichten',
+    'welcome.lead': 'Stelle Fragen zu Quests, Ausrüstung und Gebieten direkt in WoW Forever. Die App liest deinen Charakterstatus und sendet Antworten ins Chatfenster im Spiel.',
+    'welcome.f1.title': 'Chatfenster im Spiel',
+    'welcome.f1.text': 'Öffne das Fenster über den Minikarten-Button oder per /ai.',
+    'welcome.f2.title': 'Aktueller Charakterkontext',
+    'welcome.f2.text': 'Liest automatisch Klasse, Stufe, Ausrüstung, Questlog und aktuelles Gebiet.',
+    'welcome.f3.title': 'Getrennte Themen-Chats',
+    'welcome.f3.text': 'Führe separate Gespräche für Dungeons, Berufe, Builds oder Quests im Spiel.',
+    'welcome.note': 'Die Einrichtung läuft einmalig. Alles lässt sich später in den Einstellungen ändern.',
     'welcome.fact1': 'Dauert etwa 3 Minuten',
     'welcome.fact2': 'Nur einmal nötig',
     'welcome.fact3': 'Du kannst später alles ändern',
-    'welcome.start': 'Los geht’s',
+    'welcome.start': 'Einrichtung starten',
 
     'game.title': 'Wo ist dein Spiel?',
     'game.lead': 'Wir brauchen den Ordner von WoW Forever, um das Addon zu installieren und deine Fragen zu empfangen.',
@@ -1491,48 +1877,48 @@ const I18N = {
     'ai.keyPlaceholder': 'Schlüssel einfügen',
     'ai.model': 'Wähl das Modell',
     'ai.modelText': 'Du kannst es jederzeit ändern.',
-    'ai.effort': 'Wähl, wie viel sie nachdenkt',
-    'ai.effortText': 'Sie denkt nach, bevor sie antwortet: Mehr Nachdenken hilft bei kniffligen Fragen, dauert aber länger und verbraucht mehr (Tokens oder mehr vom Limit deines Abos).',
+    'ai.effort': 'Denktiefe',
+    'ai.effortText': 'Höhere Denktiefe hilft bei Builds und Planung, dauert aber länger und verbraucht mehr Tokens.',
     'effort.low': 'Schnell',
-    'effort.low.desc': 'Antwortet am schnellsten und reicht für die meisten Fragen im Spiel.',
+    'effort.low.desc': 'Schnellste Antwort; reicht für die meisten Fragen im Spiel.',
     'effort.medium': 'Ausgewogen',
-    'effort.medium.desc': 'Denkt bei kniffligen Fragen mehr nach (Builds, Planung). Langsamer.',
+    'effort.medium.desc': 'Mehr Analyse für Builds und Planung. Langsamer.',
     'effort.high': 'Gründlich',
-    'effort.high.desc': 'Denkt am meisten nach. Kann eine Minute oder länger dauern, also eher für Fragen außerhalb des Kampfes.',
-    'ai.modelName': 'Gib den Modellnamen ein',
-    'ai.modelNameText': 'Der Name des Modells, das dein Server ausführt.',
+    'effort.high.desc': 'Maximale Analyse. Kann eine Minute oder länger dauern; eher außerhalb des Kampfes.',
+    'ai.modelName': 'Modellname',
+    'ai.modelNameText': 'Genauer Modellname, den dein Server bereitstellt.',
     'ai.web': 'Bei Bedarf im Internet suchen',
-    'ai.webText': 'Empfohlen. WoW Forever ist im November 2026 erschienen und die KI kennt es nicht aus dem Gedächtnis: So kann sie vor dem Antworten in Forever-Guides nachschlagen (Gebiete, Dungeons, neue Quests). Antworten mit Suche dauern ein paar Sekunden länger.',
-    'ai.webTitle': 'Im Internet suchen',
-    'ai.tools': 'Deine Charakterdaten bei Bedarf abrufen',
-    'ai.toolsText': 'Experimentell. Statt alle Charakterdaten mit jeder Frage zu schicken, ruft die KI die Bereiche ab, die sie braucht (Ausrüstung, Quests, Bank, Rezepte ...). Jede Frage ist schneller und leichter, und die KI merkt sich das ganze Gespräch. Sie braucht eine KI, die Werkzeuge zuverlässig nutzt.',
+    'ai.webText': 'Empfohlen. Erlaubt der KI, aktuelle WoW-Forever-Guides (Gebiete, Dungeons, Quests) vor dem Antworten nachzuschlagen.',
+    'ai.webTitle': 'Websuche',
+    'ai.tools': 'Charakterdaten bei Bedarf abrufen',
+    'ai.toolsText': 'Experimentell. Statt jedes Mal alle Charakterdaten mitzusenden, ruft die KI nur die benötigten Bereiche ab (Ausrüstung, Quests, Bank, Rezepte).',
     'ai.toolsTitle': 'Charakterdaten-Werkzeuge',
-    'ai.save': 'Speichern und testen',
+    'ai.save': 'Speichern & testen',
     'ai.testing': 'Teste…',
-    'ai.hintSteps': 'Erledige die Schritte oben',
-    'ai.hintTest': 'Wir stellen eine Testfrage',
+    'ai.hintSteps': 'Schließe zuerst die Schritte oben ab',
+    'ai.hintTest': 'Sendet eine kurze Testfrage zur Verbindungsprüfung',
     'ai.saveFail': 'Speichern fehlgeschlagen',
-    'ai.testingText': 'Wir stellen der KI eine Beispielfrage. Das kann ein paar Sekunden dauern.',
-    'ai.works': 'Es funktioniert!',
+    'ai.testingText': 'Sende eine kurze Testfrage an die KI…',
+    'ai.works': 'Verbindung geprüft',
     'ai.answered': '{model} hat in {s} s geantwortet:',
-    'ai.testFail': 'Der Test hat nicht geklappt',
-    'ai.testFailText': 'Prüf die Schritte oben und versuch es noch mal.',
+    'ai.testFail': 'Verbindungstest fehlgeschlagen',
+    'ai.testFailText': 'Prüf die Konfiguration oben und versuch es erneut.',
 
     'set.ai.provider': 'KI-Anbieter',
     'set.ai.gPlans': 'Abos',
     'set.ai.gKeys': 'API-Schlüssel',
-    'set.ai.gLocal': 'Lokal & erweitert',
+    'set.ai.gLocal': 'Lokal & benutzerdefiniert',
     'set.ai.keyShort': 'Schlüssel {key}',
-    'set.ai.noKeyShort': 'Noch kein Schlüssel',
+    'set.ai.noKeyShort': 'Kein Schlüssel gespeichert',
     'set.ai.signedOut': 'Nicht angemeldet',
     'set.ai.notInstalled': 'Nicht installiert',
-    'set.ai.waitingTitle': 'Wartet auf dich',
+    'set.ai.waitingTitle': 'Wartet auf Anmeldung',
     'set.ai.apiKey': 'API-Schlüssel',
     'set.ai.model': 'Modell',
     'set.ai.effort': 'Denktiefe',
-    'set.ai.capabilities': 'Fähigkeiten',
-    'set.ai.webDesc': 'Die KI kann im Internet nachschlagen.',
-    'set.ai.toolsDesc': 'Die KI prüft beim Antworten deine Charaktere und dein Inventar.',
+    'set.ai.capabilities': 'Daten & Suche',
+    'set.ai.webDesc': 'Erlaubt der KI, Guides und Infos im Internet nachzuschlagen.',
+    'set.ai.toolsDesc': 'Erlaubt der KI, Ausrüstung, Quests und Inventar bei Bedarf abzurufen.',
     'set.ai.notWith': 'Mit {name} nicht verfügbar',
     'set.ai.hintSetup': 'Schließe zuerst die Anbieter-Einrichtung ab',
 
@@ -1581,8 +1967,8 @@ const I18N = {
     'voice.offOk': 'Die TTS-Stimme ist entfernt',
     'voice.offOkText': 'Deine Fragen nutzen jetzt die Linie auf dem Bildschirm.',
 
-    'done.title': 'Alles bereit!',
-    'done.lead': 'So nutzt du es im Spiel:',
+    'done.title': 'Einrichtung abgeschlossen',
+    'done.lead': 'Nutzung in WoW Forever:',
     'done.s1': 'Öffne WoW Forever',
     'done.s1Text': 'Falls es schon offen war, schließ es komplett und öffne es neu.',
     'done.s2': 'Klick auf den Button an der Minikarte',
@@ -1654,8 +2040,8 @@ const I18N = {
     'sec.answers': 'Die Antworten der KI',
     'sec.answersText': 'Was die KI weiß und wo sie nachschaut.',
     'sec.app': 'Die App',
-    'sec.more': 'Weitere Aktionen',
-    'dash.notesTitle': 'Deine eigenen Notizen',
+    'sec.more': 'Wartung',
+    'dash.notesTitle': 'Eigene Notizen',
     'dash.notesText': '.md- oder .txt-Dateien, die die KI bei jeder Frage liest (sie haben Vorrang vor dem Guide)',
     'dash.notesOpen': 'Ordner öffnen',
     'mark.ok': 'Funktioniert',
@@ -1670,8 +2056,8 @@ const I18N = {
     'dash.channel': 'Fragenübermittlung',
     'dash.chOptVoice': 'TTS-Stimme',
     'dash.chOptStrip': 'Linie auf dem Bildschirm',
-    'dash.chVoiceSub': 'Überträgt Daten lautlos aus dem In-Game-Addon über eine künstliche System-Stimme für Sprachausgabe (TTS).',
-    'dash.chStripSub': 'Lässt kurz einen codierten Pixelstreifen oben im Spielfenster aufblinken, um Daten zu übertragen.',
+    'dash.chVoiceSub': 'Nutzt eine stumme lokale Windows-TTS-Stimme, um Fragen unsichtbar vom Addon an diese App zu übermitteln.',
+    'dash.chStripSub': 'Lässt kurz einen codierten Pixelstreifen oben im Spielfenster aufblinken, um Fragen zu übertragen.',
     'dash.chStripNote': 'Eigene Tipps brauchen die TTS-Stimme, deshalb entfallen sie bei der Linie',
     'dash.chVoiceMissing': 'Die TTS-Stimme ist nicht installiert, deshalb nutzen die Fragen die Linie auf dem Bildschirm',
     'dash.chFallingBack': 'Die TTS-Stimme funktioniert nicht, deshalb nutzen die Fragen die Linie auf dem Bildschirm',
@@ -1711,6 +2097,13 @@ const I18N = {
     'nav.status': 'Status',
     'nav.history': 'Verlauf',
     'nav.settings': 'Einstellungen',
+    'nav.activeAi': 'Aktive KI',
+    'st.colComponent': 'Komponente',
+    'st.colState': 'Status',
+    'st.colAction': 'Aktion',
+    'st.subReady': 'Alle Komponenten sind bereit und warten auf Fragen aus dem Spiel.',
+    'st.subIssues': '{n} Punkt erfordert Aufmerksamkeit.',
+    'st.subIssuesMany': '{n} Punkte erfordern Aufmerksamkeit.',
     'st.aiProvider': 'KI-Anbieter',
     'st.gameData': 'Spieldaten',
     'st.gameDataReady': 'Build {build} (v{v}) · {counts}',
@@ -1721,18 +2114,28 @@ const I18N = {
     'st.gameDataItems': '{n} Gegenstände',
     'st.gameDataRecipes': '{n} Rezepte',
     'st.gameDataQuests': '{n} Quests',
-    'st.issues': 'Probleme',
+    'st.issues': 'Hinweise',
     'st.viewAll': 'Alle ansehen',
     'hist.search': 'Fragen und Antworten durchsuchen',
     'hist.none': 'Keine Treffer für deine Suche.',
-    'hist.answered': 'beantwortet',
+    'hist.answered': 'Beantwortet',
     'hist.error': 'Fehler',
+    'hist.threads': '{n} Chats',
+    'hist.clear': 'Suche leeren',
+    'hist.copy': 'Kopieren',
+    'hist.copied': 'Kopiert',
+    'hist.traceTools': '{n} Tool-Aufrufe',
+    'hist.traceOneTool': '1 Tool-Aufruf',
     'set.cat.ai': 'KI',
-    'set.cat.answers': 'Antworten',
+    'set.cat.answers': 'Wissen',
     'set.cat.transfer': 'Übertragung',
     'set.cat.general': 'Allgemein',
     'set.cat.about': 'Info',
     'set.version': 'Version',
+    'set.dangerTitle': 'Deinstallieren',
+    'set.dangerDesc': 'Entfernt das Addon im Spiel, gespeicherte Schlüssel, lokale Einstellungen und diese App.',
+    'set.wizardDesc': 'Durchläuft die Einrichtung von Spielordner, Addon, KI-Anbieter und Übertragung erneut.',
+    'set.quitDesc': 'Beendet den Hintergrunddienst und wartet nicht mehr auf Fragen aus dem Spiel.',
     'st.review': 'Prüfen',
     'toast.closeAsk': 'Wir fragen dich, wenn du das Fenster schließt.',
     'toast.closeTray': 'Wenn du das Fenster schließt, läuft die App neben der Uhr weiter.',
@@ -1787,6 +2190,7 @@ const I18N_MAC = {
     'dash.voiceUpdating': 'Updating…',
     'dash.voiceUpdateFail': 'Try again in a moment. Meanwhile the TTS voice keeps working.',
     'dash.chVoiceMissing': 'The TTS voice is off, so questions use the on-screen line',
+    'dash.chVoiceSub': 'Uses a silent local macOS TTS voice to pass questions from the addon to this app without showing anything on screen.',
     'dash.closeText': 'The app can keep running in the menu bar.',
     'dash.footTray': 'When you close this window, the app can keep running in the menu bar: click its icon to come back here.',
     'toast.closeTray': 'When you close the window, the app will keep running in the menu bar.',
@@ -1822,6 +2226,7 @@ const I18N_MAC = {
     'dash.voiceUpdating': 'Actualizando…',
     'dash.voiceUpdateFail': 'Vuelve a intentarlo en un momento. Mientras tanto la voz TTS sigue funcionando.',
     'dash.chVoiceMissing': 'La voz TTS está apagada, así que las preguntas usan la línea en pantalla',
+    'dash.chVoiceSub': 'Usa una voz silenciosa local de macOS para enviar preguntas desde el addon a esta app sin mostrar nada en pantalla.',
     'dash.closeText': 'La app puede seguir funcionando en la barra de menús.',
     'dash.footTray': 'Al cerrar esta ventana, la app puede seguir funcionando en la barra de menús: clic en su ícono para volver aquí.',
     'toast.closeTray': 'Al cerrar la ventana, la app seguirá funcionando en la barra de menús.',
@@ -1857,6 +2262,7 @@ const I18N_MAC = {
     'dash.voiceUpdating': 'Wird aktualisiert…',
     'dash.voiceUpdateFail': 'Versuch es gleich noch mal. Deine TTS-Stimme funktioniert so lange weiter.',
     'dash.chVoiceMissing': 'Die TTS-Stimme ist ausgeschaltet, deshalb nutzen die Fragen die Linie auf dem Bildschirm',
+    'dash.chVoiceSub': 'Nutzt eine stumme lokale macOS-TTS-Stimme, um Fragen unsichtbar vom Addon an diese App zu übermitteln.',
     'dash.closeText': 'Die App kann in der Menüleiste weiterlaufen.',
     'dash.footTray': 'Wenn du dieses Fenster schließt, kann die App in der Menüleiste weiterlaufen: Klick auf ihr Symbol, um hierher zurückzukommen.',
     'toast.closeTray': 'Wenn du das Fenster schließt, läuft die App in der Menüleiste weiter.',
@@ -2021,21 +2427,20 @@ const ENDPOINTS = [
 ];
 
 const ICON = {
-  check: '<svg viewBox="0 0 24 24" fill="none" stroke="#06210f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="#1a1204" stroke-width="2.6" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>',
-  x: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>',
-  info: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 11v6M12 7h.01"/></svg>',
-  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="#7fa6ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
-  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="#7fa6ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
-  spark: '<svg viewBox="0 0 24 24" fill="#7fa6ff"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z"/></svg>',
-  game: '<svg viewBox="0 0 24 24" fill="none" stroke="#a3abb9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg>',
-  puzzle: '<svg viewBox="0 0 24 24" fill="none" stroke="#a3abb9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4a2 2 0 114 0v2h4v4h-2a2 2 0 100 4h2v4h-4v-2a2 2 0 10-4 0v2H6v-4h2a2 2 0 100-4H6V6h4z"/></svg>',
-  star: '<svg viewBox="0 0 24 24" fill="none" stroke="#a3abb9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 8.3l5-.7z"/></svg>',
-  hide: '<svg viewBox="0 0 24 24" fill="none" stroke="#a3abb9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></svg>',
-  download: '<svg viewBox="0 0 24 24" fill="none" stroke="#a3abb9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>',
-  notes: '<svg viewBox="0 0 24 24" fill="none" stroke="#a3abb9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/></svg>',
-  book: '<svg viewBox="0 0 24 24" fill="none" stroke="#a3abb9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5z"/><path d="M4 20.5A2.5 2.5 0 016.5 18H20v3H6.5A2.5 2.5 0 014 20.5z"/></svg>',
-  power: '<svg viewBox="0 0 24 24" fill="none" stroke="#a3abb9" stroke-width="1.9" stroke-linecap="round"><path d="M12 3v8M6.3 6.3a8 8 0 1011.4 0"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 16.5h.01"/><path d="M10.3 3.8L2.8 17.5a2 2 0 001.7 3h15a2 2 0 001.7-3L13.7 3.8a2 2 0 00-3.4 0z"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="#d4a84b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 015.5 4h13A1.5 1.5 0 0120 5.5v9a1.5 1.5 0 01-1.5 1.5H9l-5 4z"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="#d4a84b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.5c0 4.6-3 7.8-7 9.5-4-1.7-7-4.9-7-9.5V6z"/><path d="M9.5 11.5h5M12 9v5"/></svg>',
+  threads: '<svg viewBox="0 0 24 24" fill="none" stroke="#d4a84b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M13 9h4M13 13h4"/></svg>',
+  navStatus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h3.5l2.2-6 4.6 12 2.2-6H20"/></svg>',
+  navHistory: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 015.5 4h13A1.5 1.5 0 0120 5.5v9a1.5 1.5 0 01-1.5 1.5H9l-5 4z"/><path d="M8.5 8.5h7M8.5 12h4.5"/></svg>',
+  navSettings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>',
+  chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>',
+  hide: '<svg viewBox="0 0 24 24" fill="none" stroke="#9aa3b2" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></svg>',
 };
 
 // ---------------------------------------------------------------------------
@@ -2137,10 +2542,10 @@ const VIEWS = {
         <p class="lead">${t('welcome.lead')}</p>
         <div class="features">
           <div class="feature"><span class="ic">${ICON.chat}</span><div><b>${t('welcome.f1.title')}</b><span>${t('welcome.f1.text')}</span></div></div>
-          <div class="feature"><span class="ic">${ICON.spark}</span><div><b>${t('welcome.f2.title')}</b><span>${t('welcome.f2.text')}</span></div></div>
-          <div class="feature"><span class="ic">${ICON.eye}</span><div><b>${t('welcome.f3.title')}</b><span>${t('welcome.f3.text')}</span></div></div>
+          <div class="feature"><span class="ic">${ICON.shield}</span><div><b>${t('welcome.f2.title')}</b><span>${t('welcome.f2.text')}</span></div></div>
+          <div class="feature"><span class="ic">${ICON.threads}</span><div><b>${t('welcome.f3.title')}</b><span>${t('welcome.f3.text')}</span></div></div>
         </div>
-        <div class="facts"><span class="fact">${t('welcome.fact1')}</span><span class="fact">${t('welcome.fact2')}</span><span class="fact">${t('welcome.fact3')}</span></div>`,
+        <p class="setup-note">${t('welcome.note')}</p>`,
       next: { label: t('welcome.start'), action: () => go('game') },
     };
   },
@@ -2242,7 +2647,7 @@ const VIEWS = {
             + ` <button class="btn small ghost" data-act="agy-login-cancel">${t('btn.cancel')}</button>`;
         } else if (agyLogin.phase === 'browser') {
           loginDesc = t('ai.agyBrowserWaiting');
-          loginAct = `<span class="muted small" style="display:inline-flex;align-items:center;gap:8px"><span class="spin" style="border-color:rgba(91,140,255,.3);border-top-color:var(--accent)"></span>${t('ai.agyWaitingBrowser')}</span>`
+          loginAct = `<span class="muted small" style="display:inline-flex;align-items:center;gap:8px"><span class="spin" style="color:var(--accent)"></span>${t('ai.agyWaitingBrowser')}</span>`
             + (agyLogin.authUrl ? ` <a class="btn small" href="${esc(agyLogin.authUrl)}" target="_blank" rel="noopener">${t('ai.agyOpenSignIn')}</a>` : '')
             + ` <button class="btn small" data-act="agy-login-code-mode" ${busyAction ? 'disabled' : ''}>${spinner('agy-login-code-mode', t('ai.agyUseCode'), t('ai.agyStarting'))}</button>`
             + ` <button class="btn small ghost" data-act="agy-login-cancel" ${busyAction ? 'disabled' : ''}>${t('btn.cancel')}</button>`;
@@ -2402,8 +2807,7 @@ const VIEWS = {
   done() {
     const auto = status.autostart;
     return {
-      html: `<div class="big-check">${ICON.check}</div>
-        <h1>${t('done.title')}</h1>
+      html: `<div class="done-head"><span class="done-mark">${ICON.check}</span><h1>${t('done.title')}</h1></div>
         <p class="lead">${t('done.lead')}</p>
         <ol class="howto">
           <li><div><b>${t('done.s1')}</b><span>${t('done.s1Text')}</span></div></li>
@@ -2411,9 +2815,9 @@ const VIEWS = {
           <li><div><b>${t('done.s3')}</b><span>${t('done.s3Text')}</span></div></li>
           <li><div><b>${t('done.s4')}</b><span>${t('done.s4Text')}</span></div></li>
         </ol>
-        ${auto === null ? '' : `<div class="card" style="margin-top:18px"><div class="line"><div class="t"><b>${t('autostart')}</b><p>${t('done.autostartText')}</p></div>
+        ${auto === null ? '' : `<div class="card" style="margin-top:16px"><div class="line"><div class="t"><b>${t('autostart')}</b><p>${t('done.autostartText')}</p></div>
           <label class="switch" title="${esc(t('autostart'))}"><input type="checkbox" id="autostart" ${auto ? 'checked' : ''}><i></i></label></div></div>`}
-        ${status.tray ? `<div class="callout info" style="margin-top:16px"><span class="ic">${ICON.info}</span><div><b>${t('done.closeTitle')}</b><p>${t('done.closeText', { icon: '<img src="/icon.png" alt="" style="width:18px;height:18px;vertical-align:-4px">' })}</p></div></div>` : ''}
+        ${status.tray ? `<div class="callout info" style="margin-top:14px"><span class="ic">${ICON.info}</span><div><b>${t('done.closeTitle')}</b><p>${t('done.closeText', { icon: '<img src="/icon.png" alt="" style="width:16px;height:16px;vertical-align:-3px">' })}</p></div></div>` : ''}
         <p class="small faint">${t('done.keyboard')}</p>`,
       next: { label: t('done.toDash'), action: openDash },
       after() { bindAutostart(); },
@@ -2565,15 +2969,31 @@ function chatGroups(events) {
 }
 
 function turnHtml(e) {
-  const steps = (e.timeline || []).map((item) => item.kind === 'tool'
-    ? `<div class="step">${t('dash.toolCall', { tool: esc(toolName(item.tool)) })}</div>`
-    : `<div class="step">${t('dash.thought', { n: fmtSeconds(item.seconds) })}</div>`).join('');
+  const tl = e.timeline || [];
+  let traceHtml = '';
+  if (tl.length) {
+    const thinkSecs = tl.filter((i) => i.kind === 'think').reduce((a, i) => a + (Number(i.seconds) || 0), 0);
+    const tools = tl.filter((i) => i.kind === 'tool').map((i) => toolName(i.tool));
+    const parts = [];
+    if (thinkSecs > 0) parts.push(t('dash.thought', { n: fmtSeconds(thinkSecs) }));
+    if (tools.length === 1) parts.push(t('hist.traceOneTool'));
+    else if (tools.length > 1) parts.push(t('hist.traceTools', { n: tools.length }));
+    const steps = tl.map((item) => item.kind === 'tool'
+      ? `<div class="step">${t('dash.toolCall', { tool: esc(toolName(item.tool)) })}</div>`
+      : `<div class="step">${t('dash.thought', { n: fmtSeconds(item.seconds) })}</div>`).join('');
+    traceHtml = `<details class="trace"><summary>${esc(parts.join(' · ') || `${tl.length} steps`)}</summary><div class="trace-list">${steps}</div></details>`;
+  }
+  const copyBtn = !e.pending && e.ok !== false && e.answer
+    ? `<div class="a-foot"><button class="copy-btn" type="button" data-copy-turn="${esc(String(e.id))}">${ICON.copy}<span>${t('hist.copy')}</span></button></div>`
+    : '';
   return `<li id="turn-${esc(e.id)}">
-    <div class="meta">${ago(e.time)}${e.tokens ? ` · <span title="${esc(t('dash.tokensTip', { i: fmtNum(e.tokens.i), c: fmtNum(e.tokens.c), o: fmtNum(e.tokens.o) }))}">${t('dash.tokens', { n: fmtTokens(e.tokens.i + e.tokens.o) })}</span>` : ''}</div>
+    <div class="t-head">
+      <div class="meta">${ago(e.time)}${e.tokens ? ` · <span title="${esc(t('dash.tokensTip', { i: fmtNum(e.tokens.i), c: fmtNum(e.tokens.c), o: fmtNum(e.tokens.o) }))}">${t('dash.tokens', { n: fmtTokens(e.tokens.i + e.tokens.o) })}</span>` : ''}</div>
+    </div>
     <div class="q">${esc(e.question)}</div>
-    ${steps}
+    ${traceHtml}
     ${e.pending ? `<div class="a wait"><span class="spin"></span>${t('dash.thinking')}</div>`
-      : `<div class="a ${e.ok === false ? 'bad' : ''}">${esc(e.answer)}</div>`}
+      : `<div class="a ${e.ok === false ? 'bad' : ''}">${esc(e.answer)}</div>${copyBtn}`}
   </li>`;
 }
 
@@ -2625,8 +3045,6 @@ function channelInfo() {
   else if (voice && voice.active) chMark = 'ok';
   else if (screenBlocked) { chMsg = { sev: 'warn', text: t('dash.screenNeeded') }; chMark = 'warn'; }
   else if (voice) { chMsg = { sev: 'warn', text: t('dash.chVoiceMissing') }; chMark = 'warn'; }
-  // The evidence, caveats and the reader's reason show as a tooltip so the
-  // status line and the fix buttons keep one row.
   const hintBits = [];
   if (via) hintBits.push(via);
   if (stripChosen && voice && voice.active) hintBits.push(t('dash.chStripNote'));
@@ -2643,19 +3061,61 @@ function channelInfo() {
     <button data-ch="strip" class="${stripChosen ? 'on' : ''}" role="radio" aria-checked="${stripChosen}">${t('dash.chOptStrip')}</button>
     <button data-ch="voice" class="${stripChosen ? '' : 'on'}" role="radio" aria-checked="${!stripChosen}">${t('dash.chOptVoice')}</button>
   </div>`;
-  return { stripChosen, readerDown, fallingBack, screenBlocked, chMsg, chMark: chMark || 'off', chDesc, chHint: hintBits.join(' · '), chAct, seg };
+  return { stripChosen, readerDown, fallingBack, screenBlocked, via, chMsg, chMark: chMark || 'off', chDesc, chHint: hintBits.join(' · '), chAct, seg };
 }
 
+function collectIssues(ci) {
+  const s = status;
+  const ok = setupComplete() && s.running;
+  const p = ALL[s.ai.preset];
+  const aiIssue = !p ? null : s.ai.issue === 'need-login' ? t('dash.needLogin') : s.ai.issue === 'need-ai' ? t('dash.needKey') : null;
+  const u = s.update;
+  const updating = u && ['available', 'downloading', 'ready'].includes(u.status);
+  const list = [];
+  if (!ok) list.push({ sev: 'warn', msg: esc(s.problem || t('dash.missingText')), act: '' });
+  if (aiIssue) list.push({ sev: 'bad', msg: `${esc(p?.name)}: ${esc(aiIssue)}`,
+    act: `<button class="btn primary small" data-viewgo="settings" data-cat="ai">${t('st.review')}</button>` });
+  if (updating) list.push({ sev: 'info', msg: `<b>${t('upd.title', { v: esc(u.latest) })}</b> — ${t('upd.text')}`,
+    act: `<button class="btn primary small" data-act="update" ${busyAction || u.status === 'downloading' ? 'disabled' : ''}>${u.status === 'downloading' || busyAction === 'update' ? `<span class="spin"></span>${t('upd.downloading', { n: u.progress || 0 })}` : t('upd.now')}</button>
+     <a class="btn small" href="${esc(u.notesUrl)}" target="_blank" rel="noopener">${t('upd.notes')}</a>` });
+  if (voice?.legacy) list.push({ sev: 'warn', msg: voice.legacyReason === 'protect' ? t('voice.protectText') : t('voice.legacyText'),
+    act: `<button class="btn primary small" data-act="voiceUpdate" ${busyAction ? 'disabled' : ''}>${spinner('voiceUpdate', t('dash.voiceUpdateNow'), t('dash.voiceUpdating'))}</button>` });
+  if (ci.chMsg) list.push({ sev: ci.chMsg.sev, msg: ci.chMsg.text, act: ci.chAct });
+  if (ok && s.ai.preset === 'echo') list.push({ sev: 'info', msg: t('dash.testMode'), act: '' });
+  return { list, aiIssue, updating };
+}
+
+const NAV_ICONS = { status: ICON.navStatus, history: ICON.navHistory, settings: ICON.navSettings };
+
 function renderShell() {
+  const ci = channelInfo();
+  const { list: issues, updating } = collectIssues(ci);
+  const hasBad = issues.some((i) => i.sev === 'bad');
+  const hasWarn = issues.some((i) => i.sev === 'warn');
+  const thinking = status.events.some((e) => e.pending);
+  const groups = chatGroups(status.events);
   document.querySelectorAll('#viewnav .navbtn').forEach((b) => {
-    b.textContent = t(`nav.${b.dataset.view}`);
-    b.classList.toggle('on', b.dataset.view === view);
-    if (b.dataset.view === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    const k = b.dataset.view;
+    let extra = '';
+    if (k === 'status' && issues.length) extra = `<span class="nav-badge ${hasBad ? 'bad' : hasWarn ? 'warn' : ''}">${issues.length}</span>`;
+    else if (k === 'history' && thinking) extra = '<span class="nav-dot" aria-hidden="true"></span>';
+    else if (k === 'history' && groups.length) extra = `<span class="nav-badge">${groups.length}</span>`;
+    else if (k === 'settings' && updating) extra = '<span class="nav-dot" aria-hidden="true"></span>';
+    const nextHtml = `${NAV_ICONS[k]}<span>${t(`nav.${k}`)}</span>${extra}`;
+    if (b._html !== nextHtml) { b._html = nextHtml; b.innerHTML = nextHtml; }
+    b.classList.toggle('on', k === view);
+    if (k === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
+  const p = ALL[status.ai.preset];
+  const m = p ? modelLabel(status.ai.preset) : '';
+  const footHtml = p
+    ? `<div class="nf-label">${t('nav.activeAi')}</div><div class="nf-val" title="${esc(p.name)}">${esc(p.name)}</div>${m ? `<div class="nf-sub" title="${esc(m)}">${esc(m)}</div>` : ''}`
+    : `<div class="nf-label">${t('nav.activeAi')}</div><div class="nf-val">${t('dash.notChosen')}</div>`;
+  setHtml($('nav-foot'), footHtml);
   for (const v of ['status', 'history', 'settings']) $(`view-${v}`).classList.toggle('hidden', v !== view);
-  if (view === 'status') renderStatus();
+  if (view === 'status') renderStatus(ci, issues);
   else if (view === 'history') renderHistory();
-  else renderSettings();
+  else renderSettings(ci);
   bindShell();
 }
 
@@ -2664,11 +3124,24 @@ document.querySelectorAll('#viewnav .navbtn').forEach((b) => { b.onclick = () =>
 function bindShell() {
   document.querySelectorAll('#app [data-act]').forEach((b) => { b.onclick = () => ACTIONS[b.dataset.act](); });
   document.querySelectorAll('#app [data-viewgo]').forEach((b) => { b.onclick = () => { view = b.dataset.viewgo; if (b.dataset.cat) settingsCat = b.dataset.cat; render(); }; });
-  document.querySelectorAll('#app .cats .navbtn').forEach((b) => { b.onclick = () => { settingsCat = b.dataset.cat; render(); }; });
+  document.querySelectorAll('#app .sett-tab').forEach((b) => { b.onclick = () => { settingsCat = b.dataset.cat; render(); }; });
   document.querySelectorAll('#app [data-hopen]').forEach((b) => { b.onclick = () => { histSel = b.dataset.hopen; histJump = b.dataset.hjump || null; view = 'history'; render(); }; });
   document.querySelectorAll('#app [data-hselect]').forEach((b) => { b.onclick = () => { histSel = b.dataset.hselect; render(); }; });
+  document.querySelectorAll('#app [data-copy-turn]').forEach((b) => {
+    b.onclick = async () => {
+      const ev = status?.events?.find((x) => String(x.id) === b.dataset.copyTurn);
+      if (!ev?.answer) return;
+      try {
+        await navigator.clipboard.writeText(ev.answer);
+        const sp = b.querySelector('span');
+        if (sp) { sp.textContent = t('hist.copied'); setTimeout(() => { sp.textContent = t('hist.copy'); }, 1500); }
+      } catch { /* clipboard unavailable */ }
+    };
+  });
   const q = $('hist-q');
   if (q) q.oninput = () => { histQuery = q.value; render(); };
+  const qc = $('hist-clear');
+  if (qc) qc.onclick = () => { histQuery = ''; render(); $('hist-q')?.focus(); };
   const ca = $('close-action');
   if (ca) ca.onchange = async () => {
     try {
@@ -2694,43 +3167,39 @@ function bindShell() {
 
 const warnText = (text) => `<span style="color:var(--warn)">${text}</span>`;
 
-function renderStatus() {
+function renderStatus(ci = channelInfo(), issuesList = null) {
   const s = status;
-  const ok = setupComplete() && s.running;
   const p = ALL[s.ai.preset];
-  const ci = channelInfo();
-  const aiIssue = !p ? null : s.ai.issue === 'need-login' ? t('dash.needLogin') : s.ai.issue === 'need-ai' ? t('dash.needKey') : null;
-  const u = s.update;
-  const updating = u && ['available', 'downloading', 'ready'].includes(u.status);
+  const { list: issues, aiIssue } = issuesList ? { list: issuesList, aiIssue: !p ? null : s.ai.issue === 'need-login' ? t('dash.needLogin') : s.ai.issue === 'need-ai' ? t('dash.needKey') : null } : collectIssues(ci);
   const groups = chatGroups(s.events);
-  const stRow = (name, mark, state, action) => `<div class="strow"><b class="n">${name}</b>
-    <span class="s"><span class="sdot ${mark}"></span><span class="txt">${state}</span></span>
+  const stRow = (name, mark, state, action, tip = '') => `<div class="strow"><b class="n">${name}</b>
+    <span class="s"><span class="sdot ${mark}"></span><span class="txt"${tip ? ` title="${esc(tip)}"` : ''}>${state}</span></span>
     ${action ? `<span class="st-act">${action}</span>` : ''}</div>`;
-  const issue = (sev, msg, act = '') => `<div class="issue ${sev}"><span class="msg">${msg}</span>${act ? `<span class="acts">${act}</span>` : ''}</div>`;
-  const issues = [];
-  if (!ok) issues.push(issue('warn', esc(s.problem || t('dash.missingText'))));
-  if (aiIssue) issues.push(issue('bad', `${esc(p?.name)}: ${esc(aiIssue)}`,
-    `<button class="btn primary small" data-viewgo="settings" data-cat="ai">${t('st.review')}</button>`));
-  if (updating) issues.push(issue('info', `<b>${t('upd.title', { v: esc(u.latest) })}</b> ${t('upd.text')}`,
-    `<button class="btn primary small" data-act="update" ${busyAction || u.status === 'downloading' ? 'disabled' : ''}>${u.status === 'downloading' || busyAction === 'update' ? `<span class="spin"></span>${t('upd.downloading', { n: u.progress || 0 })}` : t('upd.now')}</button>
-     <a class="btn small" href="${esc(u.notesUrl)}" target="_blank" rel="noopener">${t('upd.notes')}</a>`));
-  if (voice?.legacy) issues.push(issue('warn', voice.legacyReason === 'protect' ? t('voice.protectText') : t('voice.legacyText'),
-    `<button class="btn primary small" data-act="voiceUpdate" ${busyAction ? 'disabled' : ''}>${spinner('voiceUpdate', t('dash.voiceUpdateNow'), t('dash.voiceUpdating'))}</button>`));
-  if (ci.chMsg) issues.push(issue(ci.chMsg.sev, ci.chMsg.text, ci.chAct));
-  if (ok && s.ai.preset === 'echo') issues.push(issue('info', t('dash.testMode')));
+  const subText = issues.length === 0 ? t('st.subReady')
+    : issues.length === 1 ? t('st.subIssues', { n: 1 })
+    : t('st.subIssuesMany', { n: issues.length });
   const activity = s.events.length ? s.events.slice(0, 5).map((e) => {
     const st = e.pending ? `<span class="spin"></span>${t('dash.thinking')}`
       : e.ok === false ? t('hist.error')
       : t('hist.answered');
+    const who = e.chat || String(e.who || '').split(' (')[0];
     return `<button class="arow" data-hopen="${esc(chatKey(e))}" data-hjump="${esc(String(e.id))}">
-      <span class="tm">${ago(e.time)}</span><span class="q">${esc(e.question)}</span>
-      <span class="st ${e.ok === false ? 'bad' : ''}">${st}</span></button>`;
+      <span class="tm">${ago(e.time)}</span>
+      ${who ? `<span class="who" title="${esc(e.who || who)}">${esc(who)}</span>` : ''}
+      <span class="q">${esc(e.question)}</span>
+      <span class="st ${e.ok === false ? 'bad' : e.pending ? '' : 'ok'}">${st}</span>
+      <span class="chev">${ICON.chevron}</span></button>`;
   }).join('') : `<div class="empty">${t('dash.empty')}</div>`;
   setHtml($('view-status'), `<div class="view-inner">
-    <div class="section-title">${t('nav.status')}</div>
+    <div class="view-head"><div><h1>${t('nav.status')}</h1><div class="sub">${subText}</div></div></div>
+    ${issues.length ? `<div class="section-title">${t('st.issues')}</div><div class="issues-box">${issues.map((it) =>
+      `<div class="issue ${it.sev}"><span class="msg">${it.msg}</span>${it.act ? `<span class="acts">${it.act}</span>` : ''}</div>`).join('')}</div>` : ''}
     <div class="stable">
-      ${stRow(t('dash.game'), s.wow.valid ? 'ok' : 'warn', s.wow.valid ? esc(s.wow.dir) : warnText(t('dash.notFound')),
-        `<button class="btn small" data-act="pick">${t('btn.change')}</button>`)}
+      <div class="sthead"><span class="n">${t('st.colComponent')}</span><span class="s">${t('st.colState')}</span><span>${t('st.colAction')}</span></div>
+      ${stRow(t('dash.game'), s.wow.valid ? 'ok' : 'warn',
+        s.wow.valid ? `<span class="mono">${esc(s.wow.dir)}</span>` : warnText(t('dash.notFound')),
+        `<button class="btn small" data-act="pick">${t('btn.change')}</button>`,
+        s.wow.valid ? s.wow.dir : '')}
       ${(() => {
         const db = s.gameDb || {};
         const counts = [];
@@ -2743,26 +3212,26 @@ function renderStatus() {
           : db.refreshing
           ? `<span class="spin"></span>${t('st.gameDataIndexing')}`
           : db.ready
-          ? t('st.gameDataReady', { build: esc(String(db.build || '?')), v: esc(String(db.schemaVersion || 1)), counts: esc(counts.join(' · ')) })
+          ? `<span class="pill-tag">Build ${esc(String(db.build || '?'))}</span><span class="num">${esc(counts.join(' · '))}</span>`
           : db.indexed
           ? warnText(t('st.gameDataOutdated', { build: esc(String(db.build || '?')), v: esc(String(db.schemaVersion || 1)) }))
           : warnText(t('st.gameDataEmpty'));
         return stRow(t('st.gameData'), mark, state,
           `<button class="btn small" data-act="gameDbRefresh" ${busyAction || !s.wow.valid || db.refreshing ? 'disabled' : ''}>${spinner('gameDbRefresh', t('btn.refresh'), t('busy.refreshing'))}</button>`);
       })()}
-      ${stRow(t('dash.addon'), s.wow.addonInstalled ? 'ok' : 'warn', s.wow.addonInstalled ? t('dash.addonInstalled', { v: esc(s.wow.addonVersion) }) : warnText(t('dash.notInstalled')),
+      ${stRow(t('dash.addon'), s.wow.addonInstalled ? 'ok' : 'warn',
+        s.wow.addonInstalled ? `<span class="pill-tag">v${esc(s.wow.addonVersion)}</span><span>${t('dash.addonInstalled', { v: esc(s.wow.addonVersion) }).split(' · ')[0]}</span>` : warnText(t('dash.notInstalled')),
         `<button class="btn small" data-act="installNow" ${busyAction ? 'disabled' : ''}>${spinner('installNow', s.wow.addonInstalled ? t('btn.reinstall') : t('btn.install'), t('busy.installing'))}</button>`)}
       ${stRow(t('st.aiProvider'), p && !aiIssue ? 'ok' : 'warn',
-        p ? `${esc(p.name)}${modelLabel(s.ai.preset) ? ' · ' + esc(modelLabel(s.ai.preset)) : ''}${aiIssue ? ` · ${warnText(aiIssue)}` : ''}` : warnText(t('dash.notChosen')),
+        p ? `<span style="color:var(--text)">${esc(p.name)}</span>${modelLabel(s.ai.preset) ? ` · ${esc(modelLabel(s.ai.preset))}` : ''}${aiIssue ? ` · ${warnText(aiIssue)}` : ''}` : warnText(t('dash.notChosen')),
         `<button class="btn small" data-viewgo="settings" data-cat="ai">${t('btn.change')}</button>`)}
       ${voice ? stRow(t('dash.channel'), ci.chMark,
-        `${ci.stripChosen ? t('dash.chOptStrip') : t('dash.chOptVoice')}${ci.via ? ` · ${ci.via}` : ''}`, ci.seg) : ''}
+        `<span style="color:var(--text)">${ci.stripChosen ? t('dash.chOptStrip') : t('dash.chOptVoice')}</span>${ci.via ? ` · ${esc(ci.via)}` : ''}`, ci.seg) : ''}
     </div>
-    ${issues.length ? `<div class="section-title">${t('st.issues')}</div><div class="stable">${issues.join('')}</div>` : ''}
     <div class="section-head"><div class="section-title">${t('dash.recent')}</div>
       ${groups.length ? `<button class="btn ghost small" data-viewgo="history">${t('st.viewAll')} →</button>` : ''}</div>
     <div class="stable">${activity}</div>
-    <p class="small faint" style="margin-top:18px">${s.tray ? t('dash.footTray') : t('dash.foot')}</p>
+    <p class="small faint" style="margin:6px 2px 0">${s.tray ? t('dash.footTray') : t('dash.foot')}</p>
   </div>`);
 }
 
@@ -2774,18 +3243,32 @@ function renderHistory() {
   const sel = qEl && focusId === 'hist-q' ? [qEl.selectionStart, qEl.selectionEnd] : null;
   const word = histQuery.trim().toLowerCase();
   const groups = chatGroups(status.events).filter((g) =>
-    !word || g.turns.some((e) => `${e.question} ${e.answer}`.toLowerCase().includes(word)));
+    !word || g.turns.some((e) => `${e.question} ${e.answer} ${e.chat || ''} ${e.who || ''}`.toLowerCase().includes(word)));
   if (!groups.some((g) => g.key === histSel)) histSel = groups[0]?.key ?? null;
   const selGroup = groups.find((g) => g.key === histSel);
-  if (setHtml(el, `<div class="view-inner">
-    <div class="hbar"><input type="text" id="hist-q" placeholder="${esc(t('hist.search'))}" value="${esc(histQuery)}"></div>
+  const threadTokens = selGroup ? selGroup.turns.reduce((acc, e) => acc + (e.tokens ? (Number(e.tokens.i) || 0) + (Number(e.tokens.o) || 0) : 0), 0) : 0;
+  if (setHtml(el, `<div class="hwrap">
+    <div class="hbar">
+      <h1>${t('nav.history')}</h1>
+      <div class="searchbox">
+        ${ICON.search}
+        <input type="text" id="hist-q" placeholder="${esc(t('hist.search'))}" value="${esc(histQuery)}">
+        ${histQuery ? `<button class="sclear" id="hist-clear" type="button" title="${esc(t('hist.clear'))}" aria-label="${esc(t('hist.clear'))}">×</button>` : ''}
+      </div>
+      <span class="hcount">${t('hist.threads', { n: groups.length })}</span>
+    </div>
     <div class="hist">
       <div class="hlist">${groups.length ? groups.map((g) => {
         const last = g.turns[0];
         return `<button class="hitem ${g.key === histSel ? 'on' : ''}" data-hselect="${esc(g.key)}">
-          <b>${esc(g.chat || g.who)}</b><span>${t('dash.turns', { n: g.turns.length })} · ${ago(last.time)}${last.pending ? ` · <i>${t('dash.thinking')}</i>` : ''}</span></button>`;
-      }).join('') : `<div class="empty">${t('hist.none')}</div>`}</div>
-      <div class="hdetail">${selGroup ? `<ul class="feed">${selGroup.turns.slice().reverse().map(turnHtml).join('')}</ul>` : `<div class="empty">${t('dash.empty')}</div>`}</div>
+          <b>${esc(g.chat || g.who)}</b>
+          <span class="hpreview">${esc(last.question)}</span>
+          <span class="hmeta">${t('dash.turns', { n: g.turns.length })} · ${ago(last.time)}${last.pending ? ` · <i>${t('dash.thinking')}</i>` : ''}</span></button>`;
+      }).join('') : `<div class="empty">${word ? t('hist.none') : t('dash.empty')}</div>`}</div>
+      <div class="hdetail">${selGroup
+        ? `<div class="hthread-head"><b>${esc(selGroup.chat || selGroup.who)}</b><span class="hsub">${selGroup.who && selGroup.chat ? `${esc(selGroup.who)} · ` : ''}${t('dash.turns', { n: selGroup.turns.length })}${threadTokens ? ` · ${t('dash.tokens', { n: fmtTokens(threadTokens) })}` : ''}</span></div>
+           <ul class="feed">${selGroup.turns.slice().reverse().map(turnHtml).join('')}</ul>`
+        : `<div class="empty">${t('dash.empty')}</div>`}</div>
     </div>
   </div>`)) {
     const nq = $('hist-q');
@@ -2798,7 +3281,7 @@ function renderHistory() {
   }
 }
 
-// Settings ▸ AI from the wizard's own form data (aiForm). Capability switches
+// Settings ▸ AI from the wizard's own form data (aiForm). Feature switches
 // stay rendered with a reason so the page keeps one shape for all providers.
 function aiSettingsView() {
   const f = VIEWS.aiForm();
@@ -2826,8 +3309,8 @@ function aiSettingsView() {
   let models = '';
   let effort = '';
   for (const it of f.items) {
-    if (it.kind === 'model') models = it.act;
-    else if (it.kind === 'effort') effort = it.act;
+    if (it.kind === 'model') models = it.act.replace('class="models"', 'class="models grid2"');
+    else if (it.kind === 'effort') effort = it.act.replace('class="models efforts"', 'class="models efforts grid3"');
     else if (it.kind === 'howkey' || it.kind === 'howlocal')
       howto += `<details class="more keysteps"><summary>${it.title}</summary>${it.d}</details>`;
     else if (it.kind === 'modelname')
@@ -2842,21 +3325,26 @@ function aiSettingsView() {
   const html = `
     <div class="section-title">${t('set.ai.provider')}</div>
     <div class="rows">
-      <div class="rowi"><div class="t"><b>${esc(p.name)}</b><span>${p.desc}</span></div>
-        <select id="ai-provider" class="select" title="${esc(t('set.ai.provider'))}">
-          ${group(t('set.ai.gPlans'), ['claude-code', 'codex', 'antigravity'])}
-          ${group(t('set.ai.gKeys'), ['claude', 'chatgpt', 'gemini', 'grok'])}
-          ${group(t('set.ai.gLocal'), ['openai', 'echo'])}
-        </select></div>
+      <div class="rowi col">
+        <div class="provider-head">
+          <b>${esc(p.name)}</b>
+          <select id="ai-provider" class="select" title="${esc(t('set.ai.provider'))}">
+            ${group(t('set.ai.gPlans'), ['claude-code', 'codex', 'antigravity'])}
+            ${group(t('set.ai.gKeys'), ['claude', 'chatgpt', 'gemini', 'grok'])}
+            ${group(t('set.ai.gLocal'), ['openai', 'echo'])}
+          </select>
+        </div>
+        <p class="provider-desc">${p.desc}</p>
+      </div>
       ${rows.join('')}
       ${howto}
     </div>
-    ${id === 'antigravity' ? `<div class="callout warn" style="margin-top:18px"><span class="ic">${ICON.alert}</span><div><b>${t('p.antigravity.warnTitle')}</b>
+    ${id === 'antigravity' ? `<div class="callout warn"><span class="ic">${ICON.alert}</span><div><b>${t('p.antigravity.warnTitle')}</b>
       <p>${t('p.antigravity.warn')}</p></div></div>` : ''}
-    ${models ? `<div class="section-title" style="margin-top:22px">${t('set.ai.model')}</div>${models}` : ''}
-    ${effort ? `<div class="section-title" style="margin-top:22px">${t('set.ai.effort')}</div>
-      <p class="effort-help" style="margin-top:0">${t('ai.effortText')}</p>${effort}` : ''}
-    <div class="section-title" style="margin-top:22px">${t('set.ai.capabilities')}</div>
+    ${models ? `<div class="section-title" style="margin-top:20px">${t('set.ai.model')}</div>${models}` : ''}
+    ${effort ? `<div class="section-title" style="margin-top:20px">${t('set.ai.effort')}</div>
+      <p class="effort-help">${t('ai.effortText')}</p>${effort}` : ''}
+    <div class="section-title" style="margin-top:20px">${t('set.ai.capabilities')}</div>
     <div class="rows">
       ${capRow(SEARCHES.includes(id), t('dash.web'), t('set.ai.webDesc'), 'web-search', s.ai.webSearch, t('ai.webTitle'))}
       ${capRow(PULLS.includes(id), t('dash.tools'), t('set.ai.toolsDesc'), 'context-tools', s.ai.contextTools, t('ai.toolsTitle'))}
@@ -2884,11 +3372,9 @@ function aiSettingsView() {
 
 const SET_CATS = ['ai', 'answers', 'transfer', 'general', 'about'];
 
-// Settings: category list + panel. Every setup choice is editable here; the
-// first-run wizard is reachable from About.
-function renderSettings() {
+// Settings: horizontal category tabs + single clean content column.
+function renderSettings(ci = channelInfo()) {
   const s = status;
-  const ci = channelInfo();
   const u = s.update;
   const updating = u && ['available', 'downloading', 'ready'].includes(u.status);
   let panel = '';
@@ -2906,8 +3392,9 @@ function renderSettings() {
     </div>`;
   } else if (settingsCat === 'transfer') {
     panel = voice ? `<div class="rows"><div class="rowi chan">
-      <div class="c-top"><span class="ic">${ICON.hide}</span><div class="t"><b>${t('dash.channel')}</b></div>${ci.seg}</div>
-      <div class="c-desc"${ci.chHint ? ` title="${esc(ci.chHint)}"` : ''}>${ci.chDesc}</div>
+      <div class="c-top"><div class="t"><b>${t('dash.channel')}</b></div>${ci.seg}</div>
+      <div class="c-desc">${ci.chDesc}</div>
+      ${ci.chHint ? `<div class="c-meta">${esc(ci.chHint)}</div>` : ''}
       ${ci.chMsg ? `<div class="c-status"><span class="msg ${ci.chMsg.sev}">${ci.chMsg.text}</span><div class="act">${ci.chAct}</div></div>` : ''}
     </div></div>` : '';
   } else if (settingsCat === 'general') {
@@ -2924,18 +3411,24 @@ function renderSettings() {
         <label class="switch" title="${esc(t('autostart'))}"><input type="checkbox" id="autostart" ${s.autostart ? 'checked' : ''}><i></i></label></div>`}
     </div>`;
   } else {
-    panel = `<div class="rows"><div class="rowi"><div class="t"><b>${t('set.version')}</b></div>
-      <span class="muted">v${esc(s.version)}</span></div></div>
-      <div class="section-title" style="margin-top:22px">${t('sec.more')}</div>
-      <div class="links">
-        <button class="btn small" data-act="wizard">${t('dash.wizard')}</button>
-        <button class="btn small" data-act="quit">${t('dash.quit')}</button>
+    const plat = isMacUI ? 'macOS' : 'Windows';
+    panel = `<div class="rows">
+        <div class="about-card"><img src="/icon.png" alt=""><div><b>Forever AI Companion</b><span>v${esc(s.version)} · ${plat}</span></div></div>
       </div>
-      <div class="danger-zone"><button class="btn small danger" data-act="uninstall">${t('dash.uninstall')}</button></div>`;
+      <div class="section-title">${t('sec.more')}</div>
+      <div class="rows">
+        <div class="rowi"><div class="t"><b>${t('dash.wizard')}</b><span>${t('set.wizardDesc')}</span></div><button class="btn small" data-act="wizard">${t('dash.wizard')}</button></div>
+        <div class="rowi"><div class="t"><b>${t('dash.quit')}</b><span>${t('set.quitDesc')}</span></div><button class="btn small" data-act="quit">${t('dash.quit')}</button></div>
+      </div>
+      <div class="danger-zone">
+        <div><b>${t('set.dangerTitle')}</b><span>${t('set.dangerDesc')}</span></div>
+        <button class="btn small danger" data-act="uninstall">${t('dash.uninstall')}</button>
+      </div>`;
   }
   setHtml($('view-settings'), `<div class="sett">
-    <nav class="cats" aria-label="${esc(t('nav.settings'))}">${SET_CATS.map((c) =>
-      `<button class="navbtn ${settingsCat === c ? 'on' : ''}" data-cat="${c}">${t(`set.cat.${c}`)}</button>`).join('')}</nav>
+    <div class="view-head"><h1>${t('nav.settings')}</h1></div>
+    <nav class="sett-tabs" role="tablist" aria-label="${esc(t('nav.settings'))}">${SET_CATS.map((c) =>
+      `<button class="sett-tab ${settingsCat === c ? 'on' : ''}" role="tab" aria-selected="${settingsCat === c}" data-cat="${c}">${t(`set.cat.${c}`)}</button>`).join('')}</nav>
     <div class="panel">${panel}</div>
   </div>`, settingsCat === 'ai');
   // Handlers bind to fresh nodes each render; cheap to re-apply when unchanged.

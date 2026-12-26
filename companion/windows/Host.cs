@@ -77,10 +77,29 @@ internal sealed class MainWindow : Form
         MinimumSize = new Size(640, 420);
         StartPosition = FormStartPosition.CenterScreen;
         ShowInTaskbar = true;
+        BackColor = Color.FromArgb(0x0E, 0x11, 0x16);
         if (icon != null && File.Exists(icon)) { try { Icon = new Icon(icon); } catch { } }
         Load += OnLoad;
         FormClosing += OnClosing;
     }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        try
+        {
+            int dark = 1;
+            if (DwmSetWindowAttribute(Handle, 20, ref dark, sizeof(int)) != 0)
+                DwmSetWindowAttribute(Handle, 19, ref dark, sizeof(int));
+            // Match the app header (#0a0c10) on Windows 11 (COLORREF is 0x00BBGGRR).
+            int caption = 0x00100C0A;
+            DwmSetWindowAttribute(Handle, 35, ref caption, sizeof(int));
+        }
+        catch { }
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
     private static string SizeFile()
     {
@@ -93,6 +112,7 @@ internal sealed class MainWindow : Form
     {
         _web = new WebView2();
         _web.Dock = DockStyle.Fill;
+        _web.DefaultBackgroundColor = Color.FromArgb(0x0E, 0x11, 0x16);
         Controls.Add(_web);
         try
         {
