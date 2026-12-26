@@ -110,7 +110,8 @@ function Live:Init()
     end
   end
   -- Pick up anything answered while we were away.
-  if ns.Core:HasPending() then self:LoadNextSlot() end
+  ns.Core:ExpirePending()
+  if ns.Core:AnyPending() then self:LoadNextSlot() end
   C_Timer.NewTicker(TICK, function() Live:Tick() end)
   -- Is the app open and ready? Checked while the window is open (it opening
   -- checks right away, see UI.lua).
@@ -251,7 +252,8 @@ function Live:OnAnswer()
 end
 
 function Live:Tick()
-  if not ns.Core:HasPending() then return end
+  ns.Core:ExpirePending()
+  if not ns.Core:AnyPending() then return end
   local db = ns.db
   self.soundOK = playable(OK_PATH) and not self.noSignals
   local useSignals = self.soundOK and not db.sigWait and db.nextSig <= self.SIGNALS and not self.scanning

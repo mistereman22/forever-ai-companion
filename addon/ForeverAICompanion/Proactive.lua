@@ -298,7 +298,7 @@ function Proactive:Quiet()
   if UnitAffectingCombat and UnitAffectingCombat("player") then return false end
   if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return false end
   if UnitOnTaxi and UnitOnTaxi("player") then return false end
-  if ns.Core.working or ns.Uplink.busy or ns.Core:HasPending() then return false end
+  if ns.Core.working or ns.Uplink.busy or ns.Core:AnyPending() then return false end
   -- Tips only go by the invisible voice: the strip would flash on screen
   -- while the player is playing (they wait in the queue until it is back).
   if not (ns.Voice and ns.Voice:Available()) then return false end

@@ -230,7 +230,7 @@ const SEND_STUBS = `
   CHECKS = 0
 `;
 const SEND_SETUP = `
-  ns.Core.working, ns.Core.HasPending = false, function() return false end
+  ns.Core.working, ns.Core.AnyPending = false, function() return false end
   ns.Core.Ask = function(_, question, extra, chatId, again, opts)
     ASKED[#ASKED + 1] = extra.proactive.key .. ":" .. tostring(opts and opts.silent)
     return "id" .. #ASKED
@@ -276,7 +276,7 @@ test('nothing is sent in combat, dead, on a flight path, in a loading screen or 
     block("dead", nil, function(on) UnitIsDeadOrGhost = function() return on end end)
     block("taxi", nil, function(on) UnitOnTaxi = function() return on end end)
     block("loading", nil, function(on) ns.Proactive.loading = on end)
-    block("pending", nil, function(on) ns.Core.HasPending = function() return on end end)
+    block("pending", nil, function(on) ns.Core.AnyPending = function() return on end end)
     block("working", nil, function(on) ns.Core.working = on end)
     block("novoice", nil, function(on) VOICE = not on end)
     tick(4)

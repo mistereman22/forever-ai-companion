@@ -923,7 +923,7 @@ test('Mac: a mailbox is opened only when the app really rings, not on every chec
   const out = runLua(`
     START()
     FLUSH()                                   -- the start-up scan finds nothing rung
-    ns.Core.HasPending = function() return true end
+    ns.Core.AnyPending = function() return true end
     local first = ns.db.nextSig
     for i = 1, 15 do ns.Live:Tick(); FLUSH() end   -- 30 s waiting for an answer
     local idle = LOADS .. "/" .. ns.db.nextSig
@@ -971,7 +971,7 @@ test('Mac: the chat header tells closed from ready (not "unknown")', () => {
 test('Mac without C_Sound.IsPlaying: signals are not trusted, mailboxes go by the timer', () => {
   const out = runLua(`
     START()
-    ns.Core.HasPending = function() return true end
+    ns.Core.AnyPending = function() return true end
     for i = 1, 10 do ns.Live:Tick() end
     RESULT = LOADS .. "#" .. tostring(ns.Live.soundOK) .. "#" .. ns.Live:CheckApp()
   `, {}, ALL_FILES, MAC_SOUND + 'C_Sound = nil\n');
@@ -987,7 +987,7 @@ test('Windows that accepts empty files: a mailbox only when the app really rings
   const out = runLua(`
     START()
     FLUSH()
-    ns.Core.HasPending = function() return true end
+    ns.Core.AnyPending = function() return true end
     local first = ns.db.nextSig
     for i = 1, 15 do ns.Live:Tick(); FLUSH() end   -- 30 s waiting for an answer
     local idle = LOADS .. "/" .. ns.db.nextSig
@@ -1029,12 +1029,12 @@ test('a slow answer through the voice: sent again as the same question, and the 
     local entry = chat.messages[#chat.messages]
     local spoke = #SPOKEN
     entry.t = time() - 46                       -- no answer after 45 s (a slow first answer)
-    ns.Core:HasPending()
+    ns.Core:ExpirePending()
     UNTIL_IDLE()
     local again = (ns.Uplink.last and ns.Uplink.last.bytes or 0) > 0
     local count = #chat.messages
     local stillPending = entry.status
-    ns.Core:HasPending()                        -- only once
+    ns.Core:ExpirePending()                  -- only once
     UNTIL_IDLE()
     -- The answer to the first copy arrives (the app answers an id once).
     ns.Core:ApplyInbox({ answers = { { id = id, ok = true, answer = "Las Minas de la Muerte." } } })
@@ -1052,8 +1052,8 @@ test('no answer at all through the voice: the question fails and the voice is gi
     UNTIL_IDLE()
     local chat = ns.Chats:Current()
     local entry = chat.messages[#chat.messages]
-    entry.t = time() - 46; ns.Core:HasPending(); UNTIL_IDLE()
-    entry.t = time() - 151; ns.Core:HasPending()
+    entry.t = time() - 46; ns.Core:ExpirePending(); UNTIL_IDLE()
+    entry.t = time() - 151; ns.Core:ExpirePending()
     local given = entry.status .. "#" .. tostring(ns.Voice.broken)
     -- The answer still arrives later: it is shown, and the voice is back.
     ns.Core:ApplyInbox({ answers = { { id = entry.id, ok = true, answer = "Hola, aventurera." } } })
@@ -1072,9 +1072,9 @@ test('a proactive tip lost through the voice is removed and does not give the vo
     for _, c in ipairs(ns.db.chats) do if c.proactive then tip = c.messages[1] end end
     local via = tostring(tip.viaVoice)
     -- No strip resend for a tip, and no answer ever comes back.
-    tip.t = time() - 46; ns.Core:HasPending(); UNTIL_IDLE()
+    tip.t = time() - 46; ns.Core:ExpirePending(); UNTIL_IDLE()
     local resent = tostring(tip.resent)
-    tip.t = time() - 151; ns.Core:HasPending()
+    tip.t = time() - 151; ns.Core:ExpirePending()
     local left = 0
     for _, c in ipairs(ns.db.chats) do if c.proactive then left = left + #c.messages end end
     RESULT = table.concat({ via, resent, left, tostring(ns.Voice.broken) }, "#")
