@@ -31,11 +31,7 @@ local function trim(s)
   return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
--- "|" is WoW's escape character (as in UI.lua): double it so macro text shows
--- literally in a FontString.
-local function escape(s)
-  return (tostring(s or ""):gsub("|", "||"))
-end
+local escape = ns.Escape
 
 -- Parse ---------------------------------------------------------------------
 
