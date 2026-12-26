@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { env } from './config.js';
+import { writeAtomic } from './inbox.js';
 
 const cacheFile = () => path.join(env.dataDir, 'context-cache.json');
 
@@ -17,7 +18,7 @@ export function loadContextCache(file = cacheFile()) {
 
 export function saveContextCache(cache, file = cacheFile()) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(cache));
+  writeAtomic(file, JSON.stringify(cache));
 }
 
 // Completes req.context in place and stores the new sections.

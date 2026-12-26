@@ -16,8 +16,6 @@ import { ask, askWithRetries, canSearch, supportsContextTools } from './provider
 import { contextServer } from './context-tools.js';
 import { loadPrices, rememberNames } from './ah-store.js';
 import { openGameDb, startGameDbRefresh } from './game-db.js';
-import { QUEST_NOTES_FILE, ingestQuestNotesIntoDb, ingestQuestieIntoDb } from './quest-db.js';
-import { foreverGuide } from './assets.js';
 import { hydrateContext } from './hydrate.js';
 import { loadSession, rememberTurn } from './session.js';
 import { loadState, saveState } from './state.js';
@@ -88,11 +86,13 @@ export async function handleRequest(req, {
 
   // Open the local SQLite game database (CASC DB2 + QuestieDB + curated notes)
   // read-only for this question, hydrate compact Wire v3 tuples, and advertise
-  // the indexed build back to the addon so future questions can use Wire v3.
+  // the indexed build (or 0 when unavailable) so the addon stays in sync.
   const gameDb = openGameDb(env.dataDir);
   if (gameDb) {
     const dbMeta = gameDb.meta();
-    if (dbMeta.build) extra.dbBuild = Number(dbMeta.build) || dbMeta.build;
+    extra.dbBuild = dbMeta.build ? (Number(dbMeta.build) || dbMeta.build) : 0;
+  } else {
+    extra.dbBuild = 0;
   }
   if (req.context) {
     req.context = hydrateContext(req.context, gameDb);
@@ -193,7 +193,7 @@ export async function handleRequest(req, {
 // state: the app hands its one state object through a restart. An answer the
 // previous watcher is still processing then appends to it, instead of saving
 // an outdated copy over the new watcher's newer one.
-export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, screenReader = true, guides = null, state: shared = null }) {
+export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, onDbReady = () => {}, screenReader = true, guides = null, state: shared = null }) {
   const paths = wowPaths(wowDir);
   fs.mkdirSync(paths.screenshots, { recursive: true });
   const state = shared ?? loadState();
@@ -237,21 +237,14 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
   };
 
   // Refresh the unified local game database (CASC DB2s + QuestieDB + curated
-  // quest notes) while idle so questions never wait on a multi-second archive walk.
+  // quest notes) in a background child process while idle so questions and
+  // the 3-second beacon heartbeat never stall on a multi-second archive walk.
   const gameDbRefresher = startGameDbRefresh({
     wowDir: paths.wowDir,
     dataDir: env.dataDir,
     log,
     isBusy: () => pending > 0,
-    ingestQuests: (db, opts) => ingestQuestieIntoDb(db, opts),
-    ingestNotes: (db, opts) => ingestQuestNotesIntoDb(db, {
-      ...opts,
-      sources: [
-        foreverGuide(QUEST_NOTES_FILE),
-        { file: path.join(env.dataDir, 'guide', QUEST_NOTES_FILE) },
-        { file: path.join(env.dataDir, 'knowledge', QUEST_NOTES_FILE) },
-      ],
-    }),
+    onDone: onDbReady,
   });
 
   // A request we saw but could not read: tell the addon so the question
@@ -358,6 +351,8 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
   return {
     readerStatus: () => (reader ? { up: readerUp, reason: readerReason } : null),
     lastChannel: () => lastChannel,
+    gameDbRefreshing: () => gameDbRefresher.isRefreshing(),
+    refreshGameDb: (opts) => gameDbRefresher.refresh(opts),
     stop: () => {
       clearInterval(timer);
       gameDbRefresher.stop();

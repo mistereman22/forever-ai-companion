@@ -18,11 +18,12 @@ import {
   COMP_BITPACKED, COMP_BITPACKED_SIGNED, COMP_COMMON, COMP_NONE, COMP_PALLET, COMP_PALLET_ARRAY,
   FLAG_INDEX, decodeInlineRow, decodeRow, readTable,
 } from '../src/wdc5.js';
-import { LOCALE_ENUS, LOCALE_FLAGS, localeFlagFor } from '../src/casc.js';
-import { openGameDb, openWritableGameDb, readGameDbItemNames } from '../src/game-db.js';
-import { ingestQuestNotesIntoDb, ingestQuestieIntoDb, parseQuestieBakedToc } from '../src/quest-db.js';
+import { LOCALE_ENUS, LOCALE_FLAGS, localeFlagFor, selectBuildConfig } from '../src/casc.js';
+import { gameDbStatus, openGameDb, openWritableGameDb, readGameDbItemNames } from '../src/game-db.js';
+import { ingestQuestNotesIntoDb, ingestQuestieIntoDb, luaField, parseQuestieBakedToc } from '../src/quest-db.js';
 import { decodeCompletedQuests, hydrateContext } from '../src/hydrate.js';
 import { contextServer } from '../src/context-tools.js';
+import { buildMessages, loadKnowledge } from '../src/prompt.js';
 import { contextMcpPayload } from '../src/mcp.js';
 import { runLua } from './helpers.js';
 
@@ -130,8 +131,8 @@ function buildFixedWdc5() {
   // Global virtual string offset for "Alpha" is 1.
   // recordIndex=0, fieldByteOffset=0, recordCount*recordSize = 16 -> rel = 16 + 1 - 0 = 17
   rec0.writeInt32LE(17, 0);
-  // packed bits at byte 4: u5=13, s6=-5 (0b111011 = 59), pal4=1, pal5=1
-  const packed0 = (13) | (59 << 5) | (1 << 11) | (1 << 13);
+  // packed bits at byte 4: u5=29 (top bit set in 5-bit unsigned!), s6=-5 (0b111011 = 59), pal4=1, pal5=1
+  const packed0 = (29) | (59 << 5) | (1 << 11) | (1 << 13);
   rec0.writeUInt32LE(packed0 >>> 0, 4);
   const idx0 = Buffer.alloc(4); idx0.writeInt32LE(10, 0);
   const par0 = Buffer.alloc(20);
@@ -177,7 +178,8 @@ test('WDC5 fixed-size reader decodes all compression modes, multi-section string
   const schema = [
     { name: 'id', type: 'i32', noninline: 'id' },
     { name: 'name', type: 'str' },
-    { name: 'u5', type: 'u8' },
+    // Intentionally declare u5 as i32 to verify COMP_BITPACKED (mode 1) stays unsigned even for i32 schema fields.
+    { name: 'u5', type: 'i32' },
     { name: 's6', type: 'i8' },
     { name: 'commonVal', type: 'u32' },
     { name: 'palVal', type: 'u32' },
@@ -190,19 +192,20 @@ test('WDC5 fixed-size reader decodes all compression modes, multi-section string
   const byId = new Map(table.rows.map((r) => [r.id, decodeRow(table, r, schema)]));
 
   assert.deepEqual(byId.get(10), {
-    id: 10, name: 'Alpha', u5: 13, s6: -5, commonVal: 99, palVal: 200, palArr: [30, 40], parentId: 500,
+    id: 10, name: 'Alpha', u5: 29, s6: -5, commonVal: 99, palVal: 200, palArr: [30, 40], parentId: 500,
   });
   assert.deepEqual(byId.get(20), {
     id: 20, name: 'Beta', u5: 7, s6: 12, commonVal: 777, palVal: 100, palArr: [10, 20], parentId: null,
   });
   assert.deepEqual(byId.get(30), {
-    id: 30, name: 'Alpha', u5: 13, s6: -5, commonVal: 99, palVal: 200, palArr: [30, 40], parentId: 500,
+    id: 30, name: 'Alpha', u5: 29, s6: -5, commonVal: 99, palVal: 200, palArr: [30, 40], parentId: 500,
   });
 
   // Inline hotfix payload decoding with trailing noninline relation
   const hotBuf = Buffer.concat([
     Buffer.from('Gamma\0', 'utf8'),
-    Buffer.from([9, 0xfe]), // u8=9, i8=-2
+    Buffer.from(new Int32Array([9]).buffer),
+    Buffer.from([0xfe]), // i8=-2
     Buffer.from(new Uint32Array([555, 300, 1, 2, 999]).buffer),
   ]);
   assert.deepEqual(decodeInlineRow(hotBuf, 40, schema, { isHotfix: true }), {
@@ -398,8 +401,8 @@ function createSeededFixtureDir() {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(2770, 'Copper Ore', 1, 10, 0, 5, 0, 7, 7, 0);
   wdb.prepare(`INSERT INTO items (id, name, quality, item_level, req_level, sell_price, bonding, class_id, subclass_id, start_quest_id)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(2840, 'Copper Bar', 1, 10, 0, 10, 0, 7, 7, 0);
-  wdb.prepare(`INSERT INTO items (id, name, quality, item_level, req_level, sell_price, bonding, class_id, subclass_id, start_quest_id)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(5000, 'Northshire Signet', 2, 12, 8, 250, 1, 4, 0, 0);
+  wdb.prepare(`INSERT INTO items (id, name, quality, item_level, req_level, sell_price, bonding, inventory_type, class_id, subclass_id, start_quest_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(5000, 'Northshire Signet', 2, 12, 8, 250, 1, 11, 4, 0, 0);
   wdb.prepare('INSERT INTO item_classes VALUES (12, 0, ?, ?)').run('Quest', 'Quest');
   wdb.prepare('INSERT INTO item_classes VALUES (7, 7, ?, ?)').run('Trade Goods', 'Metal & Stone');
   wdb.prepare('INSERT INTO spells VALUES (2657, ?, NULL, NULL)').run('Smelt Copper');
@@ -498,9 +501,12 @@ test('joined tools answer all 6 core player questions deterministically in 1 cal
         gearInBags: [[5000, 1]],
       },
     }, { gameDb: db, gameDbPath: db.file });
-    // Give item 5000 inventory_type = 11 (finger) in a separate quick check or test via direct detailed=false
     const gearCheck = JSON.parse((await gearDp.call('inspect_items', { bagGroup: 'all' })).split('\n')[1]);
     assert.equal(gearCheck.scannedCount, 4);
+    assert.equal(gearCheck.gearInBags.length, 1);
+    assert.equal(gearCheck.gearInBags[0].itemId, 5000);
+    assert.match(gearCheck.gearInBags[0].vsEquipped, /finger1: ilvl 12 vs 8 \(\+4, Old Ring\)/);
+    assert.match(gearCheck.gearInBags[0].vsEquipped, /finger2: ilvl 12 vs 15 \(-3, Better Ring\)/);
 
     // Q1b: Single-item detailed lookup still returns full object + recipes
     const oreRes = JSON.parse((await dp.call('inspect_items', { query: 'Copper Ore' })).split('\n')[1]);
@@ -598,4 +604,179 @@ test('MCP child opens game-data.sqlite read-only via gameDbPath and serves inspe
   const code = await new Promise((r) => child.on('close', (c) => r(c)));
   assert.equal(code, 0);
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('regressions: hydrateContext idempotency, prompt stripping, knowledge filter, and multi-flavor CASC selection', () => {
+  const { dir, dataDir } = createSeededFixtureDir();
+  const db = openGameDb(dataDir);
+  try {
+    // Double-hydrating completedQuests must NOT double-decode delta values.
+    const raw = { completedQuests: [6, 12], stacks: [[2770, 5]] };
+    const once = hydrateContext(raw, db);
+    const twice = hydrateContext(once, db);
+    assert.deepEqual(once.completedQuests, [6, 18]);
+    assert.deepEqual(twice.completedQuests, [6, 18], 'second hydrateContext call must be idempotent');
+
+    // Non-tool inline prompts must strip completedQuests so raw IDs don't waste tokens.
+    const msgs = buildMessages({ question: 'Hi', context: once }, { contextTools: false });
+    assert.equal(msgs.at(-1).content.includes('completedQuests'), false);
+
+    // loadKnowledge must ignore quest-notes.json so it isn't dumped raw into Server knowledge.
+    const kDir = path.join(dir, 'knowledge');
+    fs.mkdirSync(kDir, { recursive: true });
+    fs.writeFileSync(path.join(kDir, 'quest-notes.json'), '{"notes":{"1":{"note":"secret"}}}');
+    fs.writeFileSync(path.join(kDir, 'server.md'), 'Custom server note');
+    const knowledge = loadKnowledge(kDir);
+    assert.match(knowledge, /Custom server note/);
+    assert.equal(knowledge.includes('quest-notes.json'), false);
+
+    // selectBuildConfig picks _forever_'s build from .build.info even when _retail_ has a higher build number.
+    const wowRoot = path.join(dir, 'multi-wow');
+    const cfgDir = path.join(wowRoot, 'Data', 'config', 'aa', 'bb');
+    fs.mkdirSync(cfgDir, { recursive: true });
+    fs.mkdirSync(path.join(wowRoot, '_forever_'), { recursive: true });
+    fs.writeFileSync(path.join(cfgDir, 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'), [
+      '# Build Configuration',
+      'build-name = WOW-71619patch1.60.1_Classic',
+      `root = ${'11'.repeat(16)}`,
+      `encoding = ${'22'.repeat(16)} ${'33'.repeat(16)}`,
+    ].join('\n'));
+    fs.writeFileSync(path.join(cfgDir, 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'), [
+      '# Build Configuration',
+      'build-name = WOW-99999patch12.0.0_Retail',
+      `root = ${'44'.repeat(16)}`,
+      `encoding = ${'55'.repeat(16)} ${'66'.repeat(16)}`,
+    ].join('\n'));
+    fs.writeFileSync(path.join(wowRoot, '.build.info'), [
+      'Branch!STRING:0|Active!DEC:1|Build Key!HEX:16|Product!STRING:0',
+      'wow|1|bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|wow',
+      'wow_forever|1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|wow_forever',
+    ].join('\n'));
+    const picked = selectBuildConfig(path.join(wowRoot, 'Data'), { wowDir: path.join(wowRoot, '_forever_') });
+    assert.equal(picked.build, 71619);
+
+    // gameDbStatus reports indexed build, schema version, counts, and readiness against the install.
+    const st = gameDbStatus(path.join(wowRoot, '_forever_'), dataDir);
+    assert.equal(st.indexed, true);
+    assert.equal(st.ready, true);
+    assert.equal(st.build, 71619);
+    assert.equal(st.items, 5);
+    assert.equal(st.recipes, 1);
+    assert.equal(st.quests, 7);
+    assert.equal(st.npcs, 2);
+  } finally {
+    db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('regressions: live quest items, reward-only vacuous truth, knownRecipes filter, notes hash stamp, and Lua Wire v3', async () => {
+  const { dir, dataDir } = createSeededFixtureDir();
+  const wdb = openWritableGameDb(dataDir);
+  // Reward-only quest-bonded item (should NOT trigger vacuous safe_to_discard!)
+  wdb.prepare(`INSERT INTO items (id, name, quality, item_level, req_level, sell_price, bonding, class_id, subclass_id, start_quest_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(5001, 'Quest Reward Relic', 2, 10, 0, 0, 4, 12, 0, 0);
+  wdb.prepare('INSERT INTO item_quests VALUES (5001, 200, ?)').run('reward');
+  // Forever-exclusive quest item not in QuestieDB
+  wdb.prepare(`INSERT INTO items (id, name, quality, item_level, req_level, sell_price, bonding, class_id, subclass_id, start_quest_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(90001, 'Forever Relic Fragment', 1, 1, 0, 0, 4, 12, 0, 0);
+  // Unlearned Mining recipe + zero-skillup recipe
+  wdb.prepare('INSERT INTO spells VALUES (2658, ?, NULL, NULL)').run('Smelt Rare Alloy');
+  wdb.prepare('INSERT INTO recipes VALUES (2658, 186, 1, 0, 0, 2840, 1, ?)').run(JSON.stringify([[2770, 1]]));
+  wdb.prepare('INSERT INTO recipe_reagents VALUES (2770, 2658, 1)').run();
+
+  // Notes content edit with same date & entry count must still trigger re-ingest.
+  const n1 = ingestQuestNotesIntoDb(wdb, {
+    sources: [JSON.stringify({ date: '2026-12-26', notes: { 155: { escort: 'on_accept', note: 'Version A' } } })],
+  });
+  assert.equal(n1.skipped, undefined);
+  const n2 = ingestQuestNotesIntoDb(wdb, {
+    sources: [JSON.stringify({ date: '2026-12-26', notes: { 155: { escort: 'on_accept', note: 'Version B' } } })],
+  });
+  assert.equal(n2.skipped, undefined, 'content change with same date & count must update');
+  wdb.close();
+
+  const db = openGameDb(dataDir);
+  try {
+    assert.equal(db.getQuestNote(155).note, 'Version B');
+    assert.deepEqual(luaField({ 3: [1962] }, 3), [1962], 'luaField handles sparse CBOR maps');
+    assert.deepEqual(luaField([null, null, [1962]], 3), [1962], 'luaField handles dense CBOR arrays');
+
+    const dp = contextServer({
+      id: 'reg1',
+      context: {
+        character: { name: 'Sky', level: 12, raceId: 95, classToken: 'HUNTER', faction: 'Alliance' },
+        completedQuests: [6, 18],
+        quests: [],
+        stacks: [
+          { itemId: 5001, name: 'Quest Reward Relic', count: 1 },
+          { itemId: 90001, name: 'Forever Relic Fragment', count: 1, isQuestItem: true, questActive: true, questId: 99999 },
+          { itemId: 2770, name: 'Copper Ore', count: 5 },
+        ],
+        professions: [{ name: 'Mining', rank: 10, max: 75 }],
+        knownRecipes: [{ profession: 'Mining', recipes: [{ spellId: 2657, name: 'Smelt Copper', difficulty: 'orange' }] }],
+      },
+    }, { gameDb: db, gameDbPath: db.file });
+
+    const triage = JSON.parse((await dp.call('inspect_items', { bagGroup: 'all' })).split('\n')[1]);
+    assert.equal(triage.safeToDiscard, undefined, 'reward-only item must not be vacuously safe_to_discard');
+    const keepIds = triage.keepQuest.map((x) => x.itemId).sort((a, b) => a - b);
+    assert.deepEqual(keepIds, [5001, 90001]);
+    const activeItem = triage.keepQuest.find((x) => x.itemId === 90001);
+    assert.equal(activeItem.verdict, 'keep_active_quest');
+
+    // find_recipes respects knownRecipes on craftableNow: true and marks zero-skillup as grey when includeUnlearned: true
+    const craftKnown = JSON.parse((await dp.call('find_recipes', { craftableNow: true })).split('\n')[1]);
+    assert.deepEqual(craftKnown.recipes.map((r) => r.spellId), [2657], 'unlearned recipe 2658 excluded');
+    const craftAll = JSON.parse((await dp.call('find_recipes', { craftableNow: true, includeUnlearned: true })).split('\n')[1]);
+    const unlearned = craftAll.recipes.find((r) => r.spellId === 2658);
+    assert.equal(unlearned.known, false);
+    assert.equal(unlearned.difficulty, 'grey');
+
+    // Lua: distinct random suffixes are NOT merged, weaponDamage gearInBags stays full, dbBuild=0 clears saved build
+    const luaRes = JSON.parse(runLua(`
+      local bags = ns.Collect.ContainerItems({ 0 }, false)
+      local kept = ns.Collect.CompactSection("gearInBags", {
+        { itemId = 100, name = "Sword", count = 1, weaponDamage = "10 - 20", stats = { AGILITY = 5 } },
+        { itemId = 101, name = "Plain Ring", count = 1 },
+      })
+      ns.db = { dbBuild = "71619", chars = {} }
+      local data = ns.Core:CharData()
+      data.acked = { spells = 12345 }
+      ns.Core:ApplyInbox({ answers = {}, dbBuild = 0 })
+      RESULT = ns.Json.Encode({
+        bagCount = #bags,
+        kept = kept,
+        dbBuildAfterZero = ns.db.dbBuild,
+        ackedKept = data.acked and data.acked.spells or nil,
+      })
+    `, {}, ['Json.lua', 'Collect.lua', 'Core.lua'], `
+      UnitName = function() return "Sky" end
+      GetRealmName = function() return "Forever" end
+      GetTime = function() return 100 end
+      date = os.date
+      SlashCmdList = {}
+      CreateFrame = function() return { RegisterEvent = function() end, SetScript = function() end } end
+      C_Item = { GetItemInfo = function(l) return l:match("%[(.-)%]"), l, 2, 20, 15, "Armor", "Leather", 1, "INVTYPE_WRIST" end }
+      C_Container = {
+        GetContainerNumSlots = function(b) return b == 0 and 2 or 0 end,
+        GetContainerItemInfo = function(b, s)
+          if s == 1 then return { hyperlink = "|cff1eff00|Hitem:200::::::100:10:::::|h[Bracers of the Tiger]|h|r", stackCount = 1 } end
+          if s == 2 then return { hyperlink = "|cff1eff00|Hitem:200::::::200:10:::::|h[Bracers of the Owl]|h|r", stackCount = 1 } end
+        end,
+      }
+      ns = ns or {}
+      ns.UI = { Refresh = function() end, SetStatus = function() end, IsShown = function() return false end }
+      ns.Chats = { RemoveEntry = function() end, EachEntry = function() end }
+      ns.Live = { OnAnswer = function() end }
+    `));
+    assert.equal(luaRes.bagCount, 2, 'same itemId with distinct random suffixes stays as 2 entries');
+    assert.equal(Array.isArray(luaRes.kept[0]), false, 'gear with weaponDamage/stats stays full');
+    assert.deepEqual(luaRes.kept[1], [101, 1], 'plain item still compacts');
+    assert.equal(luaRes.dbBuildAfterZero, undefined, 'dbBuild=0 clears stale saved dbBuild');
+    assert.equal(luaRes.ackedKept, 12345, 'dbBuild update does not wipe unrelated acked hashes');
+  } finally {
+    db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

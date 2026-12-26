@@ -1,31 +1,42 @@
 // Unified local game database (`game-data.sqlite`) powered by Node's built-in
-// `node:sqlite`. Combines three cleanly separated layers:
-//
-//   1. CASC DB2 + Hotfix layer — read once from the player's own game install
-//      (items, stats, vendor prices, StartQuestID, item effects, sets, spells,
-//      enchants, skill lines, crafting recipes & reagents, factions, areas,
-//      taxi nodes, currencies, and locked-section IDs).
-//   2. Relational Quest/NPC/Drop layer — populated by quest-db.js from
-//      QuestieDB (Forever) and/or an auto-updated quest pack.
-//   3. Curated Quest Notes layer — escort triggers and boss-order warnings.
+// `node:sqlite`. Combines three layers:
+//   1. CASC DB2 + Hotfix layer (game-db-ingest.js)
+//   2. Relational Quest/NPC/Drop layer (quest-db.js)
+//   3. Curated Quest Notes layer (quest-db.js)
 //
 // Readers (including the per-question MCP child in mcp.js) open the SQLite
-// file read-only in <2 ms without copying megabytes of JSON.
+// file read-only with lazily prepared statements. Background refreshes run in
+// a child process (`--refresh-game-db`) so multi-second archive walks never
+// block the main event loop or the beacon heartbeat.
 import fs from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
 
-import { buildConfigs, cacheStamp, gameDataDir, openInstall } from './casc.js';
-import { cacheFile, candidateKeys, merge, readCache } from './hotfix.js';
-import { decodeInlineRow, decodeRow, readTable } from './wdc5.js';
-import {
-  BONDING_NAMES, DB2_TABLES, INVENTORY_TYPE_SLOTS, QUALITY_NAMES,
-  SPELL_EFFECT_CREATE_ITEM, STAT_NAMES, TRIGGER_NAMES,
-} from './db2-schemas.js';
-import { cleanName } from './item-names.js';
+import { cacheStamp, gameDataDir, selectBuildConfig } from './casc.js';
+import { cacheFile, readHotfixCache } from './hotfix.js';
+import { BONDING_NAMES, INVENTORY_TYPE_SLOTS, QUALITY_NAMES, STAT_NAMES, TRIGGER_NAMES } from './db2-schemas.js';
+import { GAME_DB_VERSION, cascStamp, ingestCascIntoDb } from './game-db-ingest.js';
+import { QUEST_NOTES_FILE, findQuestieDbToc, ingestQuestNotesIntoDb, ingestQuestieIntoDb } from './quest-db.js';
+import { foreverGuide } from './assets.js';
 
-export const GAME_DB_VERSION = 1;
+export { GAME_DB_VERSION, cascStamp, ingestCascIntoDb };
 export const gameDbFile = (dataDir) => path.join(dataDir, 'game-data.sqlite');
+const REFRESH_FLAG = '--refresh-game-db';
+
+// Load `node:sqlite` lazily so older Node 22 builds without unflagged sqlite
+// degrade cleanly instead of crashing on import.
+const require = createRequire(import.meta.url);
+let cachedSqlite = undefined;
+function getDatabaseSync() {
+  if (cachedSqlite !== undefined) return cachedSqlite;
+  try {
+    cachedSqlite = require('node:sqlite').DatabaseSync;
+  } catch {
+    cachedSqlite = null;
+  }
+  return cachedSqlite;
+}
 
 const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS meta (
@@ -58,7 +69,6 @@ CREATE TABLE IF NOT EXISTS items (
   min_faction_id INTEGER,
   min_reputation INTEGER,
   allowable_class INTEGER,
-  flags TEXT,
   stats TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_items_name ON items(name COLLATE NOCASE);
@@ -73,13 +83,6 @@ CREATE TABLE IF NOT EXISTS item_effects (
   PRIMARY KEY (item_id, effect_id)
 );
 CREATE INDEX IF NOT EXISTS idx_item_effects_item ON item_effects(item_id);
-
-CREATE TABLE IF NOT EXISTS item_sets (
-  id INTEGER PRIMARY KEY,
-  name TEXT NOT NULL,
-  items TEXT,
-  bonuses TEXT
-);
 
 CREATE TABLE IF NOT EXISTS item_classes (
   class_id INTEGER NOT NULL,
@@ -143,19 +146,6 @@ CREATE TABLE IF NOT EXISTS areas (
   parent_id INTEGER,
   continent_id INTEGER,
   exploration_level INTEGER
-);
-
-CREATE TABLE IF NOT EXISTS taxi_nodes (
-  id INTEGER PRIMARY KEY,
-  name TEXT NOT NULL,
-  continent_id INTEGER
-);
-
-CREATE TABLE IF NOT EXISTS currencies (
-  id INTEGER PRIMARY KEY,
-  name TEXT NOT NULL,
-  description TEXT,
-  max_qty INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS locked_ids (
@@ -254,356 +244,24 @@ CREATE TABLE IF NOT EXISTS quest_notes (
 `;
 
 export function initSchema(db) {
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;');
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 3000;');
   db.exec(SCHEMA_SQL);
 }
 
-// --- CASC + Hotfix reader ----------------------------------------------------------------------
-
-function readHotfixSafe(file) {
-  let first;
-  try { first = readCache(file); } catch (e) { return { entries: [], error: e.message }; }
-  let best = first;
-  if (first.end !== 'complete') {
-    try {
-      const again = readCache(file);
-      if (again.out.length > first.out.length) best = again;
-    } catch { /* keep first */ }
-  }
-  return { entries: best.out, build: best.build, end: best.end };
-}
-
-function loadDb2Table(install, hotEntries, name, def) {
-  const discovered = [];
-  for (const p of def.names || []) {
-    for (const id of install.discover(p)) if (!discovered.includes(id)) discovered.push(id);
-  }
-  const candidates = [...new Set([...discovered, def.fileDataId])];
-  let table = null;
-  let errors = [];
-  for (const id of candidates) {
-    const f = install.file(id, { label: `${name}.db2` });
-    if (!f.buffer) { errors.push(`fdid ${id}: ${f.error}`); continue; }
-    try {
-      const t = readTable(f.buffer, { label: `${name}.db2` });
-      if (t.tableHash !== def.tableHash) {
-        errors.push(`fdid ${id}: tableHash 0x${t.tableHash.toString(16)} != 0x${def.tableHash.toString(16)}`);
-        continue;
-      }
-      if (def.layoutHash && t.layoutHash !== def.layoutHash) {
-        errors.push(`fdid ${id}: layoutHash 0x${t.layoutHash.toString(16)} != 0x${def.layoutHash.toString(16)} (schema changed)`);
-        continue;
-      }
-      table = t;
-      break;
-    } catch (e) {
-      errors.push(`fdid ${id}: ${e.message}`);
-    }
-  }
-  if (!table) return { rows: new Map(), lockedIds: [], error: errors.join('; ') };
-
-  const rows = new Map();
-  let decodeErrors = 0;
-  for (const r of table.rows) {
-    try {
-      const decoded = decodeRow(table, r, def.schema);
-      if (decoded && Number.isSafeInteger(decoded.id) && decoded.id >= 0) {
-        rows.set(decoded.id, decoded);
-      }
-    } catch { decodeErrors++; }
-  }
-
-  const lockedIds = [];
-  for (const list of table.lockedIds || []) {
-    for (const id of list) lockedIds.push(id);
-  }
-
-  // Merge hotfix overlay rows (whole-row replacement + tombstones).
-  const merged = merge(hotEntries, def.tableHash);
-  let hotApplied = 0;
-  let hotErrors = 0;
-  for (const [id, entry] of merged.live) {
-    try {
-      const decoded = decodeInlineRow(entry.payload, id, def.schema, { isHotfix: true });
-      if (decoded) {
-        rows.set(id, decoded);
-        hotApplied++;
-      }
-    } catch { hotErrors++; }
-  }
-  for (const id of merged.removed) {
-    if (!merged.live.has(id)) rows.delete(id);
-  }
-
-  return {
-    rows,
-    lockedIds,
-    stats: { base: table.rows.length, hotApplied, total: rows.size, locked: lockedIds.length, decodeErrors, hotErrors },
-  };
-}
-
-export function cascStamp(wowDir, locale = null) {
-  const dataDir = gameDataDir(wowDir);
-  const hot = cacheFile(wowDir, locale || 'enUS');
-  let hotStamp = 'absent';
-  if (hot) {
-    try {
-      const s = fs.statSync(hot.file);
-      hotStamp = `${hot.locale}:${Math.round(s.mtimeMs)}-${s.size}`;
-    } catch { /* absent */ }
-  }
-  return `${GAME_DB_VERSION}|${dataDir ?? 'none'}|${locale || hot?.locale || 'enUS'}|${cacheStamp(dataDir)}|${hotStamp}`;
-}
-
-// Extracts all supported CASC DB2 tables in one pass and writes them into `db`.
-export function ingestCascIntoDb(db, { wowDir, locale = null, log = () => {} } = {}) {
-  const report = { ok: false, build: 0, locale: locale || 'enUS', tables: {}, problems: [] };
-  const dataDir = gameDataDir(wowDir);
-  if (!dataDir) {
-    report.problems.push('no game data folder found');
-    return report;
-  }
-
-  const hot = cacheFile(wowDir, locale || 'enUS');
-  const effectiveLocale = locale || hot?.locale || 'enUS';
-  report.locale = effectiveLocale;
-  const hotRead = hot ? readHotfixSafe(hot.file) : { entries: [] };
-  const keys = candidateKeys(hotRead.entries);
-
-  const install = openInstall(dataDir, { keys, locale: effectiveLocale });
-  if (install.error) {
-    report.problems.push(install.error);
-    return report;
-  }
-  report.build = install.build;
-
-  const loaded = {};
-  for (const [name, def] of Object.entries(DB2_TABLES)) {
-    const res = loadDb2Table(install, hotRead.entries, name, def);
-    loaded[name] = res;
-    if (res.error) {
-      report.problems.push(`${name}: ${res.error}`);
-    } else {
-      report.tables[name] = res.stats;
-    }
-  }
-
-  const itemSparse = loaded.ItemSparse?.rows;
-  if (!itemSparse || itemSparse.size < 1000) {
-    report.problems.push(`ItemSparse incomplete (${itemSparse?.size ?? 0} rows)`);
-    return report;
-  }
-
-  const itemMeta = loaded.Item?.rows || new Map();
-  const itemEffects = loaded.ItemEffect?.rows || new Map();
-  const itemXEffects = loaded.ItemXItemEffect?.rows || new Map();
-  const itemClasses = loaded.ItemClass?.rows || new Map();
-  const itemSubClasses = loaded.ItemSubClass?.rows || new Map();
-  const itemSets = loaded.ItemSet?.rows || new Map();
-  const itemSetSpells = loaded.ItemSetSpell?.rows || new Map();
-  const spellNames = loaded.SpellName?.rows || new Map();
-  const spellsSparse = loaded.Spell?.rows || new Map();
-  const spellReagents = loaded.SpellReagents?.rows || new Map();
-  const spellEffects = loaded.SpellEffect?.rows || new Map();
-  const enchants = loaded.SpellItemEnchantment?.rows || new Map();
-  const skillLines = loaded.SkillLine?.rows || new Map();
-  const skillLineAbilities = loaded.SkillLineAbility?.rows || new Map();
-  const factions = loaded.Faction?.rows || new Map();
-  const areas = loaded.AreaTable?.rows || new Map();
-  const taxiNodes = loaded.TaxiNodes?.rows || new Map();
-  const currencies = loaded.CurrencyTypes?.rows || new Map();
-
-  // Map spellId -> { itemId, count } for CREATE_ITEM effects.
-  const createdBySpell = new Map();
-  for (const eff of spellEffects.values()) {
-    if (eff.effect === SPELL_EFFECT_CREATE_ITEM && eff.itemType > 0 && eff.spellId > 0) {
-      if (!createdBySpell.has(eff.spellId)) {
-        const count = Math.max(1, Math.round((eff.basePoints || 0) + 1));
-        createdBySpell.set(eff.spellId, { itemId: eff.itemType, count });
-      }
-    }
-  }
-
-  // Map spellId -> [[reagentItemId, count], ...]
-  const reagentsBySpell = new Map();
-  for (const sr of spellReagents.values()) {
-    if (!sr.spellId) continue;
-    const list = [];
-    for (let i = 0; i < 8; i++) {
-      const rid = sr.reagents?.[i] || 0;
-      const cnt = sr.counts?.[i] || 0;
-      if (rid > 0 && cnt > 0) list.push([rid, cnt]);
-    }
-    if (list.length) reagentsBySpell.set(sr.spellId, list);
-  }
-
-  // Map itemSetId -> [{ threshold, spellId }]
-  const bonusesBySet = new Map();
-  for (const ss of itemSetSpells.values()) {
-    if (!ss.itemSetId || !ss.spellId) continue;
-    const arr = bonusesBySet.get(ss.itemSetId) || [];
-    arr.push({ threshold: ss.threshold, spellId: ss.spellId });
-    bonusesBySet.set(ss.itemSetId, arr);
-  }
-
-  // Map classId -> className
-  const classNames = new Map();
-  for (const c of itemClasses.values()) classNames.set(c.classId, c.name);
-
-  db.exec('BEGIN IMMEDIATE');
+// Stats both the main `.sqlite` file and its `-wal` sidecar so cache checks
+// never miss writes that have not yet checkpointed back into the main file.
+function sqliteFileStamp(file) {
+  let main;
+  try { main = fs.statSync(file); } catch { return null; }
+  let wal = '0';
   try {
-    for (const tbl of ['items', 'item_effects', 'item_sets', 'item_classes', 'spells', 'enchants',
-      'skill_lines', 'recipes', 'recipe_reagents', 'factions', 'areas', 'taxi_nodes', 'currencies', 'locked_ids']) {
-      db.exec(`DELETE FROM ${tbl}`);
-    }
-
-    const insItem = db.prepare(`INSERT OR REPLACE INTO items (
-      id, name, description, quality, item_level, req_level, sell_price, buy_price,
-      stackable, max_count, bonding, inventory_type, class_id, subclass_id, item_set,
-      delay_ms, start_quest_id, bag_family, container_slots, req_skill, req_skill_rank,
-      min_faction_id, min_reputation, allowable_class, flags, stats
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-
-    let itemCount = 0;
-    for (const r of itemSparse.values()) {
-      const name = cleanName(r.name);
-      if (!name) continue;
-      const meta = itemMeta.get(r.id);
-      const stats = [];
-      for (let i = 0; i < 10; i++) {
-        const st = r.statTypes?.[i];
-        const sv = r.statValues?.[i];
-        if (st !== undefined && st >= 0 && sv) stats.push([st, sv]);
-      }
-      insItem.run(
-        r.id, name, r.description || null, r.quality ?? null, r.itemLevel ?? 0,
-        r.reqLevel ?? 0, r.sellPrice ?? 0, r.buyPrice ?? 0, r.stackable ?? 1,
-        r.maxCount ?? 0, r.bonding ?? 0, r.inventoryType ?? meta?.inventoryType ?? 0,
-        meta?.classId ?? null, meta?.subclassId ?? null, r.itemSet ?? 0,
-        r.delayMs ?? 0, r.startQuestId ?? 0, r.bagFamily ?? 0, r.containerSlots ?? 0,
-        r.reqSkill ?? 0, r.reqSkillRank ?? 0, r.minFactionId ?? 0, r.minReputation ?? 0,
-        r.allowableClass ?? -1, r.flags ? JSON.stringify(r.flags) : null,
-        stats.length ? JSON.stringify(stats) : null,
-      );
-      itemCount++;
-    }
-
-    const insEff = db.prepare('INSERT OR REPLACE INTO item_effects (item_id, effect_id, trigger_type, spell_id, cooldown_ms) VALUES (?, ?, ?, ?, ?)');
-    for (const x of itemXEffects.values()) {
-      const eff = itemEffects.get(x.itemEffectId);
-      if (x.itemId > 0 && eff && eff.spellId > 0) {
-        insEff.run(x.itemId, eff.id, eff.triggerType ?? 0, eff.spellId, eff.cooldownMs ?? 0);
-      }
-    }
-
-    const insClass = db.prepare('INSERT OR REPLACE INTO item_classes (class_id, subclass_id, class_name, subclass_name) VALUES (?, ?, ?, ?)');
-    for (const sc of itemSubClasses.values()) {
-      insClass.run(sc.classId, sc.subclassId, classNames.get(sc.classId) || '', sc.name || sc.verboseName || '');
-    }
-
-    const insSet = db.prepare('INSERT OR REPLACE INTO item_sets (id, name, items, bonuses) VALUES (?, ?, ?, ?)');
-    for (const s of itemSets.values()) {
-      if (!s.name) continue;
-      const items = (s.itemIds || []).filter((id) => id > 0);
-      const bonuses = (bonusesBySet.get(s.id) || []).sort((a, b) => a.threshold - b.threshold);
-      insSet.run(s.id, s.name, JSON.stringify(items), JSON.stringify(bonuses));
-    }
-
-    const insSpell = db.prepare('INSERT OR REPLACE INTO spells (id, name, subtext, description) VALUES (?, ?, ?, ?)');
-    for (const [id, sn] of spellNames) {
-      if (!sn.name) continue;
-      const sp = spellsSparse.get(id);
-      insSpell.run(id, sn.name, sp?.subtext || null, sp?.description || null);
-    }
-
-    const insEnch = db.prepare('INSERT OR REPLACE INTO enchants (id, name, horde_name, effects) VALUES (?, ?, ?, ?)');
-    for (const e of enchants.values()) {
-      if (!e.name && !e.hordeName) continue;
-      const effs = [];
-      for (let i = 0; i < 3; i++) {
-        if (e.effects?.[i]) effs.push({ type: e.effects[i], points: e.pointsMin?.[i] || 0, arg: e.args?.[i] || 0 });
-      }
-      insEnch.run(e.id, e.name || '', e.hordeName || null, effs.length ? JSON.stringify(effs) : null);
-    }
-
-    const insSkill = db.prepare('INSERT OR REPLACE INTO skill_lines (id, name, category_id) VALUES (?, ?, ?)');
-    for (const sl of skillLines.values()) {
-      if (sl.name) insSkill.run(sl.id, sl.name, sl.categoryId ?? 0);
-    }
-
-    // Crafting recipes: SkillLineAbility rows that either have reagents OR create an item.
-    const insRecipe = db.prepare(`INSERT OR REPLACE INTO recipes (
-      spell_id, skill_line_id, min_skill, yellow_skill, grey_skill, created_item_id, created_count, reagents
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
-    const insReagent = db.prepare('INSERT OR REPLACE INTO recipe_reagents (item_id, spell_id, count) VALUES (?, ?, ?)');
-    let recipeCount = 0;
-    const seenRecipeSpells = new Set();
-    for (const sla of skillLineAbilities.values()) {
-      if (!sla.spellId || !sla.skillLineId || seenRecipeSpells.has(sla.spellId)) continue;
-      const slName = skillLines.get(sla.skillLineId)?.name || '';
-      if (/\[DNT\]/i.test(slName)) continue;
-      const reagents = reagentsBySpell.get(sla.spellId);
-      const created = createdBySpell.get(sla.spellId);
-      if (!reagents && !created) continue;
-      seenRecipeSpells.add(sla.spellId);
-      insRecipe.run(
-        sla.spellId, sla.skillLineId, sla.minSkill ?? 0, sla.yellowSkill ?? 0, sla.greySkill ?? 0,
-        created?.itemId ?? 0, created?.count ?? 0, reagents ? JSON.stringify(reagents) : null,
-      );
-      if (reagents) {
-        for (const [rid, cnt] of reagents) insReagent.run(rid, sla.spellId, cnt);
-      }
-      recipeCount++;
-    }
-
-    const insFaction = db.prepare('INSERT OR REPLACE INTO factions (id, name, parent_id) VALUES (?, ?, ?)');
-    for (const f of factions.values()) {
-      if (f.name) insFaction.run(f.id, f.name, f.parentFactionId ?? 0);
-    }
-
-    const insArea = db.prepare('INSERT OR REPLACE INTO areas (id, name, parent_id, continent_id, exploration_level) VALUES (?, ?, ?, ?, ?)');
-    for (const a of areas.values()) {
-      if (a.name) insArea.run(a.id, a.name, a.parentAreaId ?? 0, a.continentId ?? 0, a.explorationLevel ?? 0);
-    }
-
-    const insTaxi = db.prepare('INSERT OR REPLACE INTO taxi_nodes (id, name, continent_id) VALUES (?, ?, ?)');
-    for (const tn of taxiNodes.values()) {
-      if (tn.name) insTaxi.run(tn.id, tn.name, tn.continentId ?? 0);
-    }
-
-    const insCurr = db.prepare('INSERT OR REPLACE INTO currencies (id, name, description, max_qty) VALUES (?, ?, ?, ?)');
-    for (const cur of currencies.values()) {
-      if (cur.name) insCurr.run(cur.id, cur.name, cur.description || null, cur.maxQty ?? 0);
-    }
-
-    const insLocked = db.prepare('INSERT OR IGNORE INTO locked_ids (table_name, id) VALUES (?, ?)');
-    for (const [name, res] of Object.entries(loaded)) {
-      for (const id of res.lockedIds || []) insLocked.run(name, id);
-    }
-
-    const setMeta = db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)');
-    setMeta.run('version', String(GAME_DB_VERSION));
-    setMeta.run('casc_stamp', cascStamp(wowDir, effectiveLocale));
-    setMeta.run('build', String(install.build));
-    setMeta.run('locale', effectiveLocale);
-    setMeta.run('casc_updated_at', String(Date.now()));
-    setMeta.run('casc_counts', JSON.stringify({
-      items: itemCount, spells: spellNames.size, recipes: recipeCount,
-      enchants: enchants.size, factions: factions.size, areas: areas.size,
-    }));
-
-    db.exec('COMMIT');
-    report.ok = true;
-    report.counts = { items: itemCount, spells: spellNames.size, recipes: recipeCount, enchants: enchants.size, factions: factions.size, areas: areas.size };
-    log(`game-db: indexed CASC build ${install.build} (${effectiveLocale}) — ${itemCount} items, ${recipeCount} recipes, ${spellNames.size} spells`);
-  } catch (e) {
-    db.exec('ROLLBACK');
-    report.problems.push(e.message);
-  }
-  return report;
+    const ws = fs.statSync(`${file}-wal`);
+    wal = `${Math.round(ws.mtimeMs)}-${ws.size}`;
+  } catch { /* no wal */ }
+  return `${Math.round(main.mtimeMs)}-${main.size}|${wal}`;
 }
 
-// --- Read-only query handle --------------------------------------------------------------------
+// --- Read-only query handle (lazily prepared statements) --------------------------------------
 
 const parseJson = (s, fallback = null) => {
   if (!s) return fallback;
@@ -708,7 +366,67 @@ function formatNpcRow(r) {
   };
 }
 
+const QUERIES = {
+  meta: 'SELECT key, value FROM meta',
+  itemById: 'SELECT * FROM items WHERE id = ?',
+  itemsByName: 'SELECT * FROM items WHERE name LIKE ? COLLATE NOCASE ORDER BY length(name), id LIMIT ?',
+  itemClass: 'SELECT class_name, subclass_name FROM item_classes WHERE class_id = ? AND subclass_id = ?',
+  itemEffects: `
+    SELECT e.effect_id, e.trigger_type, e.spell_id, e.cooldown_ms, s.name AS spell_name, s.description AS spell_desc
+    FROM item_effects e LEFT JOIN spells s ON s.id = e.spell_id
+    WHERE e.item_id = ?`,
+  spellById: 'SELECT * FROM spells WHERE id = ?',
+  enchantById: 'SELECT * FROM enchants WHERE id = ?',
+  skillLineById: 'SELECT * FROM skill_lines WHERE id = ?',
+  skillLinesAll: 'SELECT * FROM skill_lines',
+  recipeBySpell: `
+    SELECT r.*, s.name AS spell_name, sl.name AS skill_name, ci.name AS created_item_name
+    FROM recipes r
+    LEFT JOIN spells s ON s.id = r.spell_id
+    LEFT JOIN skill_lines sl ON sl.id = r.skill_line_id
+    LEFT JOIN items ci ON ci.id = r.created_item_id
+    WHERE r.spell_id = ?`,
+  recipesForReagent: `
+    SELECT rr.count AS reagent_count, r.*, s.name AS spell_name, sl.name AS skill_name, ci.name AS created_item_name
+    FROM recipe_reagents rr
+    JOIN recipes r ON r.spell_id = rr.spell_id
+    LEFT JOIN spells s ON s.id = r.spell_id
+    LEFT JOIN skill_lines sl ON sl.id = r.skill_line_id
+    LEFT JOIN items ci ON ci.id = r.created_item_id
+    WHERE rr.item_id = ?`,
+  recipesBySkill: `
+    SELECT r.*, s.name AS spell_name, sl.name AS skill_name, ci.name AS created_item_name
+    FROM recipes r
+    LEFT JOIN spells s ON s.id = r.spell_id
+    LEFT JOIN skill_lines sl ON sl.id = r.skill_line_id
+    LEFT JOIN items ci ON ci.id = r.created_item_id
+    WHERE r.skill_line_id = ?
+    ORDER BY r.min_skill, r.spell_id`,
+  factionById: 'SELECT * FROM factions WHERE id = ?',
+  areaById: 'SELECT * FROM areas WHERE id = ?',
+  locked: 'SELECT 1 FROM locked_ids WHERE table_name = ? AND id = ?',
+  allItemNames: 'SELECT id, name FROM items',
+  questCount: 'SELECT count(*) AS n FROM quests',
+  questById: 'SELECT * FROM quests WHERE id = ?',
+  questsByName: 'SELECT * FROM quests WHERE name LIKE ? COLLATE NOCASE ORDER BY length(name), id LIMIT ?',
+  questEdgesFrom: 'SELECT to_quest_id, kind FROM quest_edges WHERE from_quest_id = ?',
+  questsForItem: `
+    SELECT iq.quest_id, iq.relation, q.name AS quest_name, q.quest_level, q.req_races, q.req_classes
+    FROM item_quests iq LEFT JOIN quests q ON q.id = iq.quest_id
+    WHERE iq.item_id = ?`,
+  itemsForQuest: `
+    SELECT iq.item_id, iq.relation, i.name AS item_name, i.quality
+    FROM item_quests iq LEFT JOIN items i ON i.id = iq.item_id
+    WHERE iq.quest_id = ?`,
+  itemSourcesById: 'SELECT * FROM item_sources WHERE item_id = ?',
+  npcById: 'SELECT * FROM npcs WHERE id = ?',
+  npcsByName: 'SELECT * FROM npcs WHERE name LIKE ? COLLATE NOCASE ORDER BY length(name), id LIMIT ?',
+  questNoteById: 'SELECT * FROM quest_notes WHERE quest_id = ?',
+};
+
 export function openGameDb(fileOrDataDir) {
+  const DatabaseSync = getDatabaseSync();
+  if (!DatabaseSync) return null;
   const file = fileOrDataDir?.endsWith('.sqlite') ? fileOrDataDir : gameDbFile(fileOrDataDir);
   if (!file || !fs.existsSync(file)) return null;
   let db;
@@ -718,97 +436,55 @@ export function openGameDb(fileOrDataDir) {
     return null;
   }
 
-  const metaStmt = db.prepare('SELECT key, value FROM meta');
-  const itemById = db.prepare('SELECT * FROM items WHERE id = ?');
-  const itemsByName = db.prepare('SELECT * FROM items WHERE name LIKE ? COLLATE NOCASE ORDER BY length(name), id LIMIT ?');
-  const itemClassStmt = db.prepare('SELECT class_name, subclass_name FROM item_classes WHERE class_id = ? AND subclass_id = ?');
-  const itemEffectsStmt = db.prepare(`
-    SELECT e.effect_id, e.trigger_type, e.spell_id, e.cooldown_ms, s.name AS spell_name, s.description AS spell_desc
-    FROM item_effects e LEFT JOIN spells s ON s.id = e.spell_id
-    WHERE e.item_id = ?
-  `);
-  const itemSetStmt = db.prepare('SELECT * FROM item_sets WHERE id = ?');
-  const spellById = db.prepare('SELECT * FROM spells WHERE id = ?');
-  const enchantById = db.prepare('SELECT * FROM enchants WHERE id = ?');
-  const skillLineById = db.prepare('SELECT * FROM skill_lines WHERE id = ?');
-  const skillLinesAll = db.prepare('SELECT * FROM skill_lines');
-  const recipeBySpell = db.prepare(`
-    SELECT r.*, s.name AS spell_name, sl.name AS skill_name, ci.name AS created_item_name
-    FROM recipes r
-    LEFT JOIN spells s ON s.id = r.spell_id
-    LEFT JOIN skill_lines sl ON sl.id = r.skill_line_id
-    LEFT JOIN items ci ON ci.id = r.created_item_id
-    WHERE r.spell_id = ?
-  `);
-  const recipesForReagent = db.prepare(`
-    SELECT rr.count AS reagent_count, r.*, s.name AS spell_name, sl.name AS skill_name, ci.name AS created_item_name
-    FROM recipe_reagents rr
-    JOIN recipes r ON r.spell_id = rr.spell_id
-    LEFT JOIN spells s ON s.id = r.spell_id
-    LEFT JOIN skill_lines sl ON sl.id = r.skill_line_id
-    LEFT JOIN items ci ON ci.id = r.created_item_id
-    WHERE rr.item_id = ?
-  `);
-  const recipesBySkill = db.prepare(`
-    SELECT r.*, s.name AS spell_name, sl.name AS skill_name, ci.name AS created_item_name
-    FROM recipes r
-    LEFT JOIN spells s ON s.id = r.spell_id
-    LEFT JOIN skill_lines sl ON sl.id = r.skill_line_id
-    LEFT JOIN items ci ON ci.id = r.created_item_id
-    WHERE r.skill_line_id = ?
-    ORDER BY r.min_skill, r.spell_id
-  `);
-  const factionById = db.prepare('SELECT * FROM factions WHERE id = ?');
-  const areaById = db.prepare('SELECT * FROM areas WHERE id = ?');
-  const taxiById = db.prepare('SELECT * FROM taxi_nodes WHERE id = ?');
-  const currencyById = db.prepare('SELECT * FROM currencies WHERE id = ?');
-  const lockedStmt = db.prepare('SELECT 1 FROM locked_ids WHERE table_name = ? AND id = ?');
-  const allItemNamesStmt = db.prepare('SELECT id, name FROM items');
-
-  // Quest / NPC / source / notes statements
-  const questById = db.prepare('SELECT * FROM quests WHERE id = ?');
-  const questsByName = db.prepare('SELECT * FROM quests WHERE name LIKE ? COLLATE NOCASE ORDER BY length(name), id LIMIT ?');
-  const questEdgesFrom = db.prepare('SELECT to_quest_id, kind FROM quest_edges WHERE from_quest_id = ?');
-  const questEdgesTo = db.prepare('SELECT from_quest_id, kind FROM quest_edges WHERE to_quest_id = ?');
-  const questsForItem = db.prepare(`
-    SELECT iq.quest_id, iq.relation, q.name AS quest_name, q.quest_level, q.req_races, q.req_classes
-    FROM item_quests iq LEFT JOIN quests q ON q.id = iq.quest_id
-    WHERE iq.item_id = ?
-  `);
-  const itemsForQuest = db.prepare(`
-    SELECT iq.item_id, iq.relation, i.name AS item_name, i.quality
-    FROM item_quests iq LEFT JOIN items i ON i.id = iq.item_id
-    WHERE iq.quest_id = ?
-  `);
-  const itemSourcesById = db.prepare('SELECT * FROM item_sources WHERE item_id = ?');
-  const npcById = db.prepare('SELECT * FROM npcs WHERE id = ?');
-  const npcsByName = db.prepare('SELECT * FROM npcs WHERE name LIKE ? COLLATE NOCASE ORDER BY length(name), id LIMIT ?');
-  const questNoteById = db.prepare('SELECT * FROM quest_notes WHERE quest_id = ?');
+  const stmts = new Map();
+  const q = (key) => {
+    let s = stmts.get(key);
+    if (!s) {
+      s = db.prepare(QUERIES[key]);
+      stmts.set(key, s);
+    }
+    return s;
+  };
 
   const classCache = new Map();
   const classLookup = (cid, scid) => {
     const k = `${cid}:${scid}`;
-    if (!classCache.has(k)) classCache.set(k, itemClassStmt.get(cid, scid) || null);
+    if (!classCache.has(k)) classCache.set(k, q('itemClass').get(cid, scid) || null);
     return classCache.get(k);
   };
+
+  const formatRecipe = (r) => ({
+    spellId: r.spell_id, name: r.spell_name || undefined, skillLineId: r.skill_line_id,
+    skillName: r.skill_name || undefined, minSkill: r.min_skill, yellowSkill: r.yellow_skill,
+    greySkill: r.grey_skill, createdItemId: r.created_item_id || undefined,
+    createdItemName: r.created_item_name || undefined, createdCount: r.created_count || 1,
+    ...(r.reagent_count !== undefined ? { reagentCount: r.reagent_count } : {}),
+    reagents: parseJson(r.reagents, []),
+  });
+
+  let cachedHasQuests = null;
 
   return {
     file,
     meta() {
       const out = {};
-      for (const r of metaStmt.all()) out[r.key] = r.value;
+      for (const r of q('meta').all()) out[r.key] = r.value;
       return out;
     },
+    hasQuestData() {
+      if (cachedHasQuests === null) cachedHasQuests = (q('questCount').get()?.n || 0) > 0;
+      return cachedHasQuests;
+    },
     getItem(id) {
-      return formatItemRow(itemById.get(Number(id)), classLookup);
+      return formatItemRow(q('itemById').get(Number(id)), classLookup);
     },
     findItems(query, limit = 15) {
-      const q = String(query || '').trim();
-      if (!q) return [];
-      return itemsByName.all(`%${q}%`, limit).map((r) => formatItemRow(r, classLookup));
+      const s = String(query || '').trim();
+      if (!s) return [];
+      return q('itemsByName').all(`%${s}%`, limit).map((r) => formatItemRow(r, classLookup));
     },
     getItemEffects(itemId) {
-      return itemEffectsStmt.all(Number(itemId)).map((r) => ({
+      return q('itemEffects').all(Number(itemId)).map((r) => ({
         effectId: r.effect_id,
         trigger: TRIGGER_NAMES[r.trigger_type] || `trigger_${r.trigger_type}`,
         spellId: r.spell_id,
@@ -817,17 +493,12 @@ export function openGameDb(fileOrDataDir) {
         cooldownSec: r.cooldown_ms > 0 ? Math.round(r.cooldown_ms / 1000) : undefined,
       }));
     },
-    getItemSet(setId) {
-      const r = itemSetStmt.get(Number(setId));
-      if (!r) return null;
-      return { id: r.id, name: r.name, items: parseJson(r.items, []), bonuses: parseJson(r.bonuses, []) };
-    },
     getSpell(id) {
-      const r = spellById.get(Number(id));
+      const r = q('spellById').get(Number(id));
       return r ? { id: r.id, name: r.name, subtext: r.subtext || undefined, description: r.description || undefined } : null;
     },
     getEnchant(id) {
-      const r = enchantById.get(Number(id));
+      const r = q('enchantById').get(Number(id));
       if (!r) return null;
       const effects = parseJson(r.effects, []);
       const formatLabel = (s) => (s ? s.replace(/\$k([1-3])/g, (_, idx) => String(effects[Number(idx) - 1]?.points ?? '')) : '');
@@ -838,63 +509,33 @@ export function openGameDb(fileOrDataDir) {
         effects,
       };
     },
-    getSkillLine(id) {
-      return skillLineById.get(Number(id)) || null;
-    },
-    getSkillLines() {
-      return skillLinesAll.all();
-    },
+    getSkillLine(id) { return q('skillLineById').get(Number(id)) || null; },
+    getSkillLines() { return q('skillLinesAll').all(); },
     getRecipe(spellId) {
-      const r = recipeBySpell.get(Number(spellId));
-      if (!r) return null;
-      return {
-        spellId: r.spell_id, name: r.spell_name || undefined, skillLineId: r.skill_line_id,
-        skillName: r.skill_name || undefined, minSkill: r.min_skill, yellowSkill: r.yellow_skill,
-        greySkill: r.grey_skill, createdItemId: r.created_item_id || undefined,
-        createdItemName: r.created_item_name || undefined, createdCount: r.created_count || 1,
-        reagents: parseJson(r.reagents, []),
-      };
+      const r = q('recipeBySpell').get(Number(spellId));
+      return r ? formatRecipe(r) : null;
     },
-    getRecipesForReagent(itemId) {
-      return recipesForReagent.all(Number(itemId)).map((r) => ({
-        spellId: r.spell_id, name: r.spell_name || undefined, skillLineId: r.skill_line_id,
-        skillName: r.skill_name || undefined, minSkill: r.min_skill, yellowSkill: r.yellow_skill,
-        greySkill: r.grey_skill, reagentCount: r.reagent_count,
-        createdItemId: r.created_item_id || undefined, createdItemName: r.created_item_name || undefined,
-        reagents: parseJson(r.reagents, []),
-      }));
-    },
-    getRecipesBySkill(skillLineId) {
-      return recipesBySkill.all(Number(skillLineId)).map((r) => ({
-        spellId: r.spell_id, name: r.spell_name || undefined, skillLineId: r.skill_line_id,
-        skillName: r.skill_name || undefined, minSkill: r.min_skill, yellowSkill: r.yellow_skill,
-        greySkill: r.grey_skill, createdItemId: r.created_item_id || undefined,
-        createdItemName: r.created_item_name || undefined, createdCount: r.created_count || 1,
-        reagents: parseJson(r.reagents, []),
-      }));
-    },
-    getFaction(id) { return factionById.get(Number(id)) || null; },
-    getArea(id) { return areaById.get(Number(id)) || null; },
-    getTaxiNode(id) { return taxiById.get(Number(id)) || null; },
-    getCurrency(id) { return currencyById.get(Number(id)) || null; },
-    isLocked(tableName, id) { return Boolean(lockedStmt.get(tableName, Number(id))); },
+    getRecipesForReagent(itemId) { return q('recipesForReagent').all(Number(itemId)).map(formatRecipe); },
+    getRecipesBySkill(skillLineId) { return q('recipesBySkill').all(Number(skillLineId)).map(formatRecipe); },
+    getFaction(id) { return q('factionById').get(Number(id)) || null; },
+    getArea(id) { return q('areaById').get(Number(id)) || null; },
+    isLocked(tableName, id) { return Boolean(q('locked').get(tableName, Number(id))); },
     getAllItemNames() {
       const out = {};
-      for (const r of allItemNamesStmt.all()) out[r.id] = r.name;
+      for (const r of q('allItemNames').all()) out[r.id] = r.name;
       return out;
     },
-    getQuest(id) { return formatQuestRow(questById.get(Number(id))); },
+    getQuest(id) { return formatQuestRow(q('questById').get(Number(id))); },
     findQuests(query, limit = 15) {
-      const q = String(query || '').trim();
-      if (!q) return [];
-      return questsByName.all(`%${q}%`, limit).map(formatQuestRow);
+      const s = String(query || '').trim();
+      if (!s) return [];
+      return q('questsByName').all(`%${s}%`, limit).map(formatQuestRow);
     },
-    getQuestEdgesFrom(questId) { return questEdgesFrom.all(Number(questId)); },
-    getQuestEdgesTo(questId) { return questEdgesTo.all(Number(questId)); },
-    getQuestsForItem(itemId) { return questsForItem.all(Number(itemId)); },
-    getItemsForQuest(questId) { return itemsForQuest.all(Number(questId)); },
+    getQuestEdgesFrom(questId) { return q('questEdgesFrom').all(Number(questId)); },
+    getQuestsForItem(itemId) { return q('questsForItem').all(Number(itemId)); },
+    getItemsForQuest(questId) { return q('itemsForQuest').all(Number(questId)); },
     getItemSources(itemId) {
-      const r = itemSourcesById.get(Number(itemId));
+      const r = q('itemSourcesById').get(Number(itemId));
       if (!r) return null;
       return {
         itemId: r.item_id,
@@ -905,33 +546,28 @@ export function openGameDb(fileOrDataDir) {
         teachesSpell: r.teaches_spell || undefined,
       };
     },
-    getNpc(id) { return formatNpcRow(npcById.get(Number(id))); },
+    getNpc(id) { return formatNpcRow(q('npcById').get(Number(id))); },
     findNpcs(query, limit = 15) {
-      const q = String(query || '').trim();
-      if (!q) return [];
-      return npcsByName.all(`%${q}%`, limit).map(formatNpcRow);
+      const s = String(query || '').trim();
+      if (!s) return [];
+      return q('npcsByName').all(`%${s}%`, limit).map(formatNpcRow);
     },
     getQuestNote(questId) {
-      const r = questNoteById.get(Number(questId));
+      const r = q('questNoteById').get(Number(questId));
       return r ? { questId: r.quest_id, escort: r.escort || undefined, bossOrder: r.boss_order || undefined, note: r.note } : null;
     },
     close() { try { db.close(); } catch { /* already closed */ } },
   };
 }
 
-// Cached id -> name map from game-data.sqlite for ah-store.js, invalidated only
-// when the sqlite file's mtime/size changes.
+// Cached id -> name map from game-data.sqlite for ah-store.js, invalidated when
+// either the sqlite file or its WAL sidecar changes.
 let namesCache = { file: '', stamp: '', names: null };
 export function readGameDbItemNames(dataDir) {
   if (!dataDir) return null;
   const file = gameDbFile(dataDir);
-  let stamp = '';
-  try {
-    const s = fs.statSync(file);
-    stamp = `${Math.round(s.mtimeMs)}-${s.size}`;
-  } catch {
-    return null;
-  }
+  const stamp = sqliteFileStamp(file);
+  if (!stamp) return null;
   if (namesCache.file === file && namesCache.stamp === stamp) return namesCache.names;
   const db = openGameDb(file);
   if (!db) return null;
@@ -946,24 +582,23 @@ export function readGameDbItemNames(dataDir) {
 }
 
 // Cheap, cached check used by beacon.js (every 3 s) to drive `sig/db-ready.wav`:
-// true iff `game-data.sqlite` exists and its indexed build matches the newest
-// CASC build configuration on disk (so a WoW patch flips it false immediately
-// until re-indexing completes).
+// true iff `game-data.sqlite` exists and its indexed build matches the selected
+// CASC build configuration for this WoW flavor.
 let readyCache = { key: '', ready: false };
 export function isGameDbReadyForInstall(wowDir, dataDir) {
   if (!wowDir || !dataDir) return false;
   const file = gameDbFile(dataDir);
-  let dbStamp;
-  try {
-    const s = fs.statSync(file);
-    dbStamp = `${Math.round(s.mtimeMs)}-${s.size}`;
-  } catch {
-    return false;
-  }
+  const dbStamp = sqliteFileStamp(file);
+  if (!dbStamp) return false;
   const gDir = gameDataDir(wowDir);
   if (!gDir) return false;
   const cfgStamp = cacheStamp(gDir);
-  const key = `${file}|${dbStamp}|${gDir}|${cfgStamp}`;
+  let infoStamp = '0';
+  try {
+    const s = fs.statSync(path.join(path.dirname(gDir), '.build.info'));
+    infoStamp = `${Math.round(s.mtimeMs)}-${s.size}`;
+  } catch { /* no .build.info */ }
+  const key = `${path.resolve(wowDir)}|${file}|${dbStamp}|${gDir}|${cfgStamp}|${infoStamp}`;
   if (readyCache.key === key) return readyCache.ready;
 
   let ready = false;
@@ -971,8 +606,11 @@ export function isGameDbReadyForInstall(wowDir, dataDir) {
   if (db) {
     try {
       const dbBuild = Number(db.meta().build) || 0;
-      const newestBuild = buildConfigs(gDir)[0]?.build || 0;
-      ready = dbBuild > 0 && newestBuild > 0 && dbBuild === newestBuild;
+      const hot = cacheFile(wowDir);
+      const preferredBuild = hot ? readHotfixCache(hot.file).build : 0;
+      const selected = selectBuildConfig(gDir, { wowDir, preferredBuild });
+      const targetBuild = selected?.build || 0;
+      ready = dbBuild > 0 && targetBuild > 0 && dbBuild === targetBuild;
     } finally {
       db.close();
     }
@@ -981,8 +619,73 @@ export function isGameDbReadyForInstall(wowDir, dataDir) {
   return ready;
 }
 
+// Cached summary for the app's Status page (polled every 2 s): reports indexed
+// build, DB schema version, item/recipe/quest counts, and whether it matches
+// the current install.
+let statusCache = { key: '', value: null };
+export function gameDbStatus(wowDir, dataDir) {
+  const file = dataDir ? gameDbFile(dataDir) : null;
+  const dbStamp = file ? sqliteFileStamp(file) : null;
+  const ready = Boolean(wowDir && dataDir && isGameDbReadyForInstall(wowDir, dataDir));
+  const questieInstalled = Boolean(wowDir && findQuestieDbToc(wowDir));
+  const key = `${wowDir || ''}|${file || ''}|${dbStamp || 'none'}|${ready ? 1 : 0}|${questieInstalled ? 1 : 0}`;
+  if (statusCache.key === key) return statusCache.value;
+
+  const empty = {
+    ready: false,
+    indexed: false,
+    build: null,
+    locale: null,
+    schemaVersion: null,
+    updatedAt: null,
+    complete: false,
+    items: 0,
+    recipes: 0,
+    quests: 0,
+    npcs: 0,
+    questieInstalled,
+    questieFlavor: null,
+  };
+  if (!dbStamp) {
+    statusCache = { key, value: empty };
+    return empty;
+  }
+  const db = openGameDb(file);
+  if (!db) {
+    statusCache = { key, value: empty };
+    return empty;
+  }
+  try {
+    const m = db.meta();
+    const casc = parseJson(m.casc_counts, {});
+    const qst = parseJson(m.questie_counts, {});
+    const build = Number(m.build) || null;
+    const value = {
+      ready,
+      indexed: Boolean(build || (casc?.items || 0) > 0),
+      build,
+      locale: m.locale || null,
+      schemaVersion: Number(m.version) || GAME_DB_VERSION,
+      updatedAt: Number(m.casc_updated_at) || null,
+      complete: m.casc_complete === '1',
+      items: Number(casc?.items) || 0,
+      recipes: Number(casc?.recipes) || 0,
+      quests: Number(qst?.quests) || 0,
+      npcs: Number(qst?.npcs) || 0,
+      questieInstalled,
+      questieFlavor: m.questie_flavor || null,
+    };
+    statusCache = { key, value };
+    return value;
+  } finally {
+    db.close();
+  }
+}
+
 // Opens (creating if needed) a writable SQLite handle for background indexing.
 export function openWritableGameDb(dataDir) {
+  const DatabaseSync = getDatabaseSync();
+  if (!DatabaseSync) throw new Error('node:sqlite is unavailable in this Node runtime');
   const file = gameDbFile(dataDir);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
@@ -1018,31 +721,166 @@ export function refreshGameDb({
     if (typeof ingestNotes === 'function') {
       results.notes = ingestNotes(db, { force, log });
     }
+    try { db.exec('PRAGMA wal_checkpoint(TRUNCATE);'); } catch { /* reader open */ }
   } finally {
     try { db.close(); } catch { /* ignore */ }
   }
   return results;
 }
 
+function defaultNoteSources(dataDir) {
+  return [
+    foreverGuide(QUEST_NOTES_FILE),
+    { file: path.join(dataDir, 'guide', QUEST_NOTES_FILE) },
+    { file: path.join(dataDir, QUEST_NOTES_FILE) },
+  ];
+}
+
+// Child-process entry point (`--refresh-game-db <json>`), invoked by
+// `startGameDbRefresh` so multi-second archive walks never block the main
+// event loop or stall the 3-second beacon heartbeat.
+export async function maybeRunGameDbRefresh(argv = process.argv.slice(2)) {
+  const i = argv.indexOf(REFRESH_FLAG);
+  if (i === -1 || !argv[i + 1]) return false;
+  try {
+    const opts = JSON.parse(argv[i + 1]);
+    const log = (msg) => process.stdout.write(`${msg}\n`);
+    refreshGameDb({
+      wowDir: opts.wowDir || null,
+      dataDir: opts.dataDir,
+      locale: opts.locale || null,
+      force: Boolean(opts.force),
+      log,
+      ingestQuests: (db, o) => ingestQuestieIntoDb(db, o),
+      ingestNotes: (db, o) => ingestQuestNotesIntoDb(db, { ...o, sources: defaultNoteSources(opts.dataDir) }),
+    });
+  } catch (e) {
+    process.stderr.write(`game-db: ${e.message}\n`);
+  }
+  return true;
+}
+
+function refreshSpawnArgs(payload) {
+  const entry = process.argv[1] && /\.m?js$/i.test(String(process.argv[1])) ? process.argv[1] : null;
+  return { command: process.execPath, args: [...(entry ? [entry] : []), REFRESH_FLAG, payload] };
+}
+
+export function runGameDbRefreshChild({ wowDir, dataDir, locale = null, force = false, log = () => {} } = {}) {
+  const payload = JSON.stringify({ wowDir, dataDir, locale, force: Boolean(force) });
+  const { command, args } = refreshSpawnArgs(payload);
+  return new Promise((resolve) => {
+    let child;
+    try {
+      child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    } catch (e) {
+      log(`game-db: ${e.message}`);
+      resolve({ ok: false, error: e.message });
+      return;
+    }
+    let out = '';
+    let errOut = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { errOut += d; });
+    child.on('error', (e) => {
+      log(`game-db: ${e.message}`);
+      resolve({ ok: false, error: e.message });
+    });
+    child.on('close', (code) => {
+      for (const line of out.split(/\r?\n/)) if (line.trim()) log(line.trim());
+      for (const line of errOut.split(/\r?\n/)) {
+        const t = line.trim();
+        if (t && !/ExperimentalWarning|trace-warnings/i.test(t)) log(t);
+      }
+      resolve({ ok: code === 0, code, child: null });
+    });
+  });
+}
+
 export function startGameDbRefresh({
   wowDir, dataDir, locale = null, log = () => {}, isBusy = () => false,
+  onDone = () => {},
   ingestQuests = null, ingestNotes = null,
+  inProcess = false,
   firstMs = 4_000, everyMs = 10 * 60 * 1000,
 } = {}) {
   let said = '';
-  const say = (m) => { if (m !== said) { said = m; log(m); } };
-  const refresh = () => {
-    if (isBusy()) return null;
-    try {
-      return refreshGameDb({ wowDir, dataDir, locale, log: say, ingestQuests, ingestNotes });
-    } catch (e) {
-      say(`game-db: ${e.message}`);
-      return null;
+  const say = (m) => { if (m && m !== said) { said = m; log(m); } };
+  let activeChild = null;
+  let activePromise = null;
+  let stopped = false;
+
+  const refresh = ({ force = false } = {}) => {
+    if (stopped) return Promise.resolve(null);
+    if (activePromise) return activePromise;
+    if (!force && isBusy()) return Promise.resolve(null);
+    if (inProcess || ingestQuests || ingestNotes) {
+      try {
+        const res = refreshGameDb({
+          wowDir, dataDir, locale, force, log: say,
+          ingestQuests: ingestQuests || ((db, o) => ingestQuestieIntoDb(db, o)),
+          ingestNotes: ingestNotes || ((db, o) => ingestQuestNotesIntoDb(db, { ...o, sources: defaultNoteSources(dataDir) })),
+        });
+        onDone();
+        return Promise.resolve(res);
+      } catch (e) {
+        say(`game-db: ${e.message}`);
+        return Promise.resolve(null);
+      }
     }
+
+    const payload = JSON.stringify({ wowDir, dataDir, locale, force: Boolean(force) });
+    const { command, args } = refreshSpawnArgs(payload);
+    activePromise = new Promise((resolve) => {
+      try {
+        const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+        activeChild = child;
+        let out = '';
+        let errOut = '';
+        child.stdout.on('data', (d) => { out += d; });
+        child.stderr.on('data', (d) => { errOut += d; });
+        const finish = (res) => {
+          if (activeChild === child) activeChild = null;
+          activePromise = null;
+          if (!stopped) onDone();
+          resolve(res);
+        };
+        child.on('error', (e) => {
+          say(`game-db: ${e.message}`);
+          finish({ ok: false, error: e.message });
+        });
+        child.on('close', (code) => {
+          for (const line of out.split(/\r?\n/)) if (line.trim()) say(line.trim());
+          for (const line of errOut.split(/\r?\n/)) {
+            const t = line.trim();
+            if (t && !/ExperimentalWarning|trace-warnings/i.test(t)) say(t);
+          }
+          finish({ ok: code === 0, code });
+        });
+      } catch (e) {
+        activePromise = null;
+        say(`game-db: ${e.message}`);
+        resolve({ ok: false, error: e.message });
+      }
+    });
+    return activePromise;
   };
-  const first = setTimeout(refresh, firstMs);
-  const timer = setInterval(refresh, everyMs);
+
+  const first = setTimeout(() => refresh(), firstMs);
+  const timer = setInterval(() => refresh(), everyMs);
   first.unref?.();
   timer.unref?.();
-  return { refresh, stop: () => { clearTimeout(first); clearInterval(timer); } };
+  return {
+    refresh,
+    isRefreshing: () => Boolean(activePromise),
+    stop: () => {
+      stopped = true;
+      clearTimeout(first);
+      clearInterval(timer);
+      if (activeChild) {
+        try { activeChild.kill(); } catch { /* already exited */ }
+        activeChild = null;
+      }
+      activePromise = null;
+    },
+  };
 }

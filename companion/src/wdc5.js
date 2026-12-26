@@ -220,8 +220,11 @@ function readSparseSections(t) {
 
     if (s.tactKeyLookup !== 0n && isZeroBytes(data)) {
       let completelyZero = true;
-      if (s.indexDataSize > 0 || s.copyTableCount > 0) completelyZero = buffer.readUInt32LE(s.offsetRecordsEndOffset) === 0;
-      else if (s.offsetMapIdCount > 0) completelyZero = buffer.readUInt16LE(s.offsetRecordsEndOffset + 4) === 0;
+      if (s.indexDataSize > 0 || s.copyTableCount > 0) {
+        completelyZero = s.offsetRecordsEndOffset + 4 <= buffer.length && buffer.readUInt32LE(s.offsetRecordsEndOffset) === 0;
+      } else if (s.offsetMapIdCount > 0) {
+        completelyZero = s.offsetRecordsEndOffset + 6 <= buffer.length && buffer.readUInt16LE(s.offsetRecordsEndOffset + 4) === 0;
+      }
       if (completelyZero) {
         t.lockedSections++;
         t.lockedRecords += s.numRecords;
@@ -330,7 +333,7 @@ function readFixedSections(t) {
 
     if (s.tactKeyLookup !== 0n && recBytes > 0 && isZeroBytes(data)) {
       let completelyZero = true;
-      if (s.indexDataSize > 0) completelyZero = buffer.readUInt32LE(strEnd) === 0;
+      if (s.indexDataSize > 0) completelyZero = strEnd + 4 <= buffer.length && buffer.readUInt32LE(strEnd) === 0;
       else if (s.stringTableSize > 0) completelyZero = isZeroBytes(s.stringTable);
       if (completelyZero) {
         t.lockedSections++;
@@ -378,7 +381,7 @@ function readFixedSections(t) {
       if (indexData.length) {
         id = indexData[i] ?? -1;
       } else {
-        id = readFixedColumnScalar(t, s, from, -1, t.idFieldIndex, true);
+        id = readFixedColumnScalar(t, s, from, -1, t.idFieldIndex, false);
       }
       const row = {
         id,
@@ -442,8 +445,8 @@ function readFixedColumnScalar(t, s, rowFrom, rowId, colIndex, signed = false, i
     return rec.readUInt32LE(off);
   }
   if (cm.compressionType === COMP_BITPACKED) {
-    const raw = readBitsU32(rec, rowFrom * 8 + cm.recordOffset, cm.b);
-    return signed ? signExtend(raw, cm.b) : raw;
+    // COMP_BITPACKED (mode 1) is always unsigned; signed bitpacking is mode 5 (COMP_BITPACKED_SIGNED).
+    return readBitsU32(rec, rowFrom * 8 + cm.recordOffset, cm.b);
   }
   if (cm.compressionType === COMP_BITPACKED_SIGNED) {
     return signExtend(readBitsU32(rec, rowFrom * 8 + cm.recordOffset, cm.b), cm.b);
@@ -504,7 +507,7 @@ function readFixedColumnArray(t, s, rowFrom, colIndex, count, signed = false, is
     }
     return out;
   }
-  return out;
+  throw new Error(`${t.label}: unsupported array compressionType ${cm.compressionType} on column ${colIndex}`);
 }
 
 // String offset in a fixed-size WDC5 table: relative to the field's position

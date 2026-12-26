@@ -384,18 +384,86 @@ export function fileDataIdsForName(mfst, buffer, name) {
 
 // --- the chain: this folder to the bytes of a file -----------------------------------------------
 
+// Parses Battle.net's `.build.info` next to `Data/` (pipe-delimited table)
+// to find the active Build Key for a specific flavor folder (`_forever_`,
+// `_classic_`, `_retail_`, etc.) when multiple WoW flavors share one `Data/`.
+const FLAVOR_PRODUCTS = {
+  _forever_: ['wow_forever', 'wow_classic_forever', 'forever'],
+  _classic_era_: ['wow_classic_era'],
+  _classic_: ['wow_classic'],
+  _retail_: ['wow'],
+};
+
+function buildKeyFromBuildInfo(dataDir, wowDir) {
+  if (!dataDir || !wowDir) return null;
+  const infoFile = path.join(path.dirname(dataDir), '.build.info');
+  let text;
+  try { text = fs.readFileSync(infoFile, 'utf8'); } catch { return null; }
+  const lines = text.split(/\r?\n/).filter((l) => l.trim());
+  if (lines.length < 2) return null;
+  const cols = lines[0].split('|').map((c) => c.split('!')[0].trim().toLowerCase());
+  const iProduct = cols.indexOf('product');
+  const iKey = cols.indexOf('build key');
+  const iActive = cols.indexOf('active');
+  if (iProduct < 0 || iKey < 0) return null;
+
+  const flavor = path.basename(path.resolve(wowDir)).toLowerCase();
+  const wanted = FLAVOR_PRODUCTS[flavor] || [flavor.replace(/^_+|_+$/g, '')];
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    const parts = lines[i].split('|');
+    const product = (parts[iProduct] || '').trim().toLowerCase();
+    const key = (parts[iKey] || '').trim().toLowerCase();
+    const active = iActive >= 0 ? (parts[iActive] || '').trim() === '1' : true;
+    if (product && key) rows.push({ product, key, active });
+  }
+  for (const w of wanted) {
+    const hit = rows.find((r) => r.active && r.product === w) || rows.find((r) => r.product === w);
+    if (hit) return hit.key;
+  }
+  return null;
+}
+
+// Selects the build configuration for this install: prefers `.build.info`
+// matching the flavor folder, then an explicit `preferredBuild` (e.g. from the
+// flavor's own DBCache.bin header), then the newest build config on disk.
+export function selectBuildConfig(dataDir, { wowDir = null, preferredBuild = 0 } = {}) {
+  const configs = buildConfigs(dataDir);
+  if (!configs.length) return null;
+  const infoKey = buildKeyFromBuildInfo(dataDir, wowDir);
+  if (infoKey) {
+    const byKey = configs.find((c) => path.basename(c.file).toLowerCase() === infoKey);
+    if (byKey) return byKey;
+  }
+  const want = Number(preferredBuild) || 0;
+  if (want > 0) {
+    const byBuild = configs.find((c) => c.build === want);
+    if (byBuild) return byBuild;
+  }
+  return configs[0];
+}
+
 // The install's data folder, seen from its flavour folder: archives live next to the flavour
 // folder, not inside it, but that is a layout not a rule — walk up until a folder has build
 // configurations in it and take that as the install.
+const dataDirCache = new Map();
 export function gameDataDir(wowDir) {
   if (!wowDir) return null;
-  for (let d = path.resolve(wowDir), i = 0; i < 4; i++) {
+  const resolved = path.resolve(wowDir);
+  const cached = dataDirCache.get(resolved);
+  if (cached && cacheStamp(cached.data) === cached.stamp) return cached.data;
+  for (let d = resolved, i = 0; i < 4; i++) {
     const data = path.join(d, 'Data');
-    if (buildConfigs(data).length) return data;
+    const stamp = cacheStamp(data);
+    if (stamp !== 'none' && buildConfigs(data).length) {
+      dataDirCache.set(resolved, { data, stamp });
+      return data;
+    }
     const parent = path.dirname(d);
     if (parent === d) break;
     d = parent;
   }
+  dataDirCache.delete(resolved);
   return null;
 }
 
@@ -429,12 +497,11 @@ export function localeFlagFor(locale) {
 // The chain, opened: build configuration -> encoding -> root manifest, ready for a FileDataID.
 // Returns `{ error }` rather than throwing: "this install cannot be read" is an answer the app has
 // to say out loud, and every step fails in its own way.
-export function openInstall(dataDir, { keys = [], localeFlag = LOCALE_ENUS, locale = null } = {}) {
+export function openInstall(dataDir, { keys = [], localeFlag = LOCALE_ENUS, locale = null, wowDir = null, preferredBuild = 0 } = {}) {
   const wantedLocale = locale ? localeFlagFor(locale) : localeFlag;
   if (!dataDir) return { error: 'no game data folder: this does not look like a WoW Forever install' };
-  const configs = buildConfigs(dataDir);
-  if (!configs.length) return { error: `no build configuration under ${path.join(dataDir, 'config')}` };
-  const config = configs[0];
+  const config = selectBuildConfig(dataDir, { wowDir, preferredBuild });
+  if (!config) return { error: `no build configuration under ${path.join(dataDir, 'config')}` };
 
   const encodingRead = readEntry(dataDir, config.encoding.ekey, keys);
   if (!encodingRead.buffer) return { error: `cannot read the encoding file: ${encodingRead.error}` };

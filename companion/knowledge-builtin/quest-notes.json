@@ -3,7 +3,7 @@
   "notes": {
     "155": {
       "escort": "on_accept",
-      "note": "Accepting The Defias Brotherhood (escort of the Defias Traitor in Westfall) immediately starts the escort from Sentinel Hill to Moonbrook. Make sure your group is ready before clicking Accept."
+      "note": "Accepting The Defias Brotherhood (Defias Traitor escort in Westfall) immediately starts the escort from Sentinel Hill to Moonbrook. Make sure your group is ready before clicking Accept."
     },
     "166": {
       "bossOrder": "before_kill",
@@ -13,21 +13,25 @@
       "bossOrder": "after_kill",
       "note": "The Unsent Letter drops from Edwin VanCleef's corpse after killing him and starts the follow-up chain in Stormwind."
     },
-    "868": {
-      "escort": "none",
-      "note": "Egg Hunt in Tanaris does not start an escort; you collect Silithid Eggs from the hives."
+    "648": {
+      "escort": "on_accept",
+      "note": "Rescue OOX-17/TN! (Tanaris homing robot) immediately starts the escort when accepted, with multiple ambush waves."
     },
-    "915": {
-      "escort": "none",
-      "note": "No escort; quick turn-in."
-    },
-    "926": {
-      "escort": "none",
-      "note": "Flawed Power Stone is only needed if you want to skip/shorten the Darkshore chain."
+    "914": {
+      "bossOrder": "before_kill",
+      "note": "Leaders of the Fang (Wailing Caverns): pick up before killing the 4 Fanglord bosses so their gems drop; after all 4 die, talk to the Disciple of Naralex at the entrance to start the Mutanus escort."
     },
     "976": {
       "escort": "on_accept",
       "note": "Supplies to Auberdine immediately starts an escort of Feero Ironhand in Darkshore when accepted."
+    },
+    "1048": {
+      "bossOrder": "before_kill",
+      "note": "Into The Scarlet Monastery (Horde): pick up before killing the SM wing bosses (Herod, Mograine, Whitemane, Doan)."
+    },
+    "1053": {
+      "bossOrder": "before_kill",
+      "note": "In the Name of the Light (Alliance): pick up before killing the Scarlet Monastery wing bosses."
     },
     "1222": {
       "escort": "on_accept",
@@ -45,6 +49,14 @@
       "escort": "on_accept",
       "note": "Return to Vahlarriel (Dalinda Malem escort in Desolace) starts immediately on accept; clear the Maraudine mobs around the camp first."
     },
+    "1486": {
+      "bossOrder": "before_kill",
+      "note": "Deviate Hides (Wailing Caverns): pick up before running WC so Deviate mobs drop hides during the run."
+    },
+    "1487": {
+      "bossOrder": "before_kill",
+      "note": "Deviate Eradication (Wailing Caverns): pick up before entering WC so boss/trash kills count."
+    },
     "1560": {
       "escort": "on_accept",
       "note": "Tooga's Quest starts a long escort across Tanaris immediately on accept."
@@ -61,55 +73,6 @@
       "escort": "on_accept",
       "note": "Rescue OOX-09/HL! (Hinterlands homing robot) immediately starts the escort when accepted, with ambush waves."
     },
-    "648": {
-      "escort": "on_accept",
-      "note": "Rescue OOX-17/TN! (Tanaris homing robot) immediately starts the escort when accepted, with ambush waves."
-    },
-    "4322": {
-      "escort": "on_gossip",
-      "bossOrder": "before_kill",
-      "note": "Jail Break! (Alliance Onyxia attunement in BRD): Marshal Windsor stays in his cell until you talk to him to start the escort, but clear the Detention Block cells and bosses around him first so he doesn't pull everything."
-    },
-    "4901": {
-      "bossOrder": "before_kill",
-      "note": "Guardians of the Altar (Horde Onyxia attunement): pick up before running LBRS/UBRS so boss kills and drops count."
-    },
-    "6502": {
-      "bossOrder": "before_kill",
-      "note": "Drakefire Amulet / Blood of the Black Dragon Champion (Onyxia attunement): must be on the quest before killing General Drakkisath in UBRS to loot his blood."
-    },
-    "6602": {
-      "bossOrder": "before_kill",
-      "note": "Blood of the Black Dragon Champion (Horde Onyxia attunement): must be on the quest before killing General Drakkisath in UBRS to loot his blood."
-    },
-    "4264": {
-      "bossOrder": "after_kill",
-      "note": "A Crumpled Up Note drops off mobs/bosses in Blackrock Depths and starts the Alliance Onyxia attunement chain inside the dungeon."
-    },
-    "1486": {
-      "bossOrder": "before_kill",
-      "note": "Deviate Hides (Wailing Caverns): pick up before running WC so Deviate mobs drop hides during the run."
-    },
-    "1487": {
-      "bossOrder": "before_kill",
-      "note": "Deviate Eradication (Wailing Caverns): pick up before entering WC so boss/trash kills count."
-    },
-    "914": {
-      "bossOrder": "before_kill",
-      "note": "Leaders of the Fang (Wailing Caverns): pick up before killing the 4 Fanglord bosses so their gems drop; after all 4 die, talk to the Disciple of Naralex at the entrance to start the Mutanus escort."
-    },
-    "1048": {
-      "bossOrder": "before_kill",
-      "note": "Into The Scarlet Monastery (Horde): pick up before killing the SM wing bosses (Herod, Mograine, Whitemane, Doan)."
-    },
-    "1053": {
-      "bossOrder": "before_kill",
-      "note": "In the Name of the Light (Alliance): pick up before killing the Scarlet Monastery wing bosses."
-    },
-    "2769": {
-      "bossOrder": "before_kill",
-      "note": "The Brassbolts Brothers / Zul'Farrak quests: pick up the ZF dungeon quests in Gadgetzan and Thousand Needles before killing Antu'sul, Gahz'rilla, and Chief Ukorz Sandscalp."
-    },
     "2846": {
       "bossOrder": "before_kill",
       "note": "Tiara of the Deep (Zul'Farrak): pick up before killing Hydromancer Velratha."
@@ -118,13 +81,22 @@
       "bossOrder": "before_kill",
       "note": "The Prophecy of Mosh'aru (Zul'Farrak): pick up before killing Theka the Martyr and Hydromancer Velratha."
     },
-    "4966": {
-      "escort": "on_accept",
-      "note": "Protect Kanati Greycloud in Thousand Needles immediately spawns ambush waves on accept."
+    "4264": {
+      "bossOrder": "after_kill",
+      "note": "A Crumpled Up Note drops off mobs/bosses in Blackrock Depths and starts the Alliance Onyxia attunement chain inside the dungeon."
+    },
+    "4322": {
+      "escort": "on_gossip",
+      "bossOrder": "before_kill",
+      "note": "Jail Break! (Alliance Onyxia attunement in BRD): Marshal Windsor stays in his cell until you talk to him to start the escort, but clear the Detention Block cells and bosses around him first."
     },
     "4904": {
       "escort": "on_accept",
       "note": "Free at Last (Lakota Windsong in Thousand Needles) immediately starts the escort when accepted."
+    },
+    "4966": {
+      "escort": "on_accept",
+      "note": "Protect Kanati Greycloud in Thousand Needles immediately spawns ambush waves on accept."
     },
     "5821": {
       "escort": "on_accept",
@@ -134,13 +106,21 @@
       "escort": "on_accept",
       "note": "Gizelton Caravan (southbound escort in Desolace) starts immediately on accept."
     },
+    "5944": {
+      "escort": "on_accept",
+      "note": "In Dreams (Taelan Fordring escort from Hearthglen, Western Plaguelands) starts immediately on accept; bring a group or be ready for elite Scarlet mobs."
+    },
     "6132": {
       "escort": "on_accept",
       "note": "Get Me Out of Here! (Melizza Brimbuzzle in Desolace) immediately starts an escort out of the Kodo Graveyard / Kolkar camp on accept."
     },
-    "5944": {
-      "escort": "on_accept",
-      "note": "In Dreams (Taelan Fordring escort from Hearthglen, Western Plaguelands) starts immediately on accept; bring a group or be ready for elite Scarlet mobs."
+    "6502": {
+      "bossOrder": "before_kill",
+      "note": "Drakefire Amulet (Alliance Onyxia attunement): must be on the quest before killing General Drakkisath in UBRS to loot Blood of the Black Dragon Champion."
+    },
+    "6602": {
+      "bossOrder": "before_kill",
+      "note": "Blood of the Black Dragon Champion (Horde Onyxia attunement): must be on the quest before killing General Drakkisath in UBRS to loot his blood."
     }
   }
 }

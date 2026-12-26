@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { EFFORTS, PRESETS, env, normalizeBaseUrl, presetEffort, envVar, loadConfig, readUserConfig, saveConfig, wowPaths } from '../config.js';
 import { startBeacon } from '../beacon.js';
-import { isGameDbReadyForInstall } from '../game-db.js';
+import { gameDbStatus, isGameDbReadyForInstall, runGameDbRefreshChild } from '../game-db.js';
 import { findWowDirs, isWowRunningAsync, normalizeWowDir } from '../detect.js';
 import {
   bundledAddonVersion, ensureAddon, finishLegacyMigration, hasLegacyAddon, install, installedAddonVersion, isAddonInstalled,
@@ -62,6 +62,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
   let loginTimer = null;
   let autostart; // cached: reading it spawns reg.exe
   let trayReady = false; // icon next to the Windows clock is running
+  let manualDbRefreshing = false;
   const events = [];
   const bundledVersion = bundledAddonVersion();
 
@@ -171,7 +172,10 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     if (!addonOk()) { watcherError = t('needAddon'); return; }
     try {
       if (!watcherState) watcherState = loadState();
-      watcher = startWatcher({ cfg, wowDir: cfg.wowDir, log, onEvent: addEvent, guides, state: watcherState });
+      watcher = startWatcher({
+        cfg, wowDir: cfg.wowDir, log, onEvent: addEvent, guides, state: watcherState,
+        onDbReady: () => beacon?.refresh(),
+      });
       log(`Waiting for questions (${cfg.provider}) in ${cfg.wowDir}`);
     } catch (e) {
       watcherError = e.message;
@@ -353,6 +357,10 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
           stale: guideFreshness(guide).stale,
           autoUpdate: Boolean(cfg.guideUrl),
         } : null,
+        gameDb: {
+          ...gameDbStatus(cfg.wowDir, env.dataDir),
+          refreshing: Boolean(watcher?.gameDbRefreshing?.() || manualDbRefreshing),
+        },
         update: updater ? updater.state() : null,
       };
     },
@@ -381,6 +389,22 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     async checkGuide() {
       const [updated, topicsUpdated] = await Promise.all([guideUpdates.check('manual'), topicsUpdates.check('manual')]);
       return { updated: updated || topicsUpdated, date: guide?.meta.date || null };
+    },
+
+    async refreshGameDb() {
+      if (!wowDirValid()) throw err('needGameFolder');
+      manualDbRefreshing = true;
+      try {
+        if (watcher?.refreshGameDb) {
+          await watcher.refreshGameDb({ force: true });
+        } else {
+          await runGameDbRefreshChild({ wowDir: cfg.wowDir, dataDir: env.dataDir, force: true, log });
+        }
+        beacon?.refresh();
+        return { ...gameDbStatus(cfg.wowDir, env.dataDir), refreshing: false };
+      } finally {
+        manualDbRefreshing = false;
+      }
     },
 
     setTrayReady(v) { trayReady = Boolean(v); },

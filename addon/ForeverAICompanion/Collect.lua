@@ -593,7 +593,8 @@ local function containerItems(bagIDs, full)
       end
       if not link and getLink then link = getLink(bag, slot) end
       if link then
-        local key = link:match("item:(%d+)") or link
+        local itemId, enchId, sufId = parseItemLinkIds(link)
+        local key = itemId and (itemId .. ":" .. (enchId or 0) .. ":" .. (sufId or 0)) or link
         local entry = byId[key]
         if entry then
           entry.count = entry.count + (count or 1)
@@ -1783,6 +1784,9 @@ local function classicRecipes()
     local name, kind, available = GetTradeSkillInfo(i)
     if name and kind ~= "header" and kind ~= "subheader" then
       local r = { name = name, difficulty = DIFFICULTY[kind] or kind }
+      local rlink = GetTradeSkillRecipeLink and safe(GetTradeSkillRecipeLink, i)
+      local spellId = type(rlink) == "string" and tonumber(rlink:match("enchant:(%d+)")) or nil
+      if spellId then r.spellId = spellId end
       if num(available) and available > 0 then r.canMake = available end
       if kind ~= "trivial" and GetTradeSkillNumReagents then
         local parts = {}
@@ -2241,10 +2245,10 @@ end
 
 local function compactBagItem(it)
   if type(it) ~= "table" or not it.itemId then return it end
-  -- Keep items with custom random suffixes/enchants or tooltip effects compact
-  -- by sending id + count + enchantId + suffixId; fallback if effects/stats exist
-  -- on an item that may be server-modified beyond DB2 base stats.
-  if it.suffixId or it.effects then return it end
+  -- Keep items with live tooltip/stat values that DB2 ItemSparse cannot
+  -- reconstruct on its own (armor/DPS curves, weaponDamage, random suffixes,
+  -- or tooltip effects) intact so gear comparisons never lose data.
+  if it.suffixId or it.effects or it.weaponDamage or it.stats then return it end
   if it.enchantId then return { it.itemId, it.count or 1, it.enchantId } end
   return { it.itemId, it.count or 1 }
 end
@@ -2289,11 +2293,11 @@ function Collect.CompactSection(key, value)
       local c = { id = rw.id, xp = rw.xp, money = rw.money }
       if type(rw.items) == "table" then
         c.items = {}
-        for j, it in ipairs(rw.items) do c.items[j] = it.itemId and { it.itemId, it.count or 1 } or it end
+        for j, it in ipairs(rw.items) do c.items[j] = (it.itemId and not it.suffixId) and { it.itemId, it.count or 1 } or it end
       end
       if type(rw.choices) == "table" then
         c.choices = {}
-        for j, it in ipairs(rw.choices) do c.choices[j] = it.itemId and { it.itemId, it.count or 1 } or it end
+        for j, it in ipairs(rw.choices) do c.choices[j] = (it.itemId and not it.suffixId) and { it.itemId, it.count or 1 } or it end
       end
       out[i] = c
     end

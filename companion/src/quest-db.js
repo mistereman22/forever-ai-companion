@@ -2,14 +2,13 @@
 //
 // Reads baked QuestieDB addons (`Interface\AddOns\QuestieDB\QuestieDB_Forever.toc`
 // or `QuestieDB.toc`) directly via base64 + CBOR (`cbor.js`) with zero Lua
-// runtime needed, plus QuestieDB's QuestXP tables and curated `quest-notes.json`
-// (escort triggers, boss-order gotchas, and missable warnings).
+// runtime needed, plus QuestieDB's QuestXP tables and curated `quest-notes.json`.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
 import { decodeCbor } from './cbor.js';
-import { getMeta } from './game-db.js';
 
 export const QUEST_NOTES_FILE = 'quest-notes.json';
 
@@ -25,6 +24,22 @@ const toIntArray = (v) => (Array.isArray(v)
   ? v.map((x) => Number(x)).filter((n) => Number.isFinite(n) && n !== 0)
   : []);
 
+// Reads a 1-based Lua table slot from a CBOR-decoded value whether it was
+// encoded as a 0-indexed CBOR array or a 1-based CBOR map (sparse Lua table).
+export function luaField(container, oneBasedIndex) {
+  if (!container || typeof container !== 'object') return undefined;
+  if (Array.isArray(container)) return container[oneBasedIndex - 1];
+  return container[oneBasedIndex];
+}
+
+function getDbMeta(db, key) {
+  try {
+    return db.prepare('SELECT value FROM meta WHERE key = ?').get(key)?.value ?? null;
+  } catch {
+    return null;
+  }
+}
+
 // Locate baked QuestieDB TOC inside the WoW install's AddOns folder.
 export function findQuestieDbToc(wowDir) {
   if (!wowDir) return null;
@@ -38,27 +53,52 @@ export function findQuestieDbToc(wowDir) {
   return null;
 }
 
+function questXpFiles(tocPath) {
+  const dir = path.dirname(tocPath);
+  const supportRoot = path.join(dir, 'support');
+  const candidates = [];
+  for (const flavor of ['Forever', 'Classic', 'Era']) {
+    const base = path.join(supportRoot, flavor, 'QuestXP');
+    for (const file of ['xpDB-classic.lua', 'xpDB-traces.lua']) {
+      const full = path.join(base, file);
+      try {
+        if (fs.statSync(full).isFile()) candidates.push(full);
+      } catch { /* next */ }
+    }
+    if (candidates.length) break;
+  }
+  return candidates;
+}
+
 export function questieStamp(wowDir) {
   const toc = findQuestieDbToc(wowDir);
   if (!toc) return null;
   try {
     const s = fs.statSync(toc);
-    return `${toc}|${Math.round(s.mtimeMs)}-${s.size}`;
+    const parts = [`${toc}|${Math.round(s.mtimeMs)}-${s.size}`];
+    for (const xpFile of questXpFiles(toc)) {
+      try {
+        const xs = fs.statSync(xpFile);
+        parts.push(`${path.basename(xpFile)}:${Math.round(xs.mtimeMs)}-${xs.size}`);
+      } catch { /* ignore */ }
+    }
+    return parts.join('|');
   } catch {
     return null;
   }
 }
 
-// Reads QuestieDB's Lua QuestXP files (`[questId] = {level, xp}`), if present.
+// Reads QuestieDB's Lua QuestXP files (`[questId] = {level, xp}`), ignoring Lua comments.
 function loadQuestXp(tocPath) {
   const xp = new Map();
-  const base = path.join(path.dirname(tocPath), 'support', 'Forever', 'QuestXP');
-  for (const file of ['xpDB-classic.lua', 'xpDB-traces.lua']) {
-    const full = path.join(base, file);
+  for (const full of questXpFiles(tocPath)) {
     let text;
     try { text = fs.readFileSync(full, 'utf8'); } catch { continue; }
-    for (const m of text.matchAll(/\[(\d+)\]\s*=\s*\{\s*-?\d+\s*,\s*(\d+)\s*\}/g)) {
-      xp.set(Number(m[1]), Number(m[2]));
+    for (const rawLine of text.split(/\r?\n/)) {
+      const line = rawLine.replace(/--.*$/, '');
+      for (const m of line.matchAll(/\[(\d+)\]\s*=\s*\{\s*-?\d+\s*,\s*(\d+)\s*\}/g)) {
+        xp.set(Number(m[1]), Number(m[2]));
+      }
     }
   }
   return xp;
@@ -87,12 +127,14 @@ export function parseQuestieBakedToc(tocPath) {
     return parts.join('');
   };
 
+  let decodeFailures = 0;
   const decodeField = (key) => {
     const b64 = getStored(key);
     if (!b64) return null;
     try {
       return decodeCbor(Buffer.from(b64, 'base64')).value;
     } catch {
+      decodeFailures++;
       return null;
     }
   };
@@ -106,7 +148,6 @@ export function parseQuestieBakedToc(tocPath) {
     return decodeCbor(inflated).value || [];
   };
 
-  // Presence bitmask helper (fieldIndex is 1-based; bit is 2^(fieldIndex-1)).
   const hasField = (p, fieldIndex) => {
     if (!p) return false;
     return Math.floor(p / (2 ** (fieldIndex - 1))) % 2 === 1;
@@ -125,14 +166,14 @@ export function parseQuestieBakedToc(tocPath) {
     const p = Number(s.p) || 0;
     const startedRaw = readEntityTable('X-Quest-', id, p, 2);
     const finishedRaw = readEntityTable('X-Quest-', id, p, 3);
-    const startedBy = Array.isArray(startedRaw) ? {
-      npcs: toIntArray(startedRaw[0]),
-      objects: toIntArray(startedRaw[1]),
-      items: toIntArray(startedRaw[2]),
+    const startedBy = startedRaw && typeof startedRaw === 'object' ? {
+      npcs: toIntArray(luaField(startedRaw, 1)),
+      objects: toIntArray(luaField(startedRaw, 2)),
+      items: toIntArray(luaField(startedRaw, 3)),
     } : null;
-    const finishedBy = Array.isArray(finishedRaw) ? {
-      npcs: toIntArray(finishedRaw[0]),
-      objects: toIntArray(finishedRaw[1]),
+    const finishedBy = finishedRaw && typeof finishedRaw === 'object' ? {
+      npcs: toIntArray(luaField(finishedRaw, 1)),
+      objects: toIntArray(luaField(finishedRaw, 2)),
     } : null;
     quests.set(id, {
       id,
@@ -222,16 +263,30 @@ export function parseQuestieBakedToc(tocPath) {
     items,
     npcs,
     xp: loadQuestXp(tocPath),
+    decodeFailures,
   };
 }
 
-// Writes parsed QuestieDB data (quests, edges, item-quest links, item sources,
-// NPCs) into `game-data.sqlite` in one atomic transaction.
+// Writes parsed QuestieDB data into `game-data.sqlite` in one atomic transaction.
 export function ingestQuestieIntoDb(db, { wowDir, force = false, log = () => {} } = {}) {
   const toc = findQuestieDbToc(wowDir);
-  if (!toc) return { ok: false, reason: 'QuestieDB not installed' };
+  if (!toc) {
+    // If QuestieDB was previously indexed and later uninstalled, clear stale tables.
+    if (getDbMeta(db, 'questie_stamp')) {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        for (const tbl of ['quests', 'quest_edges', 'item_quests', 'item_sources', 'npcs']) db.exec(`DELETE FROM ${tbl}`);
+        db.prepare("DELETE FROM meta WHERE key IN ('questie_stamp', 'questie_flavor', 'questie_counts')").run();
+        db.exec('COMMIT');
+        log('game-db: QuestieDB removed; cleared cached quest tables');
+      } catch {
+        db.exec('ROLLBACK');
+      }
+    }
+    return { ok: false, reason: 'QuestieDB not installed' };
+  }
   const stamp = questieStamp(wowDir);
-  if (!force && getMeta(db, 'questie_stamp') === stamp) {
+  if (!force && getDbMeta(db, 'questie_stamp') === stamp) {
     return { ok: true, skipped: true };
   }
 
@@ -271,7 +326,6 @@ export function ingestQuestieIntoDb(db, { wowDir, force = false, log = () => {} 
         parsed.xp.get(q.id) || 0,
       );
 
-      // Directed edges: from prerequisite -> to dependent quest
       for (const pre of q.preQuestSingle) insEdge.run(pre, q.id, 'pre_single');
       for (const pre of q.preQuestGroup) insEdge.run(pre, q.id, 'pre_group');
       if (q.nextQuestInChain > 0) insEdge.run(q.id, q.nextQuestInChain, 'next');
@@ -279,12 +333,11 @@ export function ingestQuestieIntoDb(db, { wowDir, force = false, log = () => {} 
       for (const ex of q.exclusiveTo) insEdge.run(q.id, ex, 'exclusive');
       if (q.breadcrumbFor > 0) insEdge.run(q.id, q.breadcrumbFor, 'breadcrumb');
 
-      // Item-to-quest links derived from the quest side
       for (const itemId of q.startedBy?.items || []) insItemQuest.run(itemId, q.id, 'starts');
       if (q.sourceItemId > 0) insItemQuest.run(q.sourceItemId, q.id, 'source');
       for (const itemId of q.reqSourceItems) insItemQuest.run(itemId, q.id, 'source');
-      // Questie objectives group 3 is item objectives: [[itemId, ...], ...]
-      const itemObjs = q.objectives && (q.objectives[3] || q.objectives['3']);
+      // Questie objectives slot 3 is item objectives: [[itemId, ...], ...]
+      const itemObjs = luaField(q.objectives, 3);
       if (Array.isArray(itemObjs)) {
         for (const entry of itemObjs) {
           const itemId = Array.isArray(entry) ? Number(entry[0]) : Number(entry);
@@ -330,7 +383,8 @@ export function ingestQuestieIntoDb(db, { wowDir, force = false, log = () => {} 
     }));
 
     db.exec('COMMIT');
-    log(`game-db: indexed QuestieDB (${parsed.flavor}) — ${parsed.quests.size} quests, ${parsed.npcs.size} NPCs, ${parsed.items.size} items`);
+    const warn = parsed.decodeFailures ? ` (${parsed.decodeFailures} CBOR field decode failure(s))` : '';
+    log(`game-db: indexed QuestieDB (${parsed.flavor}) — ${parsed.quests.size} quests, ${parsed.npcs.size} NPCs, ${parsed.items.size} items${warn}`);
     return { ok: true, counts: { quests: parsed.quests.size, npcs: parsed.npcs.size, items: parsed.items.size } };
   } catch (e) {
     db.exec('ROLLBACK');
@@ -360,26 +414,25 @@ export function parseQuestNotes(text) {
 
 export function ingestQuestNotesIntoDb(db, { sources = [], force = false, log = () => {} } = {}) {
   const merged = new Map();
-  const stampParts = [];
   for (const src of sources) {
     if (!src) continue;
     const text = typeof src === 'string' ? src : (src.file && fs.existsSync(src.file) ? fs.readFileSync(src.file, 'utf8') : null);
     if (!text) continue;
     const parsed = parseQuestNotes(text);
     if (!parsed) continue;
-    stampParts.push(`${parsed.date}:${parsed.entries.length}`);
     for (const e of parsed.entries) merged.set(e.questId, e);
   }
   if (!merged.size) return { ok: true, skipped: true, count: 0 };
-  const stamp = stampParts.join('|');
-  if (!force && getMeta(db, 'quest_notes_stamp') === stamp) {
+  const ordered = [...merged.values()].sort((a, b) => a.questId - b.questId);
+  const stamp = crypto.createHash('sha256').update(JSON.stringify(ordered)).digest('hex').slice(0, 16);
+  if (!force && getDbMeta(db, 'quest_notes_stamp') === stamp) {
     return { ok: true, skipped: true, count: merged.size };
   }
   db.exec('BEGIN IMMEDIATE');
   try {
     db.exec('DELETE FROM quest_notes');
     const ins = db.prepare('INSERT OR REPLACE INTO quest_notes (quest_id, escort, boss_order, note) VALUES (?, ?, ?, ?)');
-    for (const e of merged.values()) ins.run(e.questId, e.escort, e.bossOrder, e.note);
+    for (const e of ordered) ins.run(e.questId, e.escort, e.bossOrder, e.note);
     db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run('quest_notes_stamp', stamp);
     db.exec('COMMIT');
     log(`game-db: loaded ${merged.size} curated quest notes`);

@@ -1,409 +1,15 @@
 // Deterministic joined query tools backed by `game-data.sqlite` + the player's
-// live snapshot (`completedQuests`, `quests`, `bags`, `bank`, `professions`,
-// `reputations`, `character`) + Auctionator prices.
+// live snapshot + Auctionator prices.
 //
-// Each tool does the multi-table joins and eligibility math in JS so the model
-// gets verified facts in 1 tool call instead of guessing across 5 raw dumps.
-import { inventoryCounts } from './hydrate.js';
+// Eligibility math, escort/boss-order heuristics, and quest-chain traversal
+// live in `quest-eligibility.js`.
 import { lookup as lookupPrices, money } from './ah-store.js';
 import { normalizeText } from './guide.js';
+import {
+  analyzeQuestMechanics, buildPlayerProfile, evaluateQuestEligibility, formatNpcSummary, walkQuestChain,
+} from './quest-eligibility.js';
 
-// Forever race ID -> bitmask (from QuestieDB expansions.lua; bits 32/33 are
-// Skyborne Alliance/Horde, so all mask math uses BigInt).
-const RACE_MASK_BY_ID = {
-  1: 1n,          // Human
-  2: 2n,          // Orc
-  3: 4n,          // Dwarf
-  4: 8n,          // Night Elf
-  5: 16n,         // Undead
-  6: 32n,         // Tauren
-  7: 64n,         // Gnome
-  8: 128n,        // Troll
-  9: 256n,        // Goblin
-  10: 512n,       // Blood Elf
-  11: 1024n,      // Draenei
-  95: 4294967296n, // Skyborne Alliance
-  96: 8589934592n, // Skyborne Horde
-};
-
-const RACE_MASK_BY_TOKEN = {
-  HUMAN: 1n,
-  ORC: 2n,
-  DWARF: 4n,
-  NIGHTELF: 8n,
-  SCOURGE: 16n,
-  UNDEAD: 16n,
-  TAUREN: 32n,
-  GNOME: 64n,
-  TROLL: 128n,
-  GOBLIN: 256n,
-  BLOODELF: 512n,
-  DRAENEI: 1024n,
-  SKYBORNE_ALLIANCE: 4294967296n,
-  SKYBORNE_HORDE: 8589934592n,
-};
-
-const ALLIANCE_MASK = 1n | 4n | 8n | 64n | 4294967296n;
-const HORDE_MASK = 2n | 16n | 32n | 128n | 8589934592n;
-
-const CLASS_MASK_BY_TOKEN = {
-  WARRIOR: 1,
-  PALADIN: 2,
-  HUNTER: 4,
-  ROGUE: 8,
-  PRIEST: 16,
-  DEATHKNIGHT: 32,
-  SHAMAN: 64,
-  MAGE: 128,
-  WARLOCK: 256,
-  MONK: 512,
-  DRUID: 1024,
-};
-
-const CLASS_NAME_BY_BIT = {
-  1: 'Warrior', 2: 'Paladin', 4: 'Hunter', 8: 'Rogue', 16: 'Priest',
-  32: 'Death Knight', 64: 'Shaman', 128: 'Mage', 256: 'Warlock', 512: 'Monk', 1024: 'Druid',
-};
-
-const REP_STANDING_THRESHOLDS = [
-  [-42000, 'Hated'], [-6000, 'Hostile'], [-3000, 'Unfriendly'], [0, 'Neutral'],
-  [3000, 'Friendly'], [9000, 'Honored'], [21000, 'Revered'], [42000, 'Exalted'],
-];
-
-function repStandingName(val) {
-  let label = 'Hated';
-  for (const [min, name] of REP_STANDING_THRESHOLDS) {
-    if (val >= min) label = name;
-  }
-  return label;
-}
-
-function decodeRaceRequirement(maskNum) {
-  if (!maskNum || maskNum <= 0) return null;
-  const mask = BigInt(maskNum);
-  const hasA = (mask & ALLIANCE_MASK) !== 0n;
-  const hasH = (mask & HORDE_MASK) !== 0n;
-  if (hasA && !hasH) return 'Alliance';
-  if (hasH && !hasA) return 'Horde';
-  return 'specific races';
-}
-
-function decodeClassRequirement(mask) {
-  if (!mask || mask <= 0) return null;
-  const names = [];
-  for (const [bit, name] of Object.entries(CLASS_NAME_BY_BIT)) {
-    if ((mask & Number(bit)) !== 0) names.push(name);
-  }
-  return names.length ? names.join('/') : null;
-}
-
-// Extracts normalized player state used by all deterministic checks.
-export function buildPlayerProfile(sections = {}, db = null) {
-  const ch = sections.character || {};
-  const level = Number(ch.level) || 0;
-  const faction = ch.faction || null; // 'Alliance' | 'Horde'
-  let raceBit = 0n;
-  if (ch.raceId && RACE_MASK_BY_ID[ch.raceId]) {
-    raceBit = RACE_MASK_BY_ID[ch.raceId];
-  } else if (ch.raceToken) {
-    const tok = String(ch.raceToken).toUpperCase().replace(/[^A-Z]/g, '');
-    if (tok.includes('SKYBORNE')) {
-      raceBit = faction === 'Horde' ? RACE_MASK_BY_TOKEN.SKYBORNE_HORDE : RACE_MASK_BY_TOKEN.SKYBORNE_ALLIANCE;
-    } else {
-      raceBit = RACE_MASK_BY_TOKEN[tok] || 0n;
-    }
-  }
-  const classToken = String(ch.classToken || ch.class || '').toUpperCase().replace(/[^A-Z]/g, '');
-  const classBit = CLASS_MASK_BY_TOKEN[classToken] || 0;
-
-  const completed = new Set();
-  if (Array.isArray(sections.completedQuests)) {
-    for (const id of sections.completedQuests) {
-      const n = Number(id);
-      if (n > 0) completed.add(n);
-    }
-  }
-  if (Array.isArray(sections.recentlyCompletedQuests)) {
-    for (const entry of sections.recentlyCompletedQuests) {
-      const n = typeof entry === 'object' ? Number(entry?.id) : 0;
-      if (n > 0) completed.add(n);
-    }
-  }
-
-  const active = new Set();
-  if (Array.isArray(sections.quests)) {
-    for (const q of sections.quests) {
-      const n = Number(q?.id);
-      if (n > 0) active.add(n);
-    }
-  }
-
-  // Professions/skills by id and normalized name.
-  const skillById = new Map();
-  const skillByName = new Map();
-  const skillLineNameToId = new Map();
-  if (db) {
-    for (const sl of db.getSkillLines()) {
-      skillLineNameToId.set(normalizeText(sl.name).trim(), sl.id);
-    }
-  }
-  for (const list of [sections.professions, sections.skills]) {
-    if (!Array.isArray(list)) continue;
-    for (const p of list) {
-      if (!p || !p.name) continue;
-      const rank = Number(p.rank ?? p.level) || 0;
-      const norm = normalizeText(p.name).trim();
-      skillByName.set(norm, { name: p.name, rank, max: Number(p.max ?? p.cap) || 0 });
-      const id = Number(p.skillLineId) || skillLineNameToId.get(norm);
-      if (id) skillById.set(id, { id, name: p.name, rank, max: Number(p.max ?? p.cap) || 0 });
-    }
-  }
-
-  // Reputations by factionId and normalized name.
-  const repById = new Map();
-  const repByName = new Map();
-  if (Array.isArray(sections.reputations)) {
-    for (const r of sections.reputations) {
-      if (!r) continue;
-      if (r.factionId) repById.set(Number(r.factionId), r);
-      if (r.name) repByName.set(normalizeText(r.name).trim(), r);
-    }
-  }
-
-  return {
-    level,
-    faction,
-    raceBit,
-    classBit,
-    hasCompletedList: Array.isArray(sections.completedQuests) && sections.completedQuests.length > 0,
-    completed,
-    active,
-    skillById,
-    skillByName,
-    repById,
-    repByName,
-    bagCounts: inventoryCounts(sections, { includeBank: false }),
-    totalCounts: inventoryCounts(sections, { includeBank: true }),
-  };
-}
-
-// Evaluates whether `q` is eligible for `player`, returning structured status + blocking reasons.
-export function evaluateQuestEligibility(q, player, db) {
-  if (!q) return { eligible: false, status: 'unknown', reasons: ['Quest not found in database'] };
-  const reasons = [];
-  const warnings = [];
-  const qName = (id) => {
-    const found = db?.getQuest(id);
-    return found ? `${found.name} (#${id})` : `Quest #${id}`;
-  };
-
-  if (player.completed.has(q.id)) {
-    const repeatable = (q.specialFlags & 1) !== 0;
-    if (!repeatable) {
-      return { eligible: false, status: 'completed', reasons: ['You have already completed this quest.'] };
-    }
-  }
-  if (player.active.has(q.id)) {
-    return { eligible: false, status: 'active', reasons: ['This quest is already in your quest log.'] };
-  }
-
-  // Race / faction check (BigInt-safe for Skyborne bits 32/33)
-  if (q.reqRaces > 0) {
-    const mask = BigInt(q.reqRaces);
-    if (player.raceBit > 0n) {
-      if ((mask & player.raceBit) === 0n) {
-        const who = decodeRaceRequirement(q.reqRaces);
-        reasons.push(`Not available to your race/faction (requires ${who}).`);
-      }
-    } else if (player.faction === 'Alliance' && (mask & ALLIANCE_MASK) === 0n) {
-      reasons.push('Horde-only quest.');
-    } else if (player.faction === 'Horde' && (mask & HORDE_MASK) === 0n) {
-      reasons.push('Alliance-only quest.');
-    }
-  }
-
-  // Class check
-  if (q.reqClasses > 0 && player.classBit > 0 && (q.reqClasses & player.classBit) === 0) {
-    reasons.push(`Class-restricted quest (requires ${decodeClassRequirement(q.reqClasses)}).`);
-  }
-
-  // Level checks
-  if (q.reqLevel > 0 && player.level > 0 && player.level < q.reqLevel) {
-    reasons.push(`Requires level ${q.reqLevel} (you are level ${player.level}).`);
-  }
-  if (q.reqMaxLevel > 0 && player.level > 0 && player.level > q.reqMaxLevel) {
-    reasons.push(`Only available up to level ${q.reqMaxLevel} (you are level ${player.level}).`);
-  }
-
-  // Exclusivity / already past this point in the chain
-  for (const exId of q.exclusiveTo || []) {
-    if (player.completed.has(exId)) {
-      reasons.push(`Locked out: mutually exclusive with ${qName(exId)}, which you already completed.`);
-    } else if (player.active.has(exId)) {
-      reasons.push(`Locked out: mutually exclusive with ${qName(exId)}, which is currently in your quest log.`);
-    }
-  }
-  if (q.nextQuestInChain > 0) {
-    if (player.completed.has(q.nextQuestInChain)) {
-      reasons.push(`Already passed in chain: you completed the follow-up ${qName(q.nextQuestInChain)}.`);
-    } else if (player.active.has(q.nextQuestInChain)) {
-      reasons.push(`Already on the follow-up ${qName(q.nextQuestInChain)}.`);
-    }
-  }
-  if (q.availUntilCompleted > 0 && player.completed.has(q.availUntilCompleted)) {
-    reasons.push(`No longer available after completing ${qName(q.availUntilCompleted)}.`);
-  }
-  if (q.disabledByQuest > 0 && player.active.has(q.disabledByQuest)) {
-    reasons.push(`Temporarily disabled while ${qName(q.disabledByQuest)} is active.`);
-  }
-
-  // Prerequisites
-  if (q.parentQuest > 0 && !player.active.has(q.parentQuest)) {
-    reasons.push(`Requires ${qName(q.parentQuest)} to be active in your quest log.`);
-  }
-  if (q.availStartingWith > 0 && !player.active.has(q.availStartingWith) && !player.completed.has(q.availStartingWith)) {
-    reasons.push(`Requires starting or completing ${qName(q.availStartingWith)} first.`);
-  }
-  if (q.preQuestGroup?.length) {
-    const missing = q.preQuestGroup.filter((id) => !player.completed.has(id));
-    if (missing.length) {
-      if (player.hasCompletedList) {
-        reasons.push(`Missing prerequisite quest(s) (all required): ${missing.map(qName).join(', ')}.`);
-      } else {
-        warnings.push(`Requires completing all of: ${missing.map(qName).join(', ')} (completed quest history not yet received from game).`);
-      }
-    }
-  }
-  if (q.preQuestSingle?.length) {
-    const satisfied = q.preQuestSingle.some((id) => player.completed.has(id));
-    if (!satisfied) {
-      if (player.hasCompletedList) {
-        reasons.push(`Missing prerequisite quest (complete any one): ${q.preQuestSingle.map(qName).join(' OR ')}.`);
-      } else {
-        warnings.push(`Requires completing one of: ${q.preQuestSingle.map(qName).join(' OR ')} (completed quest history not yet received from game).`);
-      }
-    }
-  }
-
-  // Profession skill requirement
-  if (Array.isArray(q.reqSkill) && q.reqSkill.length >= 2 && q.reqSkill[0] > 0) {
-    const [skillId, needRank] = q.reqSkill;
-    const sl = db?.getSkillLine(skillId);
-    const have = player.skillById.get(skillId) || (sl ? player.skillByName.get(normalizeText(sl.name).trim()) : null);
-    if (!have) {
-      reasons.push(`Requires ${sl?.name || `Skill #${skillId}`} (${needRank}).`);
-    } else if (have.rank < needRank) {
-      reasons.push(`Requires ${have.name} ${needRank} (yours is ${have.rank}).`);
-    }
-  }
-
-  // Reputation requirements
-  const checkRep = (pair, isMin) => {
-    if (!Array.isArray(pair) || pair.length < 2 || !pair[0]) return;
-    const [factionId, threshold] = pair;
-    const fDb = db?.getFaction(factionId);
-    const have = player.repById.get(factionId) || (fDb ? player.repByName.get(normalizeText(fDb.name).trim()) : null);
-    const fname = have?.name || fDb?.name || `Faction #${factionId}`;
-    if (!have) {
-      if (isMin && threshold > 0) {
-        reasons.push(`Requires at least ${repStandingName(threshold)} (${threshold}) with ${fname}.`);
-      }
-      return;
-    }
-    if (typeof have.value === 'number') {
-      if (isMin && have.value < threshold) {
-        reasons.push(`Requires at least ${repStandingName(threshold)} (${threshold}) with ${fname} (you are ${have.standing}, ${have.value}).`);
-      } else if (!isMin && have.value >= threshold) {
-        reasons.push(`Only available below ${repStandingName(threshold)} (${threshold}) with ${fname} (you are ${have.standing}, ${have.value}).`);
-      }
-    } else {
-      warnings.push(`Reputation check for ${fname}: requires ${isMin ? 'at least' : 'below'} ${repStandingName(threshold)} (${threshold}); your standing is ${have.standing}.`);
-    }
-  };
-  checkRep(q.reqMinRep, true);
-  checkRep(q.reqMaxRep, false);
-
-  const eligible = reasons.length === 0;
-  const status = eligible
-    ? (warnings.length ? 'likely_available' : 'available')
-    : (reasons.some((r) => /race|faction|Class-restricted|Locked out|Already passed|No longer available/.test(r)) ? 'inaccessible' : 'locked');
-  return {
-    eligible,
-    status,
-    ...(reasons.length ? { reasons } : {}),
-    ...(warnings.length ? { warnings } : {}),
-  };
-}
-
-// --- Escort & Boss-order analysis --------------------------------------------------------------
-
-const ESCORT_RE = /\b(escort|protect|defend|accompany|lead .+ safely|follow .+ to|rescue .+ from)\b/i;
-
-function analyzeQuestMechanics(q, db) {
-  const note = db.getQuestNote(q.id);
-  const out = {};
-  if (note) {
-    if (note.escort) out.escort = note.escort;
-    if (note.bossOrder) out.bossOrder = note.bossOrder;
-    out.curatedNote = note.note;
-    return out;
-  }
-
-  // Structural / heuristic fallback (explicitly tagged as inferred)
-  const allText = [q.name, ...(q.objectivesText || [])].join(' ');
-  const hasEscortText = ESCORT_RE.test(allText);
-  const hasExternalEventFlag = (q.specialFlags & 2) !== 0;
-  if (hasEscortText || hasExternalEventFlag) {
-    out.escort = 'possible_inferred';
-    out.escortHint = hasEscortText
-      ? 'Quest text mentions escort/protect/defend; verify before accepting if you are not ready.'
-      : 'Quest has scripted external-event flag; may start an event or escort on accept or follow-up dialogue.';
-  }
-
-  // Boss-order inference
-  const starterItems = q.startedBy?.items || [];
-  if (starterItems.length) {
-    const dropNpcs = [];
-    for (const iid of starterItems) {
-      const src = db.getItemSources(iid);
-      for (const nid of (src?.npcDrops || []).slice(0, 5)) {
-        const npc = db.getNpc(nid);
-        if (npc) dropNpcs.push(npc.name);
-      }
-    }
-    out.bossOrder = 'after_kill_inferred';
-    out.bossOrderHint = `Started by an item${dropNpcs.length ? ` (drops from ${dropNpcs.slice(0, 3).join(', ')})` : ''}; loot the quest-starting item after killing the mob/boss.`;
-  } else {
-    const hasCreatureObj = Boolean(q.objectives && (q.objectives[1]?.length || q.objectives['1']?.length));
-    const hasItemObj = Boolean(q.objectives && (q.objectives[3]?.length || q.objectives['3']?.length));
-    if (hasCreatureObj || hasItemObj) {
-      out.bossOrder = 'before_kill_inferred';
-      out.bossOrderHint = 'Requires killing target(s) or looting quest drop(s); pick up before killing the boss/mobs.';
-    }
-  }
-  return out;
-}
-
-function formatNpcSummary(npcId, db) {
-  const npc = db.getNpc(npcId);
-  if (!npc) return { npcId };
-  const area = npc.zoneId ? db.getArea(npc.zoneId) : null;
-  let coords;
-  if (npc.spawns && typeof npc.spawns === 'object') {
-    const firstZone = npc.spawns[String(npc.zoneId)] || Object.values(npc.spawns)[0];
-    if (Array.isArray(firstZone) && Array.isArray(firstZone[0])) {
-      coords = [firstZone[0][0], firstZone[0][1]];
-    }
-  }
-  return {
-    npcId: npc.id,
-    name: npc.name,
-    ...(area ? { zone: area.name } : {}),
-    ...(coords ? { x: coords[0], y: coords[1] } : {}),
-  };
-}
-
-// --- Tool 1: inspect_items ---------------------------------------------------------------------
+export { buildPlayerProfile, evaluateQuestEligibility };
 
 const MAX_BULK_ITEMS = 120;
 
@@ -434,6 +40,75 @@ function compareVsEquipped(item, eqMap) {
   return comparisons.length ? comparisons.join('; ') : undefined;
 }
 
+// Batch-loads AH price summaries once instead of calling lookupPrices in a loop,
+// preserving suffix distinctions rather than collapsing a random suffix onto the base item.
+function batchAhSummaries(prices, itemIds) {
+  const out = new Map();
+  if (!prices || !itemIds.length) return out;
+  const res = lookupPrices(prices, { itemIds, limit: itemIds.length });
+  for (const rec of res?.items || []) {
+    if (!rec?.entries?.length) continue;
+    const summaryEntry = rec.entries.find((e) => e.suffix === null) || null;
+    const hasSuffixes = rec.entries.some((e) => e.suffix !== null);
+    if (hasSuffixes) {
+      out.set(rec.itemId, {
+        realm: res.realm,
+        ...(summaryEntry ? { price: summaryEntry.price, quantity: summaryEntry.quantity, ageDays: summaryEntry.ageDays } : {}),
+        cheapestSuffix: rec.entries[0].price,
+        suffixVariants: rec.entries.length,
+      });
+    } else {
+      out.set(rec.itemId, {
+        realm: res.realm,
+        price: rec.entries[0].price,
+        quantity: rec.entries[0].quantity,
+        ageDays: rec.entries[0].ageDays,
+      });
+    }
+  }
+  return out;
+}
+
+// Collects live bag quest flags from the player's snapshot (`stacks`, `gearInBags`, `inventory`).
+function collectLiveBagQuestMeta(sections) {
+  const map = new Map();
+  const bagItems = [
+    ...(Array.isArray(sections?.stacks) ? sections.stacks : []),
+    ...(Array.isArray(sections?.gearInBags) ? sections.gearInBags : []),
+    ...(Array.isArray(sections?.inventory) ? sections.inventory : []),
+  ];
+  for (const entry of bagItems) {
+    if (!entry) continue;
+    let id = 0;
+    let isQuestItem = false;
+    let questId = 0;
+    let questActive = false;
+    if (Array.isArray(entry)) {
+      id = Number(entry[0]) || 0;
+      questId = Number(entry[2]) || 0;
+      const flag = Number(entry[3]) || 0;
+      questActive = flag === 1;
+      isQuestItem = flag === 1 || flag === 2 || questId > 0;
+    } else if (typeof entry === 'object') {
+      id = Number(entry.itemId) || 0;
+      isQuestItem = Boolean(entry.isQuestItem);
+      questId = Number(entry.questId) || 0;
+      questActive = Boolean(entry.questActive);
+    }
+    if (id > 0 && (isQuestItem || questId > 0 || questActive)) {
+      const prev = map.get(id) || { isQuestItem: false, questId: 0, questActive: false };
+      map.set(id, {
+        isQuestItem: prev.isQuestItem || isQuestItem,
+        questId: prev.questId || questId,
+        questActive: prev.questActive || questActive,
+      });
+    }
+  }
+  return { bagItems, meta: map };
+}
+
+// --- Tool 1: inspect_items ---------------------------------------------------------------------
+
 export function toolInspectItems(args, { sections, db, prices }) {
   if (!db) return 'game database: not yet indexed from the local game files.';
   const player = buildPlayerProfile(sections, db);
@@ -442,6 +117,7 @@ export function toolInspectItems(args, { sections, db, prices }) {
   const defaultLimit = hasBagGroup ? MAX_BULK_ITEMS : hasItemIds ? Math.min(args.itemIds.length, MAX_BULK_ITEMS) : 12;
   const limit = Math.min(Math.max(Number(args?.limit) || defaultLimit, 1), MAX_BULK_ITEMS);
 
+  const { bagItems, meta: liveQuestMeta } = collectLiveBagQuestMeta(sections);
   const ids = [];
   const seen = new Set();
   const addId = (id) => {
@@ -459,16 +135,12 @@ export function toolInspectItems(args, { sections, db, prices }) {
 
   if (hasBagGroup) {
     const group = args.bagGroup.toLowerCase().trim();
-    const bagItems = [
-      ...(Array.isArray(sections.stacks) ? sections.stacks : []),
-      ...(Array.isArray(sections.gearInBags) ? sections.gearInBags : []),
-      ...(Array.isArray(sections.inventory) ? sections.inventory : []),
-    ];
     for (const entry of bagItems) {
       const id = Array.isArray(entry) ? Number(entry[0]) : Number(entry?.itemId);
       if (!id || seen.has(id)) continue;
       const info = db.getItem(id);
-      const isQuest = Boolean(entry?.isQuestItem || entry?.questId || info?.bonding === 'quest_item' || info?.classId === 12 || info?.startQuestId);
+      const liveQ = liveQuestMeta.get(id);
+      const isQuest = Boolean(liveQ?.isQuestItem || liveQ?.questId || info?.bonding === 'quest_item' || info?.classId === 12 || info?.startQuestId);
       const isBoe = info?.bonding === 'bind_on_equip';
       const isReagent = info?.classId === 7 || db.getRecipesForReagent(id).length > 0;
       if (group === 'all' || (group === 'quest' && isQuest) || (group === 'boe' && isBoe) || (group === 'reagents' && isReagent)) {
@@ -481,7 +153,13 @@ export function toolInspectItems(args, { sections, db, prices }) {
     return 'inspect_items: no matching items found. Pass bagGroup ("all", "quest", "reagents", "boe"), itemIds (array), or query.';
   }
 
+  const hasQuestDb = db.hasQuestData();
+  const warnings = [];
+  if (!hasQuestDb) warnings.push('QuestieDB is not installed, so quest relationships only reflect live in-game quest flags.');
+  if (!player.hasCompletedList) warnings.push('Completed quest history was not received in this snapshot; quest discard verdicts may be conservative.');
+
   const eqMap = equippedBySlot(sections);
+  const ahMap = batchAhSummaries(prices, ids);
   const compactTriage = args?.detailed !== true && (hasBagGroup || ids.length > 10);
   const results = [];
   const buckets = {
@@ -503,22 +181,29 @@ export function toolInspectItems(args, { sections, db, prices }) {
       continue;
     }
 
+    const liveQ = liveQuestMeta.get(id) || null;
     const effects = compactTriage ? [] : db.getItemEffects(id);
     const questLinks = db.getQuestsForItem(id);
     const startsQuestId = item.startQuestId || questLinks.find((q) => q.relation === 'starts')?.quest_id || 0;
 
-    // Group related quests by questId + evaluate live status for this player
+    // Merge DB quest links with live container quest info from the game client.
     const byQuest = new Map();
     if (startsQuestId > 0) byQuest.set(startsQuestId, new Set(['starts']));
     for (const ql of questLinks) {
       if (!byQuest.has(ql.quest_id)) byQuest.set(ql.quest_id, new Set());
       byQuest.get(ql.quest_id).add(ql.relation);
     }
+    if (liveQ?.questId > 0) {
+      if (!byQuest.has(liveQ.questId)) byQuest.set(liveQ.questId, new Set(['in_game_quest']));
+      else byQuest.get(liveQ.questId).add('in_game_quest');
+    }
 
     const quests = [];
     for (const [qid, rels] of byQuest) {
       const q = db.getQuest(qid);
-      const elig = q ? evaluateQuestEligibility(q, player, db) : { status: player.completed.has(qid) ? 'completed' : player.active.has(qid) ? 'active' : 'unknown' };
+      const elig = q
+        ? evaluateQuestEligibility(q, player, db)
+        : { status: (liveQ?.questId === qid && liveQ?.questActive) || player.active.has(qid) ? 'active' : player.completed.has(qid) ? 'completed' : 'unknown' };
       quests.push({
         questId: qid,
         name: q?.name || `Quest #${qid}`,
@@ -545,35 +230,38 @@ export function toolInspectItems(args, { sections, db, prices }) {
       }
     }
 
-    // Auctionator price summary if available
-    let ahPrice = null;
-    if (prices) {
-      const p = lookupPrices(prices, { itemIds: [id], limit: 1 });
-      const rec = p?.items?.[0];
-      if (rec?.entries?.length) {
-        ahPrice = { realm: p.realm, cheapest: rec.entries[0].price, quantity: rec.entries[0].quantity, ageDays: rec.entries[0].ageDays };
-      }
-    }
+    const ahPrice = ahMap.get(id) || null;
+    const isQuestBonded = Boolean(liveQ?.isQuestItem || item.bonding === 'quest_item' || item.classId === 12);
 
-    // Deterministic discard verdict
-    const activeQuests = quests.filter((q) => q.status === 'active' && !q.relations.every((r) => r === 'reward'));
+    // Deterministic discard verdict (never vacuously true for reward-only links)
+    const neededQuests = quests.filter((q) => !q.relations.every((r) => r === 'reward'));
+    const activeQuests = neededQuests.filter((q) => q.status === 'active');
     const uncompletedStarter = quests.find((q) => q.relations.includes('starts') && q.status !== 'completed' && q.status !== 'inaccessible');
-    const futureNeeded = quests.filter((q) => !q.relations.every((r) => r === 'reward') && (q.status === 'available' || q.status === 'likely_available' || q.status === 'locked'));
-    const allNeededCompleted = quests.length > 0 && quests.filter((q) => !q.relations.every((r) => r === 'reward')).every((q) => q.status === 'completed' || q.status === 'inaccessible');
+    const futureNeeded = neededQuests.filter((q) => q.status === 'available' || q.status === 'likely_available' || q.status === 'locked' || q.status === 'unknown');
+    const allNeededCompleted = neededQuests.length > 0 && neededQuests.every((q) => q.status === 'completed' || q.status === 'inaccessible');
 
     let discardVerdict;
-    if (activeQuests.length) {
-      discardVerdict = { verdict: 'keep_active_quest', reason: `Needed for active quest(s): ${activeQuests.map((q) => q.name).join(', ')}.` };
+    if (liveQ?.questActive || activeQuests.length) {
+      const label = activeQuests.length ? activeQuests.map((q) => q.name).join(', ') : `Quest #${liveQ.questId || 'active'}`;
+      discardVerdict = { verdict: 'keep_active_quest', reason: `Needed for active quest(s): ${label}.` };
     } else if (uncompletedStarter) {
       discardVerdict = { verdict: 'keep_starts_quest', reason: `Starts uncompleted quest "${uncompletedStarter.name}" (#${uncompletedStarter.questId}, status: ${uncompletedStarter.status}).` };
     } else if (futureNeeded.length) {
       discardVerdict = { verdict: 'keep_future_quest', reason: `Needed for uncompleted quest(s): ${futureNeeded.slice(0, 3).map((q) => `${q.name} (${q.status})`).join(', ')}.` };
-    } else if (allNeededCompleted && (item.bonding === 'quest_item' || item.classId === 12)) {
+    } else if (allNeededCompleted && isQuestBonded) {
       discardVerdict = { verdict: 'safe_to_discard', reason: 'All quests using this quest item are already completed (or not available to your faction/class).' };
+    } else if (isQuestBonded && neededQuests.length === 0) {
+      discardVerdict = {
+        verdict: 'keep_quest_unverified',
+        reason: hasQuestDb
+          ? 'Marked as a quest item in game, but no matching quest record is in the local quest DB; check your quest log before discarding.'
+          : 'Marked as a quest item in game (QuestieDB not installed to verify completion).',
+      };
     } else if (yourProfRecipes.length) {
       discardVerdict = { verdict: 'keep_profession_reagent', reason: `Used in ${yourProfRecipes.length} recipe(s) for your profession(s) (e.g. ${yourProfRecipes.slice(0, 3).map((r) => r.name).join(', ')}).` };
-    } else if (ahPrice) {
-      discardVerdict = { verdict: 'sell_on_ah', reason: `No uncompleted quests require it; listed on AH (${ahPrice.realm}) from ${ahPrice.cheapest}.` };
+    } else if (ahPrice && item.bonding !== 'bind_on_pickup') {
+      const pLabel = ahPrice.price || `from ${ahPrice.cheapestSuffix} (${ahPrice.suffixVariants} variants)`;
+      discardVerdict = { verdict: 'sell_on_ah', reason: `No uncompleted quests require it; listed on AH (${ahPrice.realm}) at ${pLabel}.` };
     } else if (otherProfCount > 0 && item.bonding !== 'bind_on_pickup') {
       discardVerdict = { verdict: 'tradeable_reagent', reason: `Used in ${otherProfCount} recipe(s) for other professions; consider selling on AH rather than vendoring.` };
     } else if (item.quality === 'poor') {
@@ -594,7 +282,7 @@ export function toolInspectItems(args, { sections, db, prices }) {
         ...(item.quality && item.quality !== 'common' ? { quality: item.quality } : {}),
         ...(item.bonding !== 'none' ? { bonding: item.bonding } : {}),
         ...(item.sellPrice ? { vendorSell } : {}),
-        ...(ahPrice ? { ahPrice: ahPrice.cheapest } : {}),
+        ...(ahPrice ? { ahPrice: ahPrice.price || `${ahPrice.cheapestSuffix} (${ahPrice.suffixVariants} variants)` } : {}),
         ...(vsEquipped ? { vsEquipped } : {}),
         verdict: discardVerdict.verdict,
         reason: discardVerdict.reason,
@@ -602,7 +290,7 @@ export function toolInspectItems(args, { sections, db, prices }) {
       const v = discardVerdict.verdict;
       if (v === 'safe_to_discard') buckets.safeToDiscard.push(slim);
       else if (v === 'vendor_junk') buckets.vendorJunk.push(slim);
-      else if (v === 'keep_active_quest' || v === 'keep_starts_quest' || v === 'keep_future_quest') buckets.keepQuest.push(slim);
+      else if (v === 'keep_active_quest' || v === 'keep_starts_quest' || v === 'keep_future_quest' || v === 'keep_quest_unverified') buckets.keepQuest.push(slim);
       else if (v === 'keep_profession_reagent') buckets.keepProfession.push(slim);
       else if (item.equipSlot) buckets.gearInBags.push(slim);
       else if (v === 'sell_on_ah' || v === 'tradeable_reagent') buckets.sellOnAh.push(slim);
@@ -643,96 +331,22 @@ export function toolInspectItems(args, { sections, db, prices }) {
     return `inspect_items triage (${ids.length} items scanned in one call)\n${JSON.stringify({
       mode: 'triage',
       scannedCount: ids.length,
+      ...(warnings.length ? { warnings } : {}),
       ...nonEmpty,
     })}`;
   }
 
-  return `inspect_items (${results.length} item${results.length === 1 ? '' : 's'})\n${JSON.stringify({ items: results })}`;
+  return `inspect_items (${results.length} item${results.length === 1 ? '' : 's'})\n${JSON.stringify({
+    ...(warnings.length ? { warnings } : {}),
+    items: results,
+  })}`;
 }
 
 // --- Tool 2: inspect_quest ---------------------------------------------------------------------
 
-function walkQuestChain(rootId, db, player, maxNodes = 30) {
-  const upstream = [];
-  const downstream = [];
-
-  // Walk upstream prerequisites (BFS)
-  const upSeen = new Set([rootId]);
-  const upQueue = [rootId];
-  while (upQueue.length && upstream.length < maxNodes) {
-    const curId = upQueue.shift();
-    const cur = db.getQuest(curId);
-    if (!cur) continue;
-    const prereqs = [
-      ...(cur.preQuestGroup || []).map((id) => ({ id, kind: 'all_required' })),
-      ...(cur.preQuestSingle || []).map((id) => ({ id, kind: 'any_one' })),
-      ...(cur.parentQuest ? [{ id: cur.parentQuest, kind: 'parent_active' }] : []),
-    ];
-    for (const p of prereqs) {
-      if (upSeen.has(p.id)) continue;
-      upSeen.add(p.id);
-      const pq = db.getQuest(p.id);
-      const elig = pq ? evaluateQuestEligibility(pq, player, db) : { status: player.completed.has(p.id) ? 'completed' : 'unknown' };
-      upstream.push({
-        questId: p.id,
-        name: pq?.name || `Quest #${p.id}`,
-        level: pq?.questLevel || undefined,
-        relation: p.kind,
-        status: elig.status,
-      });
-      upQueue.push(p.id);
-    }
-  }
-
-  // Walk downstream follow-ups (BFS over quest_edges)
-  const downSeen = new Set([rootId]);
-  const downQueue = [rootId];
-  let totalRemainingXp = 0;
-  const rewardItems = [];
-  while (downQueue.length && downstream.length < maxNodes) {
-    const curId = downQueue.shift();
-    const edges = db.getQuestEdgesFrom(curId).filter((e) => e.kind !== 'exclusive');
-    for (const e of edges) {
-      if (downSeen.has(e.to_quest_id)) continue;
-      downSeen.add(e.to_quest_id);
-      const dq = db.getQuest(e.to_quest_id);
-      if (!dq) continue;
-      const elig = evaluateQuestEligibility(dq, player, db);
-      if (elig.status === 'inaccessible') continue;
-      const rewards = db.getItemsForQuest(dq.id)
-        .filter((r) => r.relation === 'reward')
-        .map((r) => ({ itemId: r.item_id, name: r.item_name || `Item #${r.item_id}` }));
-      if (elig.status !== 'completed') {
-        totalRemainingXp += dq.xp || 0;
-        for (const rw of rewards) rewardItems.push({ ...rw, fromQuestId: dq.id });
-      }
-      downstream.push({
-        questId: dq.id,
-        name: dq.name,
-        level: dq.questLevel || undefined,
-        xp: dq.xp || undefined,
-        edge: e.kind,
-        status: elig.status,
-        ...(rewards.length ? { rewards } : {}),
-      });
-      downQueue.push(dq.id);
-    }
-  }
-
-  return {
-    upstream: upstream.reverse(),
-    downstream,
-    downstreamSummary: {
-      totalFollowUps: downstream.length,
-      uncompletedFollowUps: downstream.filter((d) => d.status !== 'completed').length,
-      totalRemainingXp,
-      notableRewards: rewardItems.slice(0, 10),
-    },
-  };
-}
-
 export function toolInspectQuest(args, { sections, db }) {
   if (!db) return 'game database: not yet indexed.';
+  if (!db.hasQuestData()) return 'inspect_quest: no quest database indexed (install QuestieDB to enable quest lookups).';
   const player = buildPlayerProfile(sections, db);
 
   let q = null;
@@ -740,24 +354,23 @@ export function toolInspectQuest(args, { sections, db }) {
   if (args?.questId) {
     q = db.getQuest(Number(args.questId));
   } else if (typeof args?.query === 'string' && args.query.trim()) {
-    candidates = db.findQuests(args.query.trim(), 10);
-    // Prefer quests eligible/relevant to player's faction, or active in log
-    candidates.sort((a, b) => {
-      const score = (x) => {
-        let s = 0;
-        if (player.active.has(x.id)) s += 100;
-        const elig = evaluateQuestEligibility(x, player, db);
-        if (elig.status !== 'inaccessible') s += 20;
-        if (normalizeText(x.name).trim() === normalizeText(args.query).trim()) s += 50;
-        return s;
-      };
-      return score(b) - score(a);
+    const normQuery = normalizeText(args.query).trim();
+    const raw = db.findQuests(args.query.trim(), 10);
+    // Precompute sort scores once instead of querying SQLite inside sort().
+    const scored = raw.map((x) => {
+      let s = 0;
+      if (player.active.has(x.id)) s += 100;
+      if (evaluateQuestEligibility(x, player, db).status !== 'inaccessible') s += 20;
+      if (normalizeText(x.name).trim() === normQuery) s += 50;
+      return { x, s };
     });
+    scored.sort((a, b) => b.s - a.s);
+    candidates = scored.map((e) => e.x);
     q = candidates[0] || null;
   }
 
   if (!q) {
-    return `inspect_quest: no quest found for ${args?.questId ? `#${args.questId}` : JSON.stringify(args?.query || '')}. (Quest database requires QuestieDB installed.)`;
+    return `inspect_quest: no quest found for ${args?.questId ? `#${args.questId}` : JSON.stringify(args?.query || '')}.`;
   }
 
   const eligibility = evaluateQuestEligibility(q, player, db);
@@ -794,6 +407,7 @@ export function toolInspectQuest(args, { sections, db }) {
 
 export function toolCheckQuestEligibility(args, { sections, db }) {
   if (!db) return 'game database: not yet indexed.';
+  if (!db.hasQuestData()) return 'check_quest_eligibility: no quest database indexed (install QuestieDB to enable quest eligibility checks).';
   const player = buildPlayerProfile(sections, db);
 
   // Mode 1: Check a specific quest
@@ -859,6 +473,17 @@ export function toolCheckQuestEligibility(args, { sections, db }) {
 
 // --- Tool 4: find_recipes ----------------------------------------------------------------------
 
+function matchSkillLine(skillLines, query) {
+  const q = normalizeText(query).trim();
+  const valid = skillLines.filter((s) => s.name && !/\[DNT\]/i.test(s.name));
+  const exact = valid.find((s) => normalizeText(s.name).trim() === q);
+  if (exact) return exact;
+  const prefix = valid.filter((s) => normalizeText(s.name).trim().startsWith(q)).sort((a, b) => a.name.length - b.name.length);
+  if (prefix.length) return prefix[0];
+  const contains = valid.filter((s) => normalizeText(s.name).trim().includes(q)).sort((a, b) => a.name.length - b.name.length);
+  return contains[0] || null;
+}
+
 export function toolFindRecipes(args, { sections, db, prices }) {
   if (!db) return 'game database: not yet indexed.';
   const player = buildPlayerProfile(sections, db);
@@ -871,12 +496,10 @@ export function toolFindRecipes(args, { sections, db, prices }) {
     if (!rid) return `find_recipes: no reagent item found for ${JSON.stringify(args?.reagentQuery || args?.reagentItemId)}.`;
     recipes = db.getRecipesForReagent(rid);
   } else if (typeof args?.profession === 'string' && args.profession.trim()) {
-    const q = normalizeText(args.profession).trim();
-    const sl = db.getSkillLines().find((s) => normalizeText(s.name).trim().includes(q));
+    const sl = matchSkillLine(db.getSkillLines(), args.profession);
     if (!sl) return `find_recipes: no skill line matches "${args.profession}".`;
     recipes = db.getRecipesBySkill(sl.id);
   } else {
-    // Default to player's known professions
     for (const [slId] of player.skillById) {
       recipes.push(...db.getRecipesBySkill(slId));
     }
@@ -887,18 +510,37 @@ export function toolFindRecipes(args, { sections, db, prices }) {
     recipes = recipes.filter((r) => normalizeText(r.skillName || '').includes(q));
   }
 
+  const createdIds = [...new Set(recipes.map((r) => r.createdItemId).filter((id) => id > 0))];
+  const ahMap = batchAhSummaries(prices, createdIds);
+
   const enriched = [];
+  let hasUnopenedProfessions = false;
   for (const r of recipes) {
-    const prof = player.skillById.get(r.skillLineId) || (r.skillName ? player.skillByName.get(normalizeText(r.skillName).trim()) : null);
+    const normProf = r.skillName ? normalizeText(r.skillName).trim() : '';
+    const prof = player.skillById.get(r.skillLineId) || (normProf ? player.skillByName.get(normProf) : null);
     const rank = prof?.rank ?? null;
     let color = null;
     if (rank !== null) {
       if (rank < r.minSkill) color = 'too_low';
+      else if (r.greySkill === 0 && r.yellowSkill === 0) color = 'grey';
       else if (r.greySkill > 0 && rank >= r.greySkill) color = 'grey';
       else if (r.yellowSkill > 0 && rank >= r.yellowSkill) color = r.greySkill > r.yellowSkill && rank >= Math.floor((r.yellowSkill + r.greySkill) / 2) ? 'green' : 'yellow';
       else color = 'orange';
     }
     if (args?.skillUpOnly && (color === 'grey' || color === 'too_low')) continue;
+
+    // Cross-reference against the player's actually learned recipes when available.
+    const knownRecs = normProf ? player.knownRecipesByProf.get(normProf) : null;
+    let known = null; // null = profession window not opened yet so learned list is unknown
+    if (knownRecs) {
+      known = knownRecs.spellIds.has(r.spellId) || (r.name ? knownRecs.names.has(normalizeText(r.name).trim()) : false);
+    } else if (prof) {
+      hasUnopenedProfessions = true;
+    }
+
+    // When asking what can be crafted right now and we HAVE the player's learned list
+    // for that profession, exclude unlearned recipes unless explicitly requested.
+    if (args?.craftableNow && known === false && args?.includeUnlearned !== true) continue;
 
     let canMake = r.reagents?.length ? Infinity : 0;
     const reagentList = [];
@@ -910,17 +552,14 @@ export function toolFindRecipes(args, { sections, db, prices }) {
     if (!Number.isFinite(canMake)) canMake = 0;
     if (args?.craftableNow && canMake <= 0) continue;
 
-    let outputAh = null;
-    if (prices && r.createdItemId) {
-      const p = lookupPrices(prices, { itemIds: [r.createdItemId], limit: 1 });
-      const rec = p?.items?.[0];
-      if (rec?.entries?.length) outputAh = rec.entries[0].price;
-    }
+    const ah = r.createdItemId ? ahMap.get(r.createdItemId) : null;
+    const outputAh = ah ? (ah.price || `${ah.cheapestSuffix} (${ah.suffixVariants} variants)`) : null;
 
     enriched.push({
       spellId: r.spellId,
       name: r.name,
       profession: r.skillName,
+      ...(known !== null ? { known } : {}),
       minSkill: r.minSkill,
       yellowSkill: r.yellowSkill || undefined,
       greySkill: r.greySkill || undefined,
@@ -931,13 +570,15 @@ export function toolFindRecipes(args, { sections, db, prices }) {
     });
   }
 
-  // Sort craftable & skill-up recipes first
+  // Sort known + craftable + skill-up recipes first
   const diffOrder = { orange: 0, yellow: 1, green: 2, grey: 3, too_low: 4 };
-  enriched.sort((a, b) => (b.canMake > 0 ? 1 : 0) - (a.canMake > 0 ? 1 : 0)
+  enriched.sort((a, b) => (b.known === true ? 1 : 0) - (a.known === true ? 1 : 0)
+    || (b.canMake > 0 ? 1 : 0) - (a.canMake > 0 ? 1 : 0)
     || (diffOrder[a.difficulty] ?? 5) - (diffOrder[b.difficulty] ?? 5)
     || a.minSkill - b.minSkill);
 
   return `find_recipes (${Math.min(enriched.length, limit)} of ${enriched.length} matching)\n${JSON.stringify({
+    ...(hasUnopenedProfessions ? { note: 'Profession window not opened yet for at least one profession; results include all DB recipes (learned status unknown).' } : {}),
     recipes: enriched.slice(0, limit),
     totalMatched: enriched.length,
   })}`;

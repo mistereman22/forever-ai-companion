@@ -81,6 +81,30 @@ export function readCache(file) {
   }
 }
 
+// Reads the hotfix cache once, retrying once if the client was rewriting it mid-read.
+// Always returns `{ entries, build, end, error }` rather than throwing.
+export function readHotfixCache(file) {
+  let first;
+  try {
+    first = readCache(file);
+  } catch (e) {
+    return { entries: [], build: 0, end: '', error: e.message };
+  }
+  let best = first;
+  if (first.end !== 'complete') {
+    try {
+      const again = readCache(file);
+      if (again.out.length > first.out.length) best = again;
+    } catch { /* the first read stands, with whatever it reached */ }
+  }
+  return {
+    entries: best.out,
+    build: best.build ?? 0,
+    end: best.end ?? '',
+    error: best.end === 'complete' ? null : `read ${best.out.length} records and stopped (${best.end})`,
+  };
+}
+
 // The live rows of one table: whole-row replacement, ascending pushId so a later push wins, a
 // tombstone takes the id out of the view. Non-live rows come back separately: "never mentioned"
 // and "hidden" are different answers to report.

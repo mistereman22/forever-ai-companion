@@ -6,6 +6,10 @@
 
 const DIFF_NAME = ['orange', 'yellow', 'green', 'grey'];
 
+// Tracks decoded completedQuests arrays by reference so double-hydration stays
+// idempotent even across shallow object copies (`{ ...ctx }`).
+const decodedCompletedArrays = new WeakSet();
+
 // Decodes a delta-encoded ascending quest-ID array `[7, 1, 2]` -> `[7, 8, 10]`.
 export function decodeCompletedQuests(deltas) {
   if (!Array.isArray(deltas) || !deltas.length) return [];
@@ -42,7 +46,7 @@ export function inventoryCounts(ctx, { includeBank = false } = {}) {
   return counts;
 }
 
-function hydrateItemTuple(entry, db, { isStack = false } = {}) {
+function hydrateItemTuple(entry, db, { isStack = false, includeEffects = false } = {}) {
   if (!Array.isArray(entry)) return entry;
   const itemId = Number(entry[0]);
   const count = Number(entry[1]) || 1;
@@ -76,6 +80,13 @@ function hydrateItemTuple(entry, db, { isStack = false } = {}) {
     ...(info?.stats ? { stats: info.stats } : {}),
     ...(info?.weaponSpeed ? { weaponSpeed: info.weaponSpeed } : {}),
   };
+  if (includeEffects && db) {
+    const effects = db.getItemEffects(itemId);
+    const lines = effects
+      .map((e) => (e.description ? `${e.trigger}: ${e.description}` : e.spellName ? `${e.trigger}: ${e.spellName}` : null))
+      .filter(Boolean);
+    if (lines.length) out.effects = lines;
+  }
   if (enchId > 0) {
     out.enchantId = enchId;
     const ench = db?.getEnchant(enchId);
@@ -118,23 +129,16 @@ function hydrateRecipeEntry(prof, db, bagCounts) {
   };
 }
 
-// Hydrates `ctx` in place (returning a new shallow object so cached raw wire
-// values in `context-cache.js` are never mutated!).
+// Hydrates `ctx` into a new shallow object so cached raw wire values in
+// `context-cache.js` are never mutated. Idempotent across repeated calls.
 export function hydrateContext(ctx, db) {
   if (!ctx || typeof ctx !== 'object') return ctx;
   const out = { ...ctx };
 
-  // Keep decoded completedQuests as a sorted list (tools build a Set from it).
-  if (Array.isArray(out.completedQuests) && out.completedQuests.length) {
-    // Delta-encoded arrays start with the first quest ID, followed by positive
-    // deltas (which are usually small, e.g. 1, 2, 5). If strictly ascending and
-    // already decoded, detect via non-increasing check? Wire ALWAYS sends deltas
-    // from Collect.lua; mark hydrated via a non-enumerable or clean helper so
-    // double-hydration is idempotent.
-    if (!out._completedQuestsDecoded) {
-      out.completedQuests = decodeCompletedQuests(out.completedQuests);
-      Object.defineProperty(out, '_completedQuestsDecoded', { value: true, enumerable: false });
-    }
+  if (Array.isArray(out.completedQuests) && out.completedQuests.length && !decodedCompletedArrays.has(out.completedQuests)) {
+    const decoded = decodeCompletedQuests(out.completedQuests);
+    decodedCompletedArrays.add(decoded);
+    out.completedQuests = decoded;
   }
 
   if (!db) return out;
@@ -143,7 +147,7 @@ export function hydrateContext(ctx, db) {
     out.stacks = out.stacks.map((e) => hydrateItemTuple(e, db, { isStack: true }));
   }
   if (Array.isArray(out.gearInBags)) {
-    out.gearInBags = out.gearInBags.map((e) => hydrateItemTuple(e, db, { isStack: false }));
+    out.gearInBags = out.gearInBags.map((e) => hydrateItemTuple(e, db, { isStack: false, includeEffects: true }));
   }
   if (out.bank && Array.isArray(out.bank.items)) {
     out.bank = {
@@ -156,8 +160,8 @@ export function hydrateContext(ctx, db) {
       if (!rw || typeof rw !== 'object') return rw;
       return {
         ...rw,
-        ...(Array.isArray(rw.items) ? { items: rw.items.map((e) => hydrateItemTuple(e, db, { isStack: false })) } : {}),
-        ...(Array.isArray(rw.choices) ? { choices: rw.choices.map((e) => hydrateItemTuple(e, db, { isStack: false })) } : {}),
+        ...(Array.isArray(rw.items) ? { items: rw.items.map((e) => hydrateItemTuple(e, db, { isStack: false, includeEffects: true })) } : {}),
+        ...(Array.isArray(rw.choices) ? { choices: rw.choices.map((e) => hydrateItemTuple(e, db, { isStack: false, includeEffects: true })) } : {}),
       };
     });
   }

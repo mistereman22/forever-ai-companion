@@ -394,7 +394,9 @@ const I18N = {
     'btn.change': 'Change',
     'btn.install': 'Install',
     'btn.reinstall': 'Reinstall',
+    'btn.refresh': 'Refresh',
     'busy.installing': 'Installing…',
+    'busy.refreshing': 'Refreshing…',
     'busy.waitingChoice': 'Waiting for your choice…',
     'badge.rec': 'Recommended',
     'badge.using': 'In use',
@@ -802,6 +804,15 @@ const I18N = {
     'nav.history': 'History',
     'nav.settings': 'Settings',
     'st.aiProvider': 'AI provider',
+    'st.gameData': 'Game data',
+    'st.gameDataReady': 'Build {build} (v{v}) · {counts}',
+    'st.gameDataOutdated': 'Build {build} (v{v}) · outdated',
+    'st.gameDataEmpty': 'Not indexed yet',
+    'st.gameDataIndexing': 'Indexing game files…',
+    'st.gameDataNoGame': 'Select your game folder first',
+    'st.gameDataItems': '{n} items',
+    'st.gameDataRecipes': '{n} recipes',
+    'st.gameDataQuests': '{n} quests',
     'st.issues': 'Issues',
     'st.viewAll': 'View all',
     'hist.search': 'Search questions and answers',
@@ -826,6 +837,8 @@ const I18N = {
     'toast.autoOff': 'The app will no longer open when Windows starts.',
     'toast.guideUpdated': 'Forever guide updated.',
     'toast.guideLatest': 'You already have the latest guide.',
+    'toast.gameDbUpdated': 'Game data refreshed (build {build}).',
+    'toast.gameDbFailed': 'Game data could not be indexed from the game folder.',
     'quit.title': 'Close Forever AI Companion?',
     'quit.text': 'You\'ll stop getting answers in the game until you open it again from the Start menu.',
     'quit.endTitle': 'The app is closed',
@@ -844,7 +857,9 @@ const I18N = {
     'btn.change': 'Cambiar',
     'btn.install': 'Instalar',
     'btn.reinstall': 'Reinstalar',
+    'btn.refresh': 'Actualizar',
     'busy.installing': 'Instalando…',
+    'busy.refreshing': 'Actualizando…',
     'busy.waitingChoice': 'Esperando tu elección…',
     'badge.rec': 'Recomendado',
     'badge.using': 'En uso',
@@ -1243,6 +1258,15 @@ const I18N = {
     'nav.history': 'Historial',
     'nav.settings': 'Ajustes',
     'st.aiProvider': 'Proveedor de IA',
+    'st.gameData': 'Datos del juego',
+    'st.gameDataReady': 'Build {build} (v{v}) · {counts}',
+    'st.gameDataOutdated': 'Build {build} (v{v}) · desactualizado',
+    'st.gameDataEmpty': 'Sin indexar todavía',
+    'st.gameDataIndexing': 'Indexando archivos del juego…',
+    'st.gameDataNoGame': 'Elige primero la carpeta del juego',
+    'st.gameDataItems': '{n} objetos',
+    'st.gameDataRecipes': '{n} recetas',
+    'st.gameDataQuests': '{n} misiones',
     'st.issues': 'Incidencias',
     'st.viewAll': 'Ver todo',
     'hist.search': 'Buscar preguntas y respuestas',
@@ -1267,6 +1291,8 @@ const I18N = {
     'toast.autoOff': 'La app ya no se abrirá al iniciar Windows.',
     'toast.guideUpdated': 'Guía de Forever actualizada.',
     'toast.guideLatest': 'Ya tienes la guía más reciente.',
+    'toast.gameDbUpdated': 'Datos del juego actualizados (build {build}).',
+    'toast.gameDbFailed': 'No se pudieron indexar los datos desde la carpeta del juego.',
     'quit.title': '¿Cerrar Forever AI Companion?',
     'quit.text': 'Dejarás de recibir respuestas en el juego hasta que la vuelvas a abrir desde el menú Inicio.',
     'quit.endTitle': 'La app está cerrada',
@@ -1285,7 +1311,9 @@ const I18N = {
     'btn.change': 'Ändern',
     'btn.install': 'Installieren',
     'btn.reinstall': 'Neu installieren',
+    'btn.refresh': 'Aktualisieren',
     'busy.installing': 'Wird installiert…',
+    'busy.refreshing': 'Wird aktualisiert…',
     'busy.waitingChoice': 'Warte auf deine Auswahl…',
     'badge.rec': 'Empfohlen',
     'badge.using': 'Aktiv',
@@ -1684,6 +1712,15 @@ const I18N = {
     'nav.history': 'Verlauf',
     'nav.settings': 'Einstellungen',
     'st.aiProvider': 'KI-Anbieter',
+    'st.gameData': 'Spieldaten',
+    'st.gameDataReady': 'Build {build} (v{v}) · {counts}',
+    'st.gameDataOutdated': 'Build {build} (v{v}) · veraltet',
+    'st.gameDataEmpty': 'Noch nicht indexiert',
+    'st.gameDataIndexing': 'Spieldateien werden indexiert…',
+    'st.gameDataNoGame': 'Zuerst den Spielordner wählen',
+    'st.gameDataItems': '{n} Gegenstände',
+    'st.gameDataRecipes': '{n} Rezepte',
+    'st.gameDataQuests': '{n} Quests',
     'st.issues': 'Probleme',
     'st.viewAll': 'Alle ansehen',
     'hist.search': 'Fragen und Antworten durchsuchen',
@@ -1708,6 +1745,8 @@ const I18N = {
     'toast.autoOff': 'Die App startet nicht mehr mit Windows.',
     'toast.guideUpdated': 'Forever-Guide aktualisiert.',
     'toast.guideLatest': 'Du hast schon den neuesten Guide.',
+    'toast.gameDbUpdated': 'Spieldaten aktualisiert (Build {build}).',
+    'toast.gameDbFailed': 'Spieldaten konnten nicht aus dem Spielordner indexiert werden.',
     'quit.title': 'Forever AI Companion beenden?',
     'quit.text': 'Du bekommst im Spiel keine Antworten mehr, bis du die App wieder über das Startmenü öffnest.',
     'quit.endTitle': 'Die App ist beendet',
@@ -2699,6 +2738,25 @@ function renderStatus() {
         `<button class="btn small" data-viewgo="settings" data-cat="ai">${t('btn.change')}</button>`)}
       ${voice ? stRow(t('dash.channel'), ci.chMark,
         `${ci.stripChosen ? t('dash.chOptStrip') : t('dash.chOptVoice')}${ci.via ? ` · ${ci.via}` : ''}`, ci.seg) : ''}
+      ${(() => {
+        const db = s.gameDb || {};
+        const counts = [];
+        if (db.items > 0) counts.push(t('st.gameDataItems', { n: fmtNum(db.items) }));
+        if (db.recipes > 0) counts.push(t('st.gameDataRecipes', { n: fmtNum(db.recipes) }));
+        if (db.quests > 0) counts.push(t('st.gameDataQuests', { n: fmtNum(db.quests) }));
+        const mark = !s.wow.valid ? 'off' : db.refreshing ? 'warn' : db.ready ? 'ok' : 'warn';
+        const state = !s.wow.valid
+          ? `<span class="muted">${t('st.gameDataNoGame')}</span>`
+          : db.refreshing
+          ? `<span class="spin"></span>${t('st.gameDataIndexing')}`
+          : db.ready
+          ? t('st.gameDataReady', { build: esc(String(db.build || '?')), v: esc(String(db.schemaVersion || 1)), counts: esc(counts.join(' · ')) })
+          : db.indexed
+          ? warnText(t('st.gameDataOutdated', { build: esc(String(db.build || '?')), v: esc(String(db.schemaVersion || 1)) }))
+          : warnText(t('st.gameDataEmpty'));
+        return stRow(t('st.gameData'), mark, state,
+          `<button class="btn small" data-act="gameDbRefresh" ${busyAction || !s.wow.valid || db.refreshing ? 'disabled' : ''}>${spinner('gameDbRefresh', t('btn.refresh'), t('busy.refreshing'))}</button>`);
+      })()}
     </div>
     ${issues.length ? `<div class="section-title">${t('st.issues')}</div><div class="stable">${issues.join('')}</div>` : ''}
     <div class="section-head"><div class="section-title">${t('dash.recent')}</div>
@@ -3085,6 +3143,11 @@ const ACTIONS = {
   guide: () => run('guide', async () => {
     const r = await api('guide-check');
     toast('ok', r.updated ? t('toast.guideUpdated') : t('toast.guideLatest'));
+  }),
+  gameDbRefresh: () => run('gameDbRefresh', async () => {
+    const r = await api('game-db-refresh');
+    if (r?.indexed && r.build) toast('ok', t('toast.gameDbUpdated', { build: esc(String(r.build)) }));
+    else toast('warn', t('toast.gameDbFailed'));
   }),
   wizard: () => openWizard('welcome'),
   quit: async () => {

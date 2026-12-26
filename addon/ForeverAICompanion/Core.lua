@@ -285,14 +285,19 @@ function Core:BuildFrame(req, step, maxBytes, extra)
   for k, v in pairs(snap) do
     local m = meta[k]
     local wireVal = (useCompact and ns.Collect.CompactSection) and ns.Collect.CompactSection(k, v) or v
-    local wireJson = (wireVal == v and m) and m.json or nil
-    local wireHash = wireJson and m.hash or (m and ns.Json.Hash(ns.Json.Encode(wireVal)) or nil)
+    local wireJson, wireHash
+    if wireVal == v and m then
+      wireJson, wireHash = m.json, m.hash
+    elseif m then
+      wireJson = ns.Json.Encode(wireVal)
+      wireHash = ns.Json.Hash(wireJson)
+    end
     if wireHash and not ALWAYS_SEND[k] and acked[k] == wireHash then
       same[k] = wireHash
     else
       ctx[k] = wireVal
       if wireHash then
-        encoded[k] = wireJson or ns.Json.Encode(wireVal)
+        encoded[k] = wireJson
         hashes[k] = wireHash
       end
     end
@@ -416,6 +421,10 @@ function Core:RememberTurnIn(questID)
   if not title and not id then return end
   local data = self:CharData()
   data.turnedIn = data.turnedIn or {}
+  -- Normalize any legacy string entries from earlier addon versions.
+  for i, entry in ipairs(data.turnedIn) do
+    if type(entry) == "string" then data.turnedIn[i] = { title = entry } end
+  end
   table.insert(data.turnedIn, 1, { id = id, title = title })
   while #data.turnedIn > 10 do table.remove(data.turnedIn) end
 end
@@ -686,13 +695,15 @@ function Core:ApplyInbox(inbox)
     data.resyncSeen = tonumber(inbox.resync)
     data.acked = nil
   end
-  -- Companion advertises the game build its local CASC DB has indexed so the
-  -- addon can safely switch to compact Wire v3 tuples even when sound is muted.
-  if inbox.dbBuild then
-    local buildStr = tostring(inbox.dbBuild)
-    if ns.db and ns.db.dbBuild ~= buildStr then
-      ns.db.dbBuild = buildStr
-      data.acked = nil
+  -- Companion advertises the game build its local CASC DB has indexed (or 0
+  -- when unavailable, resetting a stale saved build back to Wire v2).
+  -- No need to clear data.acked: compact and full payloads hash differently.
+  if inbox.dbBuild ~= nil and ns.db then
+    local n = tonumber(inbox.dbBuild)
+    if inbox.dbBuild == false or n == 0 then
+      ns.db.dbBuild = nil
+    else
+      ns.db.dbBuild = tostring(inbox.dbBuild)
     end
   end
   -- The companion saw our screenshot but could not read it: fail the

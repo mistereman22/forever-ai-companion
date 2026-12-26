@@ -6,7 +6,7 @@
   "repository": "github:lucasmenares/forever-ai-companion",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "scripts": {
     "app": "node src/app/main.js",

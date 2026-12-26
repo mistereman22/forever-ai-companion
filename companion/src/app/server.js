@@ -51,6 +51,7 @@ export function createServer(controller, {
     'antigravity-login-code': (body) => controller.antigravityLoginCode(body),
     'antigravity-login-cancel': () => controller.antigravityLoginCancel(),
     'guide-check': () => controller.checkGuide(),
+    'game-db-refresh': () => controller.refreshGameDb(),
     'update-check': () => controller.checkUpdate(),
     'update-install': () => controller.installUpdate(),
     knowledge: () => controller.openKnowledge(),
