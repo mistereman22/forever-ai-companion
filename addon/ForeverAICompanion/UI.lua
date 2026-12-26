@@ -606,7 +606,7 @@ function UI:Build()
   local content = CreateFrame("Frame", nil, scroll)
   content:SetSize(400, 10)
   scroll:SetScrollChild(content)
-  -- Fires every frame of a resize drag: coalesce like the item watcher above.
+  -- Size changes fire every frame while dragging; one coalesced refresh follows.
   scroll:SetScript("OnSizeChanged", function()
     if UI.resizeQueued then return end
     UI.resizeQueued = true

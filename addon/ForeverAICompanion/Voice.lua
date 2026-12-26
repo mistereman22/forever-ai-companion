@@ -37,13 +37,12 @@ function Voice.Base64(s, step)
   return table.concat(out)
 end
 
--- The status line asks several times a second: a found voice is kept for
--- FIND_SECONDS; a miss is looked up again every call, so a fresh install is
--- noticed at once.
+-- The status line asks ~2.2 times a second. A miss is looked up every call,
+-- so a fresh install is noticed at once.
 function Voice:Find()
   local get = C_VoiceChat and C_VoiceChat.GetTtsVoices
   if not get then return nil end
-  local now = GetTime and GetTime() -- no game clock (a bare VM, the tests): trust no cache
+  local now = GetTime and GetTime()
   if self.found and now and now - (self.foundAt or 0) < self.FIND_SECONDS then return self.found end
   self.foundAt = now
   local ok, list = pcall(get)

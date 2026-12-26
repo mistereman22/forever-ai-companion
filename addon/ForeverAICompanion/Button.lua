@@ -229,10 +229,10 @@ function Button:Init()
   end)
 
   -- Animations: ring glow on hover; while thinking the gadget spins and the
-  -- ring pulses; the portrait hops when an answer arrives. Idle frames return
-  -- at once; the angle keeps one busy frame alive to set the gadget back down.
+  -- ring pulses; the portrait hops when an answer arrives.
   local t, angle, ringAtRest = 0, 0, false
   b:SetScript("OnUpdate", function(self, elapsed)
+    -- The angle term keeps one final frame alive to park the ring and gadget.
     if not (Button.thinking or Button.hopUntil or self.moving or angle ~= 0) then
       if not ringAtRest then setRing(ring, 1); ringAtRest = true end
       return
@@ -269,8 +269,7 @@ function Button:Init()
   place(b)
   b:SetShown(settings().shown ~= false)
   self:Update()
-  -- Backstop: every change that moves the badge (answers, failures, window
-  -- events) calls Update itself, so this only mops up what they might miss.
+  -- Badge changes call Update themselves; this ticker mops up what they miss.
   C_Timer.NewTicker(5, function() Button:Update() end)
 end
 
