@@ -73,6 +73,9 @@ export const DEFAULTS = {
   bases: {},  // Server address per preset, for the OpenAI-compatible one (see PRESETS).
   efforts: {}, // reasoning per preset: "low" | "medium" | "high"
 
+  // Wire-protocol constants; Live.lua hardcodes the same numbers. Not
+  // user-configurable (loadConfig forces them back); overriding one side
+  // alone silently breaks the inbox/signal protocol.
   slots: 50,
   signals: 500,
   pollMs: 1000,
@@ -219,6 +222,8 @@ export function loadConfig(file = configFile()) {
     try { writeConfig(file, sealSecrets(saved)); } catch { /* left as is; retried on the next start */ }
   }
   const cfg = applyPreset(merge(DEFAULTS, user));
+  cfg.slots = DEFAULTS.slots;
+  cfg.signals = DEFAULTS.signals;
   if (envVar('WOW_DIR')) cfg.wowDir = envVar('WOW_DIR');
   if (envVar('PROVIDER')) cfg.provider = envVar('PROVIDER');
   return cfg;
