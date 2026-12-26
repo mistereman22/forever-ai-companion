@@ -202,24 +202,65 @@
   .howto li > div > b { display: block; }
   .howto span { color: var(--muted); font-size: 14px; }
 
-  /* Dashboard -------------------------------------------------------------------- */
-  .dash { height: calc(100% - 63px); overflow-y: auto; }
-  .dash-inner { max-width: 860px; margin: 0 auto; padding: 28px 28px 40px; }
+  /* App shell --------------------------------------------------------------------- */
+  .shell { display: grid; grid-template-columns: 190px 1fr; height: calc(100% - 63px); }
+  .viewnav { padding: 18px 12px; border-right: 1px solid var(--line); }
+  .navbtn { display: block; width: 100%; text-align: left; font: inherit; font-weight: 600; font-size: 14.5px; color: var(--muted); background: none; border: none; border-radius: 9px; padding: 9px 12px; cursor: pointer; }
+  .navbtn:hover { background: var(--surface); color: var(--text); }
+  .navbtn.on { background: var(--accent-soft); color: var(--accent); }
+  .navbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .view { height: 100%; overflow-y: auto; padding: 28px 32px 40px; min-width: 0; }
+  .view-inner { max-width: 900px; }
+
+  /* Status view ------------------------------------------------------------------- */
+  .stable { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 22px; overflow: hidden; }
+  .strow { display: flex; align-items: center; gap: 14px; padding: 13px 18px; border-top: 1px solid var(--line); }
+  .strow:first-child { border-top: none; }
+  .strow > .n { width: 150px; flex: none; font-weight: 600; }
+  .strow > .s { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; color: var(--muted); }
+  .strow > .s .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sdot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--line-2); }
+  .sdot.ok { background: var(--ok); } .sdot.warn { background: var(--warn); } .sdot.bad { background: var(--bad); }
+  .st-act { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
+  .issue { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-top: 1px solid var(--line); font-size: 14px; }
+  .issue:first-child { border-top: none; }
+  .issue > .msg { flex: 1; min-width: 0; }
+  .issue.warn > .msg { color: var(--warn); } .issue.bad > .msg { color: var(--bad); }
+  .issue > .acts { display: flex; gap: 8px; flex: none; }
+  .arow { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; font: inherit; color: var(--text); background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 18px; cursor: pointer; }
+  .arow:first-child { border-top: none; }
+  .arow:hover { background: rgba(255,255,255,.04); }
+  .arow:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .arow .tm { width: 92px; flex: none; font-size: 12.5px; color: var(--faint); }
+  .arow .q { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .arow .st { flex: none; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--faint); }
+  .arow .st.bad { color: var(--bad); }
+  .arow .st .spin { width: 11px; height: 11px; border-color: rgba(91,140,255,.3); border-top-color: var(--accent); }
+
+  /* History view ------------------------------------------------------------------ */
+  .hbar { display: flex; margin-bottom: 12px; }
+  .hbar input { max-width: 340px; }
+  .hist { display: grid; grid-template-columns: 290px 1fr; gap: 18px; align-items: start; }
+  .hlist { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .hitem { display: block; width: 100%; text-align: left; font: inherit; color: var(--text); background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 14px; cursor: pointer; }
+  .hitem:first-child { border-top: none; }
+  .hitem:hover { background: rgba(255,255,255,.04); }
+  .hitem.on { background: var(--accent-soft); }
+  .hitem:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .hitem b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hitem span { display: block; font-size: 12.5px; color: var(--faint); margin-top: 2px; }
+  .hitem span i { color: var(--warn); font-style: normal; }
+  .hdetail { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 18px 10px; min-width: 0; }
+
+  /* Settings view ----------------------------------------------------------------- */
+  .sett { display: grid; grid-template-columns: 170px 1fr; gap: 22px; align-items: start; max-width: 860px; }
+  .sett .cats { display: flex; flex-direction: column; gap: 2px; }
+  .danger-zone { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
   .rows { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 22px; }
   .rowi { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-top: 1px solid var(--line); }
   .rowi:first-child { border-top: none; }
   .rowi .ic { width: 38px; height: 38px; border-radius: 10px; flex: none; display: grid; place-items: center; background: var(--surface-3); }
   .rowi .ic svg { width: 19px; height: 19px; }
-  /* Whether a setup step works: a badge on the corner of its icon. */
-  .rowi .ic { position: relative; }
-  .rowi .ic .mark { position: absolute; right: -6px; bottom: -6px; width: 19px; height: 19px; border-radius: 50%;
-    display: grid; place-items: center; border: 2.5px solid var(--surface); }
-  .rowi .ic .mark svg { width: 11px; height: 11px; }
-  .rowi .ic .mark.ok { background: var(--ok); }
-  .rowi .ic .mark.warn { background: var(--warn); }
-  .rowi .ic .mark.off { background: var(--surface-3); }
-  .rowi .ic .mark.off::after { content: ''; width: 7px; height: 2px; border-radius: 1px; background: var(--muted); }
-  .rowi .ic .mark.bad { background: var(--bad); }
   .rowi .t { flex: 1; min-width: 0; }
   .rowi .t > b { display: block; font-weight: 600; }
   .rowi .t span { color: var(--muted); font-size: 13.5px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -239,9 +280,6 @@
   .section-title { font-size: 12.5px; font-weight: 650; color: var(--faint); text-transform: uppercase; letter-spacing: .07em; margin: 0 0 8px 4px; }
   .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 4px 8px; }
   .section-head .section-title { margin: 0; }
-  .section-head .count { font-size: 12.5px; font-weight: 600; color: var(--ok); }
-  .section-head .count.warn { color: var(--warn); }
-  .section-sub { color: var(--faint); font-size: 13px; margin: -4px 4px 10px; }
   .feed { list-style: none; margin: 0; padding: 0; }
   .feed li { padding: 14px 18px; border-top: 1px solid var(--line); }
   .feed li:first-child { border-top: none; }
@@ -250,23 +288,7 @@
   .feed .a { color: var(--muted); white-space: pre-wrap; font-size: 14px; }
   .feed .a.bad { color: var(--bad); }
   .feed .a.wait { display: flex; align-items: center; gap: 8px; }
-  .feed .a.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .feed-toggle { background: none; border: 0; padding: 0; margin-top: 6px; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; }
-  .feed-toggle:hover { text-decoration: underline; }
-  .section-head .count.muted { color: var(--faint); }
   .feed .a.wait .spin { border-color: rgba(91,140,255,.3); border-top-color: var(--accent); }
-  .chat { border-top: 1px solid var(--line); }
-  .chat:first-child { border-top: none; }
-  .chat-head { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; padding: 12px 18px; font: inherit; color: var(--text); cursor: pointer; text-align: left; }
-  .chat-head:hover { background: rgba(255,255,255,.04); }
-  .chat-head .arrow { color: var(--faint); font-size: 12px; transition: transform .15s; flex: none; }
-  .chat-head .arrow.open { transform: rotate(90deg); }
-  .chat-head .t { flex: 1; min-width: 0; }
-  .chat-head .t b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .chat-head .t span { font-size: 12.5px; color: var(--faint); }
-  .chat-head .spin { width: 12px; height: 12px; border-color: rgba(91,140,255,.3); border-top-color: var(--accent); }
-  .chat-body { padding: 0 18px 14px; }
-  .chat-body .feed li { padding: 10px 0 10px 14px; border-top: 1px dashed var(--line); }
   .step { font-size: 12.5px; color: var(--faint); padding: 1px 0; }
   .empty { text-align: center; padding: 26px 16px; color: var(--muted); }
 
@@ -296,9 +318,17 @@
     .footer .hint { display: none; }
     .top { padding: 12px 16px; }
     .top .ver { display: none; }
-    .dash-inner { padding: 20px 16px 32px; }
+    .view { padding: 20px 16px 32px; }
     .explain { grid-template-columns: 1fr; gap: 2px; }
     .explain dd { margin-bottom: 8px; }
+  }
+
+  @media (max-width: 960px) {
+    .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .viewnav { display: flex; gap: 4px; padding: 8px 12px; border-right: none; border-bottom: 1px solid var(--line); }
+    .navbtn { width: auto; }
+    .hist, .sett { grid-template-columns: 1fr; }
+    .strow > .n { width: 110px; }
   }
 </style>
 </head>
@@ -322,8 +352,17 @@
   </div>
 </div>
 
-<!-- Dashboard (after setup) ---------------------------------------------------->
-<div class="dash hidden" id="dash"><div class="dash-inner" id="dash-inner"></div></div>
+<!-- App shell (after setup) ---------------------------------------------------->
+<div class="shell hidden" id="app">
+  <nav class="viewnav" id="viewnav" aria-label="Forever AI Companion">
+    <button class="navbtn" data-view="status"></button>
+    <button class="navbtn" data-view="history"></button>
+    <button class="navbtn" data-view="settings"></button>
+  </nav>
+  <section class="view" id="view-status"></section>
+  <section class="view hidden" id="view-history"></section>
+  <section class="view hidden" id="view-settings"></section>
+</div>
 
 <div id="toasts"></div>
 
@@ -727,6 +766,22 @@ const I18N = {
     'dash.uninstall': 'Uninstall',
     'dash.footTray': 'When you close this window, the app can keep running next to the Windows clock: click its icon to come back here.',
     'dash.foot': 'You can close this window: the app keeps running in the background.',
+    'nav.status': 'Status',
+    'nav.history': 'History',
+    'nav.settings': 'Settings',
+    'st.aiProvider': 'AI provider',
+    'st.issues': 'Issues',
+    'st.viewAll': 'View all',
+    'hist.search': 'Search questions and answers',
+    'hist.none': 'Nothing matches your search.',
+    'hist.answered': 'answered',
+    'hist.error': 'error',
+    'set.cat.ai': 'AI',
+    'set.cat.answers': 'Answers',
+    'set.cat.transfer': 'Transfer',
+    'set.cat.general': 'General',
+    'set.cat.about': 'About',
+    'set.version': 'Version',
     'toast.closeAsk': 'We\'ll ask you when you close the window.',
     'toast.closeTray': 'When you close the window, the app will keep running next to the clock.',
     'toast.closeQuit': 'When you close the window, the app will quit.',
@@ -1133,6 +1188,22 @@ const I18N = {
     'dash.uninstall': 'Desinstalar',
     'dash.footTray': 'Al cerrar esta ventana, la app puede seguir funcionando junto al reloj de Windows: clic en su ícono para volver aquí.',
     'dash.foot': 'Puedes cerrar esta ventana: la app sigue funcionando en segundo plano.',
+    'nav.status': 'Estado',
+    'nav.history': 'Historial',
+    'nav.settings': 'Ajustes',
+    'st.aiProvider': 'Proveedor de IA',
+    'st.issues': 'Incidencias',
+    'st.viewAll': 'Ver todo',
+    'hist.search': 'Buscar preguntas y respuestas',
+    'hist.none': 'Ningún resultado coincide con tu búsqueda.',
+    'hist.answered': 'respondida',
+    'hist.error': 'error',
+    'set.cat.ai': 'IA',
+    'set.cat.answers': 'Respuestas',
+    'set.cat.transfer': 'Entrega',
+    'set.cat.general': 'General',
+    'set.cat.about': 'Acerca de',
+    'set.version': 'Versión',
     'toast.closeAsk': 'Te preguntaremos al cerrar la ventana.',
     'toast.closeTray': 'Al cerrar la ventana, la app seguirá funcionando junto al reloj.',
     'toast.closeQuit': 'Al cerrar la ventana, la app se cerrará.',
@@ -1539,6 +1610,22 @@ const I18N = {
     'dash.uninstall': 'Deinstallieren',
     'dash.footTray': 'Wenn du dieses Fenster schließt, kann die App neben der Windows-Uhr weiterlaufen: Klick auf ihr Symbol, um hierher zurückzukommen.',
     'dash.foot': 'Du kannst dieses Fenster schließen: Die App läuft im Hintergrund weiter.',
+    'nav.status': 'Status',
+    'nav.history': 'Verlauf',
+    'nav.settings': 'Einstellungen',
+    'st.aiProvider': 'KI-Anbieter',
+    'st.issues': 'Probleme',
+    'st.viewAll': 'Alle ansehen',
+    'hist.search': 'Fragen und Antworten durchsuchen',
+    'hist.none': 'Keine Treffer für deine Suche.',
+    'hist.answered': 'beantwortet',
+    'hist.error': 'Fehler',
+    'set.cat.ai': 'KI',
+    'set.cat.answers': 'Antworten',
+    'set.cat.transfer': 'Übertragung',
+    'set.cat.general': 'Allgemein',
+    'set.cat.about': 'Info',
+    'set.version': 'Version',
     'toast.closeAsk': 'Wir fragen dich, wenn du das Fenster schließt.',
     'toast.closeTray': 'Wenn du das Fenster schließt, läuft die App neben der Uhr weiter.',
     'toast.closeQuit': 'Wenn du das Fenster schließt, wird die App beendet.',
@@ -2294,13 +2381,13 @@ function openDash() {
 function render() {
   if (!status) return;
   $('wizard').classList.toggle('hidden', mode !== 'wizard');
-  $('dash').classList.toggle('hidden', mode !== 'dash');
+  $('app').classList.toggle('hidden', mode !== 'dash');
   const ok = setupComplete() && status.running;
   $('chip').className = `chip ${ok ? 'ok' : 'warn'}${mode === 'dash' ? '' : ' hidden'}`;
   $('chip-text').textContent = ok ? t('chip.ok') : t('chip.warn');
   $('version').textContent = `v${status.version}`;
   if (mode === 'wizard') { renderWizard(); lastWizardKey = wizardKey(); }
-  else renderDash();
+  else renderShell();
 }
 
 // Dashboard ------------------------------------------------------------------
@@ -2342,17 +2429,31 @@ function guideText(g) {
   return t('guide.text', { date: esc(date), how, old });
 }
 
-// Recent questions, grouped by chat: each chat is a drawer with its turns
-// oldest first; the most recent chat sits on top and new chats open themselves.
-const chatOpen = new Set(); // chat keys the player expanded or collapsed
-const chatSeen = new Set(); // chats already rendered (so only new ones auto-open)
-const feedOpen = new Set(); // ids of answers shown in full
+// Shell state ------------------------------------------------------------------
+// The setup wizard (openWizard) sets mode back to 'wizard'; returning from it
+// lands on the view the user was on.
+let view = 'status';       // 'status' | 'history' | 'settings'
+let histSel = null;        // chat key selected in History
+let histQuery = '';        // History search text
+let settingsCat = 'ai';    // Settings category: ai | answers | transfer | general | about
+
+// Chat grouping shared by the Status activity list and the History view:
+// the most recent chat first, its turns newest first.
 const chatKey = (e) => `${e.chat || ''}\u0001${String(e.who || '').split(' (')[0]}`;
 const toolName = (x) => String(x).replace(/^get_/, '');
 
+function chatGroups(events) {
+  const groups = [];
+  const byKey = new Map();
+  for (const e of events) {
+    const key = chatKey(e);
+    if (!byKey.has(key)) { const g = { key, chat: e.chat, who: e.who, turns: [] }; byKey.set(key, g); groups.push(g); }
+    byKey.get(key).turns.push(e);
+  }
+  return groups;
+}
+
 function turnHtml(e) {
-  const long = !e.pending && String(e.answer || '').length > 220;
-  const open = feedOpen.has(e.id);
   const steps = (e.timeline || []).map((item) => item.kind === 'tool'
     ? `<div class="step">${t('dash.toolCall', { tool: esc(toolName(item.tool)) })}</div>`
     : `<div class="step">${t('dash.thought', { n: fmtSeconds(item.seconds) })}</div>`).join('');
@@ -2361,49 +2462,26 @@ function turnHtml(e) {
     <div class="q">${esc(e.question)}</div>
     ${steps}
     ${e.pending ? `<div class="a wait"><span class="spin"></span>${t('dash.thinking')}</div>`
-      : `<div class="a ${e.ok === false ? 'bad' : ''} ${long && !open ? 'clamp' : ''}">${esc(e.answer)}</div>
-        ${long ? `<button class="feed-toggle" data-feed="${esc(e.id)}">${open ? t('feed.collapse') : t('feed.expand')}</button>` : ''}`}
+      : `<div class="a ${e.ok === false ? 'bad' : ''}">${esc(e.answer)}</div>`}
   </li>`;
 }
 
-function chatDrawers(events) {
-  const groups = [];
-  const byKey = new Map();
-  for (const e of events) {
-    const key = chatKey(e);
-    if (!byKey.has(key)) { const g = { key, chat: e.chat, who: e.who, turns: [] }; byKey.set(key, g); groups.push(g); }
-    byKey.get(key).turns.push(e);
-  }
-  for (const g of groups) if (!chatSeen.has(g.key)) { chatSeen.add(g.key); chatOpen.add(g.key); }
-  return groups.map((g) => {
-    const open = chatOpen.has(g.key);
-    const last = g.turns[0];
-    return `<div class="chat">
-      <button class="chat-head" data-chat="${esc(g.key)}">
-        <span class="arrow ${open ? 'open' : ''}">▶</span>
-        <span class="t"><b>${esc(g.chat || g.who)}</b><span>${t('dash.turns', { n: g.turns.length })} · ${ago(last.time)}</span></span>
-        ${g.turns.some((x) => x.pending) ? '<span class="spin"></span>' : ''}
-      </button>
-      ${open ? `<div class="chat-body"><ul class="feed">${g.turns.slice().reverse().map(turnHtml).join('')}</ul></div>` : ''}
-    </div>`;
-  });
-}
+// Writes innerHTML only when it changed, so 2 s polling never disturbs focus.
+const setHtml = (el, html) => {
+  if (el._html === html) return false;
+  el._html = html;
+  el.innerHTML = html;
+  return true;
+};
 
-function renderDash() {
-  const s = status;
-  const ok = setupComplete() && s.running;
-  const p = ALL[s.ai.preset];
-  // mark: "ok" | "warn" | "off" | undefined — whether that setup step works.
-  const badge = (mark) => (mark ? `<i class="mark ${mark}" title="${esc(t(`mark.${mark}`))}">${mark === 'ok' ? ICON.check : mark === 'warn' || mark === 'bad' ? ICON.alert : ''}</i>` : '');
-  const row = (icon, title, sub, btn, mark) => `<div class="rowi"><span class="ic">${icon}${badge(mark)}</span><div class="t"><b>${title}</b><span>${sub}</span></div>${btn}</div>`;
-  const warnText = (text) => `<span style="color:var(--warn)">${text}</span>`;
-  const aiIssue = !p ? null : s.ai.issue === 'need-login' ? t('dash.needLogin') : s.ai.issue === 'need-ai' ? t('dash.needKey') : null;
-  // macOS: the TTS voice off and no permission to read the screen: questions can't get out.
-  const screenBlocked = isMacUI && voice && !voice.active && voice.screen === 'denied';
-  const ch = s.channel || {};
+// The question-delivery channel's state, shared by Status and Settings.
+function channelInfo() {
+  const ch = status.channel || {};
   const stripChosen = ch.chosen === 'strip';
   const readerDown = Boolean(ch.reader && ch.reader.up === false);
   const fallingBack = !stripChosen && Boolean(voice?.active) && ch.last === 'strip';
+  // macOS: the TTS voice off and no permission to read the screen: questions can't get out.
+  const screenBlocked = isMacUI && voice && !voice.active && voice.screen === 'denied';
   const via = ch.last === 'voice' ? t('dash.chViaVoice') : ch.last === 'strip' ? t('dash.chViaStrip') : ch.last === 'screenshot' ? t('dash.chViaShot') : null;
   const chDesc = stripChosen ? t('dash.chStripSub') : t('dash.chVoiceSub');
   let chMsg = null; // { sev: 'warn' | 'bad', text }
@@ -2420,13 +2498,12 @@ function renderDash() {
   else if (voice && voice.active) chMark = 'ok';
   else if (screenBlocked) { chMsg = { sev: 'warn', text: t('dash.screenNeeded') }; chMark = 'warn'; }
   else if (voice) { chMsg = { sev: 'warn', text: t('dash.chVoiceMissing') }; chMark = 'warn'; }
-  // The status line shares its row with the fix button, so evidence, caveats
-  // and the reader's reason show as a tooltip instead.
+  // The evidence, caveats and the reader's reason show as a tooltip so the
+  // status line and the fix buttons keep one row.
   const hintBits = [];
   if (via) hintBits.push(via);
   if (stripChosen && voice && voice.active) hintBits.push(t('dash.chStripNote'));
   if (readerDown && ch.reader.reason) hintBits.push(ch.reader.reason);
-  const chHint = hintBits.join(' · ');
   const chFix = (label, busy) => `<button class="btn primary small" data-act="voiceUpdate" ${busyAction ? 'disabled' : ''}>${spinner('voiceUpdate', label, busy)}</button>`;
   const chAct = chMsg ? [
     screenBlocked ? `<button class="btn primary small" data-act="screen">${spinner('screen', t('dash.screenOpen'), t('dash.screenOpen'))}</button>` : '',
@@ -2435,99 +2512,37 @@ function renderDash() {
     voice && !stripChosen && !voice.active && !screenBlocked ? chFix(isMacUI ? t('dash.voiceActivate') : t('dash.voiceInstall'), t('voice.activating')) : '',
     voice && !stripChosen && voice.active && fallingBack ? chFix(t('dash.chFix'), t('voice.activating')) : '',
   ].join('') : '';
-  const chanHtml = voice ? `
-    <div class="rowi chan">
-      <div class="c-top"><span class="ic">${ICON.hide}${badge(chMark)}</span><div class="t"><b>${t('dash.channel')}</b></div>
-        <div class="seg" role="radiogroup" aria-label="${esc(t('dash.channel'))}">
-          <button data-ch="strip" class="${stripChosen ? 'on' : ''}" role="radio" aria-checked="${stripChosen}">${t('dash.chOptStrip')}</button>
-          <button data-ch="voice" class="${stripChosen ? '' : 'on'}" role="radio" aria-checked="${!stripChosen}">${t('dash.chOptVoice')}</button>
-        </div></div>
-      <div class="c-desc"${chHint ? ` title="${esc(chHint)}"` : ''}>${chDesc}</div>
-      ${chMsg ? `<div class="c-status"><span class="msg ${chMsg.sev}">${chMsg.text}</span><div class="act">${chAct}</div></div>` : ''}
-    </div>` : '';
-  const essentials = [s.wow.valid, s.wow.addonInstalled, Boolean(p && !aiIssue)];
-  if (voiceStepNeeded() && voice) essentials.push(!voice.legacy && !screenBlocked && !readerDown);
-  const steps = essentials.length;
-  const ready = essentials.filter(Boolean).length;
-  const u = s.update;
-  const updating = u && ['available', 'downloading', 'ready'].includes(u.status);
-  const html = `
-    ${updating ? `<div class="callout info"><span class="ic">${ICON.info}</span><div><b>${t('upd.title', { v: esc(u.latest) })}</b><p>${t('upd.text')}</p>
-      <div class="links" style="margin-top:10px"><button class="btn primary small" data-act="update" ${busyAction || u.status === 'downloading' ? 'disabled' : ''}>${u.status === 'downloading' || busyAction === 'update' ? `<span class="spin"></span>${t('upd.downloading', { n: u.progress || 0 })}` : t('upd.now')}</button>
-      <a class="btn small" href="${esc(u.notesUrl)}" target="_blank" rel="noopener">${t('upd.notes')}</a></div></div></div>` : ''}
-    ${voice?.legacy ? `<div class="callout warn"><span class="ic">${ICON.alert}</span><div><b>${t('voice.legacyTitle')}</b>
-      <p>${voice.legacyReason === 'protect' ? t('voice.protectText') : t('voice.legacyText')}</p>
-      <div class="links" style="margin-top:10px"><button class="btn primary small" data-act="voiceUpdate" ${busyAction ? 'disabled' : ''}>${spinner('voiceUpdate', t('dash.voiceUpdateNow'), t('dash.voiceUpdating'))}</button></div></div></div>` : ''}
-    ${ok
-      ? callout('ok', t('dash.ok'), `${t('dash.okText')}${s.ai.preset === 'echo' ? ` ${t('dash.testMode')}` : ''}`)
-      : callout('warn', t('dash.missing'), esc(s.problem || t('dash.missingText')))}
-    <div class="section-head"><div class="section-title">${t('sec.essential')}</div>
-      <span class="count ${ready < steps ? 'warn' : ''}">${t('sec.ready', { n: ready, m: steps })}</span></div>
-    <p class="section-sub">${t('sec.essentialText')}</p>
-    <div class="rows">
-      ${row(ICON.game, t('dash.game'), s.wow.valid ? esc(s.wow.dir) : warnText(t('dash.notFound')), `<button class="btn small" data-open="game">${t('btn.change')}</button>`,
-        s.wow.valid ? 'ok' : 'warn')}
-      ${row(ICON.puzzle, t('dash.addon'), s.wow.addonInstalled ? t('dash.addonInstalled', { v: esc(s.wow.addonVersion) }) : warnText(t('dash.notInstalled')), `<button class="btn small" data-open="addon">${s.wow.addonInstalled ? t('btn.reinstall') : t('btn.install')}</button>`,
-        s.wow.addonInstalled ? 'ok' : 'warn')}
-      ${row(ICON.star, t('dash.ai'), p ? `${esc(p.name)}${modelLabel(s.ai.preset) ? ' · ' + esc(modelLabel(s.ai.preset)) : ''}${aiIssue ? ` · ${warnText(aiIssue)}` : ''}` : warnText(t('dash.notChosen')),
-        `<button class="btn small" data-open="ai">${s.ai.issue === 'need-login' ? t('dash.signIn') : t('btn.change')}</button>`,
-        p && !aiIssue ? 'ok' : 'warn')}
-      ${voiceStepNeeded() ? chanHtml : ''}
-    </div>
-    <div class="section-title">${t('sec.answers')}</div>
-    <p class="section-sub">${t('sec.answersText')}</p>
-    <div class="rows">
-      ${SEARCHES.includes(s.ai.preset) ?`<div class="rowi"><span class="ic">${ICON.spark}</span><div class="t"><b>${t('dash.web')}</b><span>${s.ai.webSearch ? t('dash.webOn') : t('dash.webOff')}</span></div>
-        <label class="switch" title="${esc(t('dash.web'))}"><input type="checkbox" id="web-search" ${s.ai.webSearch ? 'checked' : ''}><i></i></label></div>` : ''}
-      ${PULLS.includes(s.ai.preset) ?`<div class="rowi"><span class="ic">${ICON.download}</span><div class="t"><b>${t('dash.tools')}</b><span>${s.ai.contextTools ? t('dash.toolsOn') : t('dash.toolsOff')}</span></div>
-        <label class="switch" title="${esc(t('dash.tools'))}"><input type="checkbox" id="context-tools" ${s.ai.contextTools ? 'checked' : ''}><i></i></label></div>` : ''}
-      ${s.guide ? row(ICON.book, t('dash.guide'), guideText(s.guide),
-        s.guide.autoUpdate ? `<button class="btn small" data-act="guide">${spinner('guide', t('dash.guideCheck'), t('dash.guideChecking'))}</button>` : '') : ''}
-      ${row(ICON.notes, t('dash.notesTitle'), t('dash.notesText'), `<button class="btn small" data-act="knowledge">${t('dash.notesOpen')}</button>`)}
-    </div>
-    <div class="section-title">${t('sec.app')}</div>
-    <div class="rows">
-      ${u ? row(ICON.download, t('upd.row'), u.status === 'checking' ? t('upd.checking') : u.status === 'error' ? t('upd.error') : updating ? t('upd.title', { v: esc(u.latest) }) : u.status === 'latest' ? t('upd.latest', { v: esc(u.current) }) : t('upd.idle'),
-        updating ? '' : `<button class="btn small" data-act="updateCheck">${spinner('updateCheck', t('upd.check'), t('upd.checkingBtn'))}</button>`) : ''}
-      ${s.tray ? `<div class="rowi"><span class="ic"><img src="/icon.png" alt="" style="width:22px;height:22px"></span><div class="t"><b>${t('dash.close')}</b><span>${t('dash.closeText')}</span></div>
-        <select id="close-action" class="select" title="${esc(t('dash.close'))}">
-          <option value="ask" ${s.closeAction === 'ask' ? 'selected' : ''}>${t('dash.closeAsk')}</option>
-          <option value="tray" ${s.closeAction === 'tray' ? 'selected' : ''}>${t('dash.closeTray')}</option>
-          <option value="quit" ${s.closeAction === 'quit' ? 'selected' : ''}>${t('dash.closeQuit')}</option>
-        </select></div>` : ''}
-      ${s.autostart === null ? '' : `<div class="rowi"><span class="ic">${ICON.power}</span><div class="t"><b>${t('autostart')}</b><span>${t('dash.autostartText')}</span></div>
-        <label class="switch" title="${esc(t('autostart'))}"><input type="checkbox" id="autostart" ${s.autostart ? 'checked' : ''}><i></i></label></div>`}
-    </div>
-    <div class="section-head"><div class="section-title">${t('dash.recent')}</div>
-      ${s.events.length ? `<span class="count muted">${s.events.length}</span>` : ''}</div>
-    <div class="rows">${s.events.length ? chatDrawers(s.events).join('') : `<div class="empty">${t('dash.empty')}</div>`}</div>
-    <div class="section-title">${t('sec.more')}</div>
-    <div class="links">
-      <button class="btn small" data-act="wizard">${t('dash.wizard')}</button>
-      <button class="btn small" data-act="quit">${t('dash.quit')}</button>
-      <button class="btn small danger" data-act="uninstall">${t('dash.uninstall')}</button>
-    </div>
-    <p class="small faint" style="margin-top:18px">${s.tray ? t('dash.footTray') : t('dash.foot')}</p>`;
-  if ($('dash-inner')._html === html) return;
-  $('dash-inner')._html = html;
-  $('dash-inner').innerHTML = html;
-  document.querySelectorAll('[data-open]').forEach((b) => { b.onclick = () => openWizard(b.dataset.open, true); });
-  document.querySelectorAll('#dash [data-act]').forEach((b) => { b.onclick = () => ACTIONS[b.dataset.act](); });
-  bindAutostart();
-  bindWebSearch();
-  bindContextTools();
-  document.querySelectorAll('[data-feed]').forEach((b) => {
-    b.onclick = () => {
-      if (feedOpen.has(b.dataset.feed)) feedOpen.delete(b.dataset.feed); else feedOpen.add(b.dataset.feed);
-      renderDash();
-    };
+  const seg = `<div class="seg" role="radiogroup" aria-label="${esc(t('dash.channel'))}">
+    <button data-ch="strip" class="${stripChosen ? 'on' : ''}" role="radio" aria-checked="${stripChosen}">${t('dash.chOptStrip')}</button>
+    <button data-ch="voice" class="${stripChosen ? '' : 'on'}" role="radio" aria-checked="${!stripChosen}">${t('dash.chOptVoice')}</button>
+  </div>`;
+  return { stripChosen, readerDown, fallingBack, screenBlocked, chMsg, chMark: chMark || 'off', chDesc, chHint: hintBits.join(' · '), chAct, seg };
+}
+
+function renderShell() {
+  document.querySelectorAll('#viewnav .navbtn').forEach((b) => {
+    b.textContent = t(`nav.${b.dataset.view}`);
+    b.classList.toggle('on', b.dataset.view === view);
+    if (b.dataset.view === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
-  document.querySelectorAll('[data-chat]').forEach((b) => {
-    b.onclick = () => {
-      if (chatOpen.has(b.dataset.chat)) chatOpen.delete(b.dataset.chat); else chatOpen.add(b.dataset.chat);
-      renderDash();
-    };
-  });
+  for (const v of ['status', 'history', 'settings']) $(`view-${v}`).classList.toggle('hidden', v !== view);
+  if (view === 'status') renderStatus();
+  else if (view === 'history') renderHistory();
+  else renderSettings();
+  bindShell();
+}
+
+document.querySelectorAll('#viewnav .navbtn').forEach((b) => { b.onclick = () => { view = b.dataset.view; render(); }; });
+
+function bindShell() {
+  document.querySelectorAll('#app [data-open]').forEach((b) => { b.onclick = () => openWizard(b.dataset.open, true); });
+  document.querySelectorAll('#app [data-act]').forEach((b) => { b.onclick = () => ACTIONS[b.dataset.act](); });
+  document.querySelectorAll('#app .navbtn[data-viewgo]').forEach((b) => { b.onclick = () => { view = b.dataset.viewgo; render(); }; });
+  document.querySelectorAll('#app .cats .navbtn').forEach((b) => { b.onclick = () => { settingsCat = b.dataset.cat; render(); }; });
+  document.querySelectorAll('#app [data-hopen]').forEach((b) => { b.onclick = () => { histSel = b.dataset.hopen; view = 'history'; render(); }; });
+  document.querySelectorAll('#app [data-hselect]').forEach((b) => { b.onclick = () => { histSel = b.dataset.hselect; render(); }; });
+  const q = $('hist-q');
+  if (q) q.oninput = () => { histQuery = q.value; render(); };
   const ca = $('close-action');
   if (ca) ca.onchange = async () => {
     try {
@@ -2536,7 +2551,7 @@ function renderDash() {
     } catch (e) { toast('bad', esc(e.message)); }
     await refresh(true);
   };
-  document.querySelectorAll('#dash .seg button[data-ch]').forEach((b) => {
+  document.querySelectorAll('#app [data-ch]').forEach((b) => {
     b.onclick = async () => {
       if (b.classList.contains('on')) return;
       try {
@@ -2546,6 +2561,159 @@ function renderDash() {
       await refresh(true);
     };
   });
+  bindAutostart();
+  bindWebSearch();
+  bindContextTools();
+}
+
+const warnText = (text) => `<span style="color:var(--warn)">${text}</span>`;
+
+// Status: one line per component, one Issues block while anything needs a fix,
+// and the latest conversations. When all is well, Issues is simply absent.
+function renderStatus() {
+  const s = status;
+  const ok = setupComplete() && s.running;
+  const p = ALL[s.ai.preset];
+  const ci = channelInfo();
+  const aiIssue = !p ? null : s.ai.issue === 'need-login' ? t('dash.needLogin') : s.ai.issue === 'need-ai' ? t('dash.needKey') : null;
+  const u = s.update;
+  const updating = u && ['available', 'downloading', 'ready'].includes(u.status);
+  const groups = chatGroups(s.events);
+  const stRow = (name, mark, state, action) => `<div class="strow"><b class="n">${name}</b>
+    <span class="s"><span class="sdot ${mark}"></span><span class="txt">${state}</span></span>
+    ${action ? `<span class="st-act">${action}</span>` : ''}</div>`;
+  const issue = (sev, msg, act = '') => `<div class="issue ${sev}"><span class="msg">${msg}</span>${act ? `<span class="acts">${act}</span>` : ''}</div>`;
+  const issues = [];
+  if (!ok) issues.push(issue('warn', esc(s.problem || t('dash.missingText'))));
+  if (aiIssue) issues.push(issue('bad', `${esc(p?.name)}: ${esc(aiIssue)}`,
+    `<button class="btn primary small" data-open="ai">${s.ai.issue === 'need-login' ? t('dash.signIn') : t('btn.change')}</button>`));
+  if (updating) issues.push(issue('info', `<b>${t('upd.title', { v: esc(u.latest) })}</b> ${t('upd.text')}`,
+    `<button class="btn primary small" data-act="update" ${busyAction || u.status === 'downloading' ? 'disabled' : ''}>${u.status === 'downloading' || busyAction === 'update' ? `<span class="spin"></span>${t('upd.downloading', { n: u.progress || 0 })}` : t('upd.now')}</button>
+     <a class="btn small" href="${esc(u.notesUrl)}" target="_blank" rel="noopener">${t('upd.notes')}</a>`));
+  if (voice?.legacy) issues.push(issue('warn', voice.legacyReason === 'protect' ? t('voice.protectText') : t('voice.legacyText'),
+    `<button class="btn primary small" data-act="voiceUpdate" ${busyAction ? 'disabled' : ''}>${spinner('voiceUpdate', t('dash.voiceUpdateNow'), t('dash.voiceUpdating'))}</button>`));
+  if (ci.chMsg) issues.push(issue(ci.chMsg.sev, ci.chMsg.text, ci.chAct));
+  if (ok && s.ai.preset === 'echo') issues.push(issue('info', t('dash.testMode')));
+  const activity = groups.length ? groups.slice(0, 5).map((g) => {
+    const last = g.turns[0];
+    const st = last.pending ? `<span class="spin"></span>${t('dash.thinking')}`
+      : last.ok === false ? t('hist.error')
+      : `${t('hist.answered')} · ${t('dash.turns', { n: g.turns.length })}`;
+    return `<button class="arow" data-hopen="${esc(g.key)}">
+      <span class="tm">${ago(last.time)}</span><span class="q">${esc(last.question)}</span>
+      <span class="st ${last.ok === false ? 'bad' : ''}">${st}</span></button>`;
+  }).join('') : `<div class="empty">${t('dash.empty')}</div>`;
+  setHtml($('view-status'), `<div class="view-inner">
+    <div class="section-title">${t('nav.status')}</div>
+    <div class="stable">
+      ${stRow(t('dash.game'), s.wow.valid ? 'ok' : 'warn', s.wow.valid ? esc(s.wow.dir) : warnText(t('dash.notFound')),
+        `<button class="btn small" data-open="game">${t('btn.change')}</button>`)}
+      ${stRow(t('dash.addon'), s.wow.addonInstalled ? 'ok' : 'warn', s.wow.addonInstalled ? t('dash.addonInstalled', { v: esc(s.wow.addonVersion) }) : warnText(t('dash.notInstalled')),
+        `<button class="btn small" data-open="addon">${s.wow.addonInstalled ? t('btn.reinstall') : t('btn.install')}</button>`)}
+      ${stRow(t('st.aiProvider'), p && !aiIssue ? 'ok' : 'warn',
+        p ? `${esc(p.name)}${modelLabel(s.ai.preset) ? ' · ' + esc(modelLabel(s.ai.preset)) : ''}${aiIssue ? ` · ${warnText(aiIssue)}` : ''}` : warnText(t('dash.notChosen')),
+        `<button class="btn small" data-open="ai">${s.ai.issue === 'need-login' ? t('dash.signIn') : t('btn.change')}</button>`)}
+      ${voice ? stRow(t('dash.channel'), ci.chMark,
+        `${ci.stripChosen ? t('dash.chOptStrip') : t('dash.chOptVoice')}${ci.via ? ` · ${ci.via}` : ''}`, ci.seg) : ''}
+    </div>
+    ${issues.length ? `<div class="section-title">${t('st.issues')}</div><div class="stable">${issues.join('')}</div>` : ''}
+    <div class="section-head"><div class="section-title">${t('dash.recent')}</div>
+      ${groups.length ? `<button class="btn ghost small" data-viewgo="history">${t('st.viewAll')} →</button>` : ''}</div>
+    <div class="stable">${activity}</div>
+    <p class="small faint" style="margin-top:18px">${s.tray ? t('dash.footTray') : t('dash.foot')}</p>
+  </div>`);
+}
+
+// History: conversations on the left (the newest first), the selected
+// conversation on the right with its turns oldest first and answers unclamped.
+function renderHistory() {
+  const el = $('view-history');
+  const focusId = document.activeElement?.id;
+  const qEl = $('hist-q');
+  const sel = qEl && focusId === 'hist-q' ? [qEl.selectionStart, qEl.selectionEnd] : null;
+  const word = histQuery.trim().toLowerCase();
+  const groups = chatGroups(status.events).filter((g) =>
+    !word || g.turns.some((e) => `${e.question} ${e.answer}`.toLowerCase().includes(word)));
+  if (!groups.some((g) => g.key === histSel)) histSel = groups[0]?.key ?? null;
+  const selGroup = groups.find((g) => g.key === histSel);
+  if (setHtml(el, `<div class="view-inner">
+    <div class="hbar"><input type="text" id="hist-q" placeholder="${esc(t('hist.search'))}" value="${esc(histQuery)}"></div>
+    <div class="hist">
+      <div class="hlist">${groups.length ? groups.map((g) => {
+        const last = g.turns[0];
+        return `<button class="hitem ${g.key === histSel ? 'on' : ''}" data-hselect="${esc(g.key)}">
+          <b>${esc(g.chat || g.who)}</b><span>${t('dash.turns', { n: g.turns.length })} · ${ago(last.time)}${last.pending ? ` · <i>${t('dash.thinking')}</i>` : ''}</span></button>`;
+      }).join('') : `<div class="empty">${t('hist.none')}</div>`}</div>
+      <div class="hdetail">${selGroup ? `<ul class="feed">${selGroup.turns.slice().reverse().map(turnHtml).join('')}</ul>` : `<div class="empty">${t('dash.empty')}</div>`}</div>
+    </div>
+  </div>`)) {
+    const nq = $('hist-q');
+    if (nq && focusId === 'hist-q') { nq.focus(); if (sel && sel[0] !== null) nq.setSelectionRange(sel[0], sel[1]); }
+  }
+}
+
+const SET_CATS = ['ai', 'answers', 'transfer', 'general', 'about'];
+
+// Settings: category list + panel. The wizard owns guided flows (changing the
+// AI, installing the add-on or the voice); the panels hold the quick controls.
+function renderSettings() {
+  const s = status;
+  const p = ALL[s.ai.preset];
+  const ci = channelInfo();
+  const u = s.update;
+  const updating = u && ['available', 'downloading', 'ready'].includes(u.status);
+  const aiIssue = !p ? null : s.ai.issue === 'need-login' ? t('dash.needLogin') : s.ai.issue === 'need-ai' ? t('dash.needKey') : null;
+  let panel = '';
+  if (settingsCat === 'ai') {
+    const aiSub = p ? `${modelLabel(s.ai.preset) ? esc(modelLabel(s.ai.preset)) : ''}${aiIssue ? `${p && modelLabel(s.ai.preset) ? ' · ' : ''}${warnText(aiIssue)}` : ''}` : warnText(t('dash.notChosen'));
+    panel = `<div class="rows"><div class="rowi"><div class="t"><b>${p ? esc(p.name) : warnText(t('dash.notChosen'))}</b>
+      ${aiSub ? `<span>${aiSub}</span>` : ''}</div>
+      <button class="btn small" data-open="ai">${s.ai.issue === 'need-login' ? t('dash.signIn') : t('btn.change')}</button></div></div>`;
+  } else if (settingsCat === 'answers') {
+    panel = `<div class="rows">
+      ${SEARCHES.includes(s.ai.preset) ? `<div class="rowi"><div class="t"><b>${t('dash.web')}</b><span>${s.ai.webSearch ? t('dash.webOn') : t('dash.webOff')}</span></div>
+        <label class="switch" title="${esc(t('dash.web'))}"><input type="checkbox" id="web-search" ${s.ai.webSearch ? 'checked' : ''}><i></i></label></div>` : ''}
+      ${PULLS.includes(s.ai.preset) ? `<div class="rowi"><div class="t"><b>${t('dash.tools')}</b><span>${s.ai.contextTools ? t('dash.toolsOn') : t('dash.toolsOff')}</span></div>
+        <label class="switch" title="${esc(t('dash.tools'))}"><input type="checkbox" id="context-tools" ${s.ai.contextTools ? 'checked' : ''}><i></i></label></div>` : ''}
+      ${s.guide ? `<div class="rowi"><div class="t"><b>${t('dash.guide')}</b><span>${guideText(s.guide)}</span></div>
+        ${s.guide.autoUpdate ? `<button class="btn small" data-act="guide">${spinner('guide', t('dash.guideCheck'), t('dash.guideChecking'))}</button>` : ''}</div>` : ''}
+      <div class="rowi"><div class="t"><b>${t('dash.notesTitle')}</b><span>${t('dash.notesText')}</span></div>
+        <button class="btn small" data-act="knowledge">${t('dash.notesOpen')}</button></div>
+    </div>`;
+  } else if (settingsCat === 'transfer') {
+    panel = voice ? `<div class="rows"><div class="rowi chan">
+      <div class="c-top"><span class="ic">${ICON.hide}</span><div class="t"><b>${t('dash.channel')}</b></div>${ci.seg}</div>
+      <div class="c-desc"${ci.chHint ? ` title="${esc(ci.chHint)}"` : ''}>${ci.chDesc}</div>
+      ${ci.chMsg ? `<div class="c-status"><span class="msg ${ci.chMsg.sev}">${ci.chMsg.text}</span><div class="act">${ci.chAct}</div></div>` : ''}
+    </div></div>` : '';
+  } else if (settingsCat === 'general') {
+    panel = `<div class="rows">
+      ${u ? `<div class="rowi"><div class="t"><b>${t('upd.row')}</b><span>${u.status === 'checking' ? t('upd.checking') : u.status === 'error' ? t('upd.error') : updating ? t('upd.title', { v: esc(u.latest) }) : u.status === 'latest' ? t('upd.latest', { v: esc(u.current) }) : t('upd.idle')}</span></div>
+        ${updating ? (u.status === 'downloading' ? `<button class="btn primary small" disabled><span class="spin"></span>${t('upd.downloading', { n: u.progress || 0 })}</button>` : `<button class="btn primary small" data-act="update" ${busyAction ? 'disabled' : ''}>${t('upd.now')}</button>`) : `<button class="btn small" data-act="updateCheck">${spinner('updateCheck', t('upd.check'), t('upd.checkingBtn'))}</button>`}</div>` : ''}
+      ${s.tray ? `<div class="rowi"><div class="t"><b>${t('dash.close')}</b><span>${t('dash.closeText')}</span></div>
+        <select id="close-action" class="select" title="${esc(t('dash.close'))}">
+          <option value="ask" ${s.closeAction === 'ask' ? 'selected' : ''}>${t('dash.closeAsk')}</option>
+          <option value="tray" ${s.closeAction === 'tray' ? 'selected' : ''}>${t('dash.closeTray')}</option>
+          <option value="quit" ${s.closeAction === 'quit' ? 'selected' : ''}>${t('dash.closeQuit')}</option>
+        </select></div>` : ''}
+      ${s.autostart === null ? '' : `<div class="rowi"><div class="t"><b>${t('autostart')}</b><span>${t('dash.autostartText')}</span></div>
+        <label class="switch" title="${esc(t('autostart'))}"><input type="checkbox" id="autostart" ${s.autostart ? 'checked' : ''}><i></i></label></div>`}
+    </div>`;
+  } else {
+    panel = `<div class="rows"><div class="rowi"><div class="t"><b>${t('set.version')}</b></div>
+      <span class="muted">v${esc(s.version)}</span></div></div>
+      <div class="section-title" style="margin-top:22px">${t('sec.more')}</div>
+      <div class="links">
+        <button class="btn small" data-act="wizard">${t('dash.wizard')}</button>
+        <button class="btn small" data-act="quit">${t('dash.quit')}</button>
+      </div>
+      <div class="danger-zone"><button class="btn small danger" data-act="uninstall">${t('dash.uninstall')}</button></div>`;
+  }
+  setHtml($('view-settings'), `<div class="sett">
+    <nav class="cats" aria-label="${esc(t('nav.settings'))}">${SET_CATS.map((c) =>
+      `<button class="navbtn ${settingsCat === c ? 'on' : ''}" data-cat="${c}">${t(`set.cat.${c}`)}</button>`).join('')}</nav>
+    <div class="panel">${panel}</div>
+  </div>`);
 }
 
 function bindWebSearch() {
