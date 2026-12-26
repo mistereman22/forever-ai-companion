@@ -1,15 +1,18 @@
 # Companion Dashboard Redesign
 
 Files: `companion/src/app/ui.html` (UI and rendering in `renderDash()`).
-On Windows the app has no window of its own: `system.js → openWindow` starts
-`msedge --app=<url> --window-size=1280,720`, and macOS gets a native `NSWindow`
-(`macos/App.swift`). The flag only applies when the launch starts the Edge
-process; joining an already-running Edge ignores it (verified on real Edge), so
-`ui.html` sizes the window itself on load — the default or the size the user
-left it at, kept in `localStorage` — and skips the resize while maximized.
-(An earlier attempt to force the default with a dedicated `--user-data-dir`
-was reverted: a fresh Edge profile auto-signs in with the Microsoft account
-registered on the device, which users rightly read as an intrusion.)
+The window is native on both platforms: Windows runs a small WebView2 host
+(`windows/Host.cs`, §8), macOS a Swift `NSWindow` (`macos/App.swift`); both
+open at 1280×720 and remember the size the user leaves them. `system.js →
+openWindow` keeps a four-line fallback to `msedge --app=<url>
+--window-size=1280,720` for machines without the WebView2 runtime. Geometry
+on that path is Edge's business — the flag is ignored whenever the launch
+joins an already-running Edge (verified on real Edge) — and is deliberately
+not worked around: the fallback is never meant to be the everyday window.
+(Early builds used the Edge window as the primary and tried to force sizing
+first with a dedicated `--user-data-dir` — reverted, a fresh Edge profile
+auto-signs in with the device's Microsoft account — then with page-side
+`resizeTo`, removed together with §8.)
 
 ## 1. The core problem
 
@@ -220,8 +223,8 @@ the update state when the user goes looking.
 
 Windows traditionally has no app window of its own: `openWindow` starts
 `msedge --app=<url>`, and every profile prompt, ignored size flag and
-taskbar quirk that comes with it (see the popup incident and §7's sizing
-workaround). The prototype replaces that with a real native window:
+taskbar quirk that comes with it (see the popup incident at the top of this
+doc). The app replaces that with a real native window:
 
 - `windows/Host.cs` — a WinForms form hosting WebView2: our title/icon,
   1280×720 default with the last size restored from
@@ -248,5 +251,4 @@ This is now the default on Windows when the WebView2 runtime is present;
 Still open before this ships as the default: gate the host close on the
 close behavior (the tray "ask" question), keep a maximized window
 maximized, copy the DLLs during self-install so packaged builds ship them,
-embed Host.cs through `assets.js` for the single-file exe, and decide
-where size memory lives when page-side sizing is off under `__faicNative`.
+and embed Host.cs through `assets.js` for the single-file exe.

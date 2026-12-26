@@ -3047,37 +3047,6 @@ async function refresh(force = false) {
   render();
 }
 
-// Window sizing (Windows): the window is an Edge app window, and Edge ignores
-// --window-size whenever the launch joins an Edge that is already running, so
-// the page sizes the window itself and remembers the size the user leaves it.
-// macOS gets a native window (macos/App.swift) and is skipped by the UA test.
-(function ownWindowSize() {
-  if (window.__faicNative) return; // native hosts size their own window
-  if (!/Windows/.test(navigator.userAgent) || !/Edg\//.test(navigator.userAgent)) return;
-  const KEY = 'faic.window-size';
-  const DEFAULT = [1280, 720];
-  let want = DEFAULT;
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY));
-    if (Array.isArray(v) && v.length === 2 && v.every(Number.isFinite)) want = v;
-  } catch { /* first run */ }
-  const maximized = outerWidth >= screen.availWidth && outerHeight >= screen.availHeight;
-  if (!maximized && Math.abs(outerWidth - want[0]) + Math.abs(outerHeight - want[1]) > 30) {
-    try { resizeTo(want[0], want[1]); } catch { /* not permitted */ }
-  }
-  let last = `${outerWidth}x${outerHeight}`;
-  let timer = null;
-  addEventListener('resize', () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      const size = `${outerWidth}x${outerHeight}`;
-      if (size === last) return;
-      last = size;
-      try { localStorage.setItem(KEY, JSON.stringify([outerWidth, outerHeight])); } catch { /* private */ }
-    }, 600);
-  });
-})();
-
 // Closing the window: the app decides (ask / keep running / quit). A reload
 // sends this too, but the app waits and sees the page come back.
 window.addEventListener('pagehide', () => {
