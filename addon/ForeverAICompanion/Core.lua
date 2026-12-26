@@ -268,10 +268,15 @@ function Core:BuildFrame(req, step, maxBytes, extra)
   local t1 = now()
   local charData = self:CharData() or {}
   local acked = charData.acked or {}
-  -- Enable Wire v3 compact encoding once the companion has confirmed its local
-  -- CASC database matches this client's build.
+  -- Enable Wire v3 compact encoding whenever the companion signals `sig/db-ready.wav`
+  -- or has confirmed its local CASC database matches this client's build (account-wide
+  -- SavedVariables fallback for muted clients).
   local clientBuild = snap.client and tostring(snap.client.build or "") or ""
-  local useCompact = (req.forceCompact == true) or (clientBuild ~= "" and tostring(charData.dbBuild or "") == clientBuild)
+  local beaconDbReady = ns.Live and ns.Live.DbReady and ns.Live:DbReady() or false
+  local savedDbBuild = (ns.db and ns.db.dbBuild) or charData.dbBuild
+  local useCompact = (req.forceCompact == true)
+    or beaconDbReady
+    or (clientBuild ~= "" and tostring(savedDbBuild or "") == clientBuild)
   if useCompact then
     req.v = 3
     req.compact = true
@@ -682,11 +687,11 @@ function Core:ApplyInbox(inbox)
     data.acked = nil
   end
   -- Companion advertises the game build its local CASC DB has indexed so the
-  -- addon can safely switch to compact Wire v3 tuples.
+  -- addon can safely switch to compact Wire v3 tuples even when sound is muted.
   if inbox.dbBuild then
     local buildStr = tostring(inbox.dbBuild)
-    if data.dbBuild ~= buildStr then
-      data.dbBuild = buildStr
+    if ns.db and ns.db.dbBuild ~= buildStr then
+      ns.db.dbBuild = buildStr
       data.acked = nil
     end
   end

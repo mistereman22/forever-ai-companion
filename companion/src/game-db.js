@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import { cacheStamp, gameDataDir, openInstall } from './casc.js';
+import { buildConfigs, cacheStamp, gameDataDir, openInstall } from './casc.js';
 import { cacheFile, candidateKeys, merge, readCache } from './hotfix.js';
 import { decodeInlineRow, decodeRow, readTable } from './wdc5.js';
 import {
@@ -943,6 +943,42 @@ export function readGameDbItemNames(dataDir) {
   } finally {
     db.close();
   }
+}
+
+// Cheap, cached check used by beacon.js (every 3 s) to drive `sig/db-ready.wav`:
+// true iff `game-data.sqlite` exists and its indexed build matches the newest
+// CASC build configuration on disk (so a WoW patch flips it false immediately
+// until re-indexing completes).
+let readyCache = { key: '', ready: false };
+export function isGameDbReadyForInstall(wowDir, dataDir) {
+  if (!wowDir || !dataDir) return false;
+  const file = gameDbFile(dataDir);
+  let dbStamp;
+  try {
+    const s = fs.statSync(file);
+    dbStamp = `${Math.round(s.mtimeMs)}-${s.size}`;
+  } catch {
+    return false;
+  }
+  const gDir = gameDataDir(wowDir);
+  if (!gDir) return false;
+  const cfgStamp = cacheStamp(gDir);
+  const key = `${file}|${dbStamp}|${gDir}|${cfgStamp}`;
+  if (readyCache.key === key) return readyCache.ready;
+
+  let ready = false;
+  const db = openGameDb(file);
+  if (db) {
+    try {
+      const dbBuild = Number(db.meta().build) || 0;
+      const newestBuild = buildConfigs(gDir)[0]?.build || 0;
+      ready = dbBuild > 0 && newestBuild > 0 && dbBuild === newestBuild;
+    } finally {
+      db.close();
+    }
+  }
+  readyCache = { key, ready };
+  return ready;
 }
 
 // Opens (creating if needed) a writable SQLite handle for background indexing.

@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { EFFORTS, PRESETS, env, normalizeBaseUrl, presetEffort, envVar, loadConfig, readUserConfig, saveConfig, wowPaths } from '../config.js';
 import { startBeacon } from '../beacon.js';
+import { isGameDbReadyForInstall } from '../game-db.js';
 import { findWowDirs, isWowRunningAsync, normalizeWowDir } from '../detect.js';
 import {
   bundledAddonVersion, ensureAddon, finishLegacyMigration, hasLegacyAddon, install, installedAddonVersion, isAddonInstalled,
@@ -292,6 +293,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     paths: () => (addonOk() ? wowPaths(cfg.wowDir) : null),
     reason: notReadyReason,
     stripOnly: () => cfg.channel === 'strip',
+    dbReady: () => Boolean(cfg.wowDir && isGameDbReadyForInstall(cfg.wowDir, env.dataDir)),
     log,
   });
   checkLogin();

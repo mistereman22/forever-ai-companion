@@ -158,7 +158,7 @@ function Live:AppState()
   return self.app and self.app.state or "checking"
 end
 
-local STATUS_FILES = { "ok", "st", "beat1", "beat2", "need-ai", "need-login", "problem", "strip" }
+local STATUS_FILES = { "ok", "st", "beat1", "beat2", "need-ai", "need-login", "problem", "strip", "db-ready" }
 
 -- Checks the status files (at once, or a moment later on a Mac) and updates
 -- the state. Returns the state known so far.
@@ -187,6 +187,7 @@ function Live:ApplyAppCheck(plays)
   end
   app.lastCheck = now
   app.stripOnly = (not self.noSignals) and plays("strip") or false
+  app.dbReady = (not self.noSignals) and plays("db-ready") or false
   if self.noSignals then
     app.state = "unknown"
   elseif not plays("ok") then
@@ -227,6 +228,11 @@ end
 -- True while the app chose the on-screen line (sig/strip.wav).
 function Live:StripOnly()
   return (self.app and self.app.stripOnly) or false
+end
+
+-- True while the app's local game-data.sqlite matches this install's build (sig/db-ready.wav).
+function Live:DbReady()
+  return (self.app and self.app.dbReady) or false
 end
 
 -- Fields every request carries so the companion knows which signal to ring.
