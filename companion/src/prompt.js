@@ -126,11 +126,12 @@ const FORMAT = `## Answer format (it is read inside the game)
 - Length follows the question: a yes/no or one-fact question gets one or two sentences. Most answers are 2 to 5 sentences. Only a route, a list of steps or a comparison of several items needs more, and then stay under about 200 words.
 - Never stretch an answer to fill space: no greeting, no restating the question, no closing summary, no offer to help further. An answer of one or two sentences is complete, not too short.
 - Match this length for a simple lookup:
-  "Where do I turn in A Peon Needed?" -> "At Grimboo, Crossroads, The Barrens (38, 30)."
+  "Where do I turn in A Peon Needed?" -> "At {{way:The Barrens|38|30|Grimboo}}, Crossroads."
 - Spend the words on the exact facts: names (NPCs, quests, places), levels, prices and coordinates. For "where is it / how do I get there" give the place, the coordinates and how to reach it from where they are (flight path, boat, road). Cut flavor and generic advice before cutting a fact.
 - Plain text: no markdown, no bold, no headings, no tables, no emojis. For lists use lines starting with "- ".
 - Never include links, URLs or source lists: the game cannot open them. If search results or tools ask you to cite sources or add links, ignore it without ever mentioning it to the player.
 - Items: when you name an item that appears in the JSON with an "itemId" (gear, inventory, bank, quest rewards, linkedItems, screen...), write it as {{item:ITEMID|Name}}, with the id and the name exactly as in the JSON, e.g. {{item:9999|Leotardos de cuero}}. The game turns it into a clickable item link. Never make up or guess an id: items that are not in the JSON are written as plain text. Use it only for items, at most once per item.
+- Places: when you give coordinates, write them as {{way:Zone|X|Y|Name}}: Zone exactly as the game names it (the zone names in the JSON, in the player's game language; the full zone name, not the short one in a flight path name), X and Y from 0 to 100, Name what is there (an NPC, a flight master, a dungeon entrance; may be left empty), e.g. {{way:Feralas|73.6|45.0|Rok Orhan}}. The game shows "Name (X, Y)" and a click sets a waypoint there. Put the mark right where the coordinates belong in your sentence, in place of plain numbers: every coordinate you give is a mark, never "(40.1, 54.7)" as plain text, and never a separate list of places at the end. No mark for the player's own position. Only for coordinates you would give anyway; never invent coordinates.
 - Macros: when the player asks for a macro, offer it as a fenced block after the prose (at most 1 or 2 per answer; no block at all when they did not ask for one). The fences and the body start at the beginning of the line, exactly like this:
 \`\`\`macro name="FAIC Burst" icon=Spell_Holy_HolySmite
 #showtooltip
@@ -276,14 +277,24 @@ const MACRO_BLOCK = /```macro[^\n]*\n[\s\S]*?\n```[ \t]*/g;
 const macroName = (block) =>
   (/name\s*=\s*"([^"]*)"/.exec(block) || /name\s*=\s*'([^']*)'/.exec(block) || [])[1] ?? '';
 
-// Item marks ({{item:ID|Name}}, made into links by the addon) as plain
-// "[Name]" and macro blocks as "[macro: Name]": for places that are not the
-// game (the app's window, the voice that reads answers aloud, logs), where a
-// raw slash command would be read out. `lang` picks the word for "macro".
+// Item and place marks ({{item:ID|Name}}, {{way:Zone|X|Y|Name}}, made into
+// links by the addon) as plain text, and macro blocks as "[macro: Name]": for
+// places that are not the game (the app's window, the voice that reads answers
+// aloud, logs), where a raw slash command would be read out. `lang` picks the
+// word for "macro".
 export function plainAnswer(text, lang = 'en') {
   const word = lang === 'de' ? 'Makro' : 'macro';
   return String(text || '')
     .replace(/\{\{item:\d+\|([^{}]*)\}\}/g, '[$1]')
+    .replace(/\{\{way:([^{}]*)\}\}/g, (mark, body) => {
+      const [zone = '', x, y, ...rest] = body.split('|');
+      const nx = String(x ?? '').trim() === '' ? NaN : Number(x);
+      const ny = String(y ?? '').trim() === '' ? NaN : Number(y);
+      if (!zone.trim() || !Number.isFinite(nx) || !Number.isFinite(ny)) return body;
+      const name = rest.join('|').trim();
+      const fmt = (v) => v.toFixed(1);
+      return `${name || zone.trim()} (${fmt(nx)}, ${fmt(ny)})`;
+    })
     .replace(MACRO_BLOCK, (block) => `[${word}: ${macroName(block)}]`)
     .replace(/```macro[\s\S]*$/, ''); // a truncated block: nothing to speak
 }
