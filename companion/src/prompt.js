@@ -68,7 +68,7 @@ const DATA_INTRO_TOOLS = `The question comes with a JSON of the character's stat
 const LOCAL_TOOLS_DOC = `
 - get_prices: auction house prices from the player's own Auctionator database: per item, one entry per auction suffix plus a summary entry, each with price, quantity and age, plus vendor prices, per realm (the answer names which). No averages or price history, so quote the entries; use it when the item is not on screen.
 - inspect_items: bag triage (bagGroup: "all" / "quest" / "reagents" / "boe") or multi-item lookup joined with quests, professions, equipped gear and Auctionator prices.
-- inspect_quest: quest details, full upstream/downstream chain with player progress, remaining XP/rewards, NPC coordinates, and escort / boss-order notes.
+- inspect_quest: quest details, full upstream/downstream chain with player progress, remaining XP/rewards, NPC coordinates, and escort / boss-order hints.
 - check_quest_eligibility: deterministic prerequisite audit for one quest or every quest an NPC starts.
 - find_recipes: recipes from the game DB with live craftable counts from bags/bank, skill-up colors, and learned status when available.`;
 
@@ -174,7 +174,7 @@ const builtinTopics = parseTopics(foreverGuide(TOPICS_FILE));
 
 export function loadKnowledge(dir = path.join(env.dataDir, 'knowledge')) {
   if (!fs.existsSync(dir)) return '';
-  const skip = new Set(['readme.md', 'leeme.md', 'quest-notes.json']);
+  const skip = new Set(['readme.md', 'leeme.md']);
   const files = fs.readdirSync(dir)
     .filter((f) => /\.(md|txt|json)$/i.test(f) && !f.startsWith('_') && !skip.has(f.toLowerCase()))
     .sort();

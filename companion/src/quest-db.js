@@ -2,15 +2,12 @@
 //
 // Reads baked QuestieDB addons (`Interface\AddOns\QuestieDB\QuestieDB_Forever.toc`
 // or `QuestieDB.toc`) directly via base64 + CBOR (`cbor.js`) with zero Lua
-// runtime needed, plus QuestieDB's QuestXP tables and curated `quest-notes.json`.
-import crypto from 'node:crypto';
+// runtime needed, plus QuestieDB's QuestXP tables.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
 import { decodeCbor } from './cbor.js';
-
-export const QUEST_NOTES_FILE = 'quest-notes.json';
 
 const toStr = (v) => {
   if (typeof v === 'string') return v;
@@ -386,57 +383,6 @@ export function ingestQuestieIntoDb(db, { wowDir, force = false, log = () => {} 
     const warn = parsed.decodeFailures ? ` (${parsed.decodeFailures} CBOR field decode failure(s))` : '';
     log(`game-db: indexed QuestieDB (${parsed.flavor}) — ${parsed.quests.size} quests, ${parsed.npcs.size} NPCs, ${parsed.items.size} items${warn}`);
     return { ok: true, counts: { quests: parsed.quests.size, npcs: parsed.npcs.size, items: parsed.items.size } };
-  } catch (e) {
-    db.exec('ROLLBACK');
-    return { ok: false, error: e.message };
-  }
-}
-
-// --- Curated quest notes (escorts, boss-order, missables) -------------------------------------
-
-export function parseQuestNotes(text) {
-  let doc;
-  try { doc = JSON.parse(String(text || '')); } catch { return null; }
-  if (!doc || typeof doc !== 'object' || !doc.notes || typeof doc.notes !== 'object') return null;
-  const entries = [];
-  for (const [k, v] of Object.entries(doc.notes)) {
-    const id = Number(k);
-    if (!Number.isSafeInteger(id) || id <= 0 || !v || typeof v.note !== 'string' || !v.note.trim()) continue;
-    entries.push({
-      questId: id,
-      escort: typeof v.escort === 'string' ? v.escort : null,
-      bossOrder: typeof v.bossOrder === 'string' ? v.bossOrder : null,
-      note: v.note.trim(),
-    });
-  }
-  return { date: typeof doc.date === 'string' ? doc.date : '', entries };
-}
-
-export function ingestQuestNotesIntoDb(db, { sources = [], force = false, log = () => {} } = {}) {
-  const merged = new Map();
-  for (const src of sources) {
-    if (!src) continue;
-    const text = typeof src === 'string' ? src : (src.file && fs.existsSync(src.file) ? fs.readFileSync(src.file, 'utf8') : null);
-    if (!text) continue;
-    const parsed = parseQuestNotes(text);
-    if (!parsed) continue;
-    for (const e of parsed.entries) merged.set(e.questId, e);
-  }
-  if (!merged.size) return { ok: true, skipped: true, count: 0 };
-  const ordered = [...merged.values()].sort((a, b) => a.questId - b.questId);
-  const stamp = crypto.createHash('sha256').update(JSON.stringify(ordered)).digest('hex').slice(0, 16);
-  if (!force && getDbMeta(db, 'quest_notes_stamp') === stamp) {
-    return { ok: true, skipped: true, count: merged.size };
-  }
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    db.exec('DELETE FROM quest_notes');
-    const ins = db.prepare('INSERT OR REPLACE INTO quest_notes (quest_id, escort, boss_order, note) VALUES (?, ?, ?, ?)');
-    for (const e of ordered) ins.run(e.questId, e.escort, e.bossOrder, e.note);
-    db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run('quest_notes_stamp', stamp);
-    db.exec('COMMIT');
-    log(`game-db: loaded ${merged.size} curated quest notes`);
-    return { ok: true, count: merged.size };
   } catch (e) {
     db.exec('ROLLBACK');
     return { ok: false, error: e.message };

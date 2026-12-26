@@ -1,8 +1,7 @@
 // Unified local game database (`game-data.sqlite`) powered by Node's built-in
-// `node:sqlite`. Combines three layers:
+// `node:sqlite`. Combines two layers:
 //   1. CASC DB2 + Hotfix layer (game-db-ingest.js)
 //   2. Relational Quest/NPC/Drop layer (quest-db.js)
-//   3. Curated Quest Notes layer (quest-db.js)
 //
 // Readers (including the per-question MCP child in mcp.js) open the SQLite
 // file read-only with lazily prepared statements. Background refreshes run in
@@ -17,8 +16,7 @@ import { cacheStamp, gameDataDir, selectBuildConfig } from './casc.js';
 import { cacheFile, readHotfixCache } from './hotfix.js';
 import { BONDING_NAMES, INVENTORY_TYPE_SLOTS, QUALITY_NAMES, STAT_NAMES, TRIGGER_NAMES } from './db2-schemas.js';
 import { GAME_DB_VERSION, cascStamp, ingestCascIntoDb } from './game-db-ingest.js';
-import { QUEST_NOTES_FILE, findQuestieDbToc, ingestQuestNotesIntoDb, ingestQuestieIntoDb } from './quest-db.js';
-import { foreverGuide } from './assets.js';
+import { findQuestieDbToc, ingestQuestieIntoDb } from './quest-db.js';
 
 export { GAME_DB_VERSION, cascStamp, ingestCascIntoDb };
 export const gameDbFile = (dataDir) => path.join(dataDir, 'game-data.sqlite');
@@ -234,13 +232,6 @@ CREATE TABLE IF NOT EXISTS npcs (
   quest_ends TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_npcs_name ON npcs(name COLLATE NOCASE);
-
-CREATE TABLE IF NOT EXISTS quest_notes (
-  quest_id INTEGER PRIMARY KEY,
-  escort TEXT,
-  boss_order TEXT,
-  note TEXT NOT NULL
-);
 `;
 
 export function initSchema(db) {
@@ -421,7 +412,6 @@ const QUERIES = {
   itemSourcesById: 'SELECT * FROM item_sources WHERE item_id = ?',
   npcById: 'SELECT * FROM npcs WHERE id = ?',
   npcsByName: 'SELECT * FROM npcs WHERE name LIKE ? COLLATE NOCASE ORDER BY length(name), id LIMIT ?',
-  questNoteById: 'SELECT * FROM quest_notes WHERE quest_id = ?',
 };
 
 export function openGameDb(fileOrDataDir) {
@@ -551,10 +541,6 @@ export function openGameDb(fileOrDataDir) {
       const s = String(query || '').trim();
       if (!s) return [];
       return q('npcsByName').all(`%${s}%`, limit).map(formatNpcRow);
-    },
-    getQuestNote(questId) {
-      const r = q('questNoteById').get(Number(questId));
-      return r ? { questId: r.quest_id, escort: r.escort || undefined, bossOrder: r.boss_order || undefined, note: r.note } : null;
     },
     close() { try { db.close(); } catch { /* already closed */ } },
   };
@@ -701,13 +687,13 @@ export function getMeta(db, key) {
   }
 }
 
-// Rebuilds whichever layers (CASC DB2, QuestieDB, curated quest notes) are stale.
+// Rebuilds whichever layers (CASC DB2, QuestieDB) are stale.
 export function refreshGameDb({
   wowDir, dataDir, locale = null, force = false, log = () => {},
-  ingestQuests = null, ingestNotes = null,
+  ingestQuests = null,
 } = {}) {
   const db = openWritableGameDb(dataDir);
-  const results = { casc: null, quests: null, notes: null };
+  const results = { casc: null, quests: null };
   try {
     if (wowDir) {
       const wantCasc = cascStamp(wowDir, locale);
@@ -718,22 +704,11 @@ export function refreshGameDb({
     if (typeof ingestQuests === 'function') {
       results.quests = ingestQuests(db, { wowDir, force, log });
     }
-    if (typeof ingestNotes === 'function') {
-      results.notes = ingestNotes(db, { force, log });
-    }
     try { db.exec('PRAGMA wal_checkpoint(TRUNCATE);'); } catch { /* reader open */ }
   } finally {
     try { db.close(); } catch { /* ignore */ }
   }
   return results;
-}
-
-function defaultNoteSources(dataDir) {
-  return [
-    foreverGuide(QUEST_NOTES_FILE),
-    { file: path.join(dataDir, 'guide', QUEST_NOTES_FILE) },
-    { file: path.join(dataDir, QUEST_NOTES_FILE) },
-  ];
 }
 
 // Child-process entry point (`--refresh-game-db <json>`), invoked by
@@ -752,7 +727,6 @@ export async function maybeRunGameDbRefresh(argv = process.argv.slice(2)) {
       force: Boolean(opts.force),
       log,
       ingestQuests: (db, o) => ingestQuestieIntoDb(db, o),
-      ingestNotes: (db, o) => ingestQuestNotesIntoDb(db, { ...o, sources: defaultNoteSources(opts.dataDir) }),
     });
   } catch (e) {
     process.stderr.write(`game-db: ${e.message}\n`);
@@ -799,7 +773,7 @@ export function runGameDbRefreshChild({ wowDir, dataDir, locale = null, force = 
 export function startGameDbRefresh({
   wowDir, dataDir, locale = null, log = () => {}, isBusy = () => false,
   onDone = () => {},
-  ingestQuests = null, ingestNotes = null,
+  ingestQuests = null,
   inProcess = false,
   firstMs = 4_000, everyMs = 10 * 60 * 1000,
 } = {}) {
@@ -813,12 +787,11 @@ export function startGameDbRefresh({
     if (stopped) return Promise.resolve(null);
     if (activePromise) return activePromise;
     if (!force && isBusy()) return Promise.resolve(null);
-    if (inProcess || ingestQuests || ingestNotes) {
+    if (inProcess || ingestQuests) {
       try {
         const res = refreshGameDb({
           wowDir, dataDir, locale, force, log: say,
           ingestQuests: ingestQuests || ((db, o) => ingestQuestieIntoDb(db, o)),
-          ingestNotes: ingestNotes || ((db, o) => ingestQuestNotesIntoDb(db, { ...o, sources: defaultNoteSources(dataDir) })),
         });
         onDone();
         return Promise.resolve(res);

@@ -170,8 +170,8 @@ export const TOOL_DEFS = [
   },
   {
     name: 'inspect_quest',
-    summary: 'quest details, full upstream/downstream chain annotated with player progress, rewards, escort and boss-order notes',
-    description: 'Look up a quest by ID or name in the local database, walking its full prerequisite and follow-up chain annotated with this character\'s completed/active/locked status. Includes downstream XP & reward summary ("is it worth going back?"), start/end NPC coordinates, and escort / boss-order warnings.',
+    summary: 'quest details, full upstream/downstream chain annotated with player progress, rewards, escort and boss-order hints',
+    description: 'Look up a quest by ID or name in the local database, walking its full prerequisite and follow-up chain annotated with this character\'s completed/active/locked status. Includes downstream XP & reward summary ("is it worth going back?"), start/end NPC coordinates, and inferred escort / boss-order indicators.',
     parameters: {
       type: 'object',
       properties: {

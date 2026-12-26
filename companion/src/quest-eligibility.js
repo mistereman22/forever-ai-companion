@@ -391,16 +391,9 @@ export function evaluateQuestEligibility(q, player, db) {
 const ESCORT_RE = /\b(escort|protect|defend|accompany|lead .+ safely|follow .+ to|rescue .+ from)\b/i;
 
 export function analyzeQuestMechanics(q, db) {
-  const note = db.getQuestNote(q.id);
   const out = {};
-  if (note) {
-    if (note.escort) out.escort = note.escort;
-    if (note.bossOrder) out.bossOrder = note.bossOrder;
-    out.curatedNote = note.note;
-    return out;
-  }
 
-  // Structural / heuristic fallback (explicitly tagged as inferred)
+  // Structural / heuristic indicators (explicitly tagged as inferred)
   const allText = [q.name, ...(q.objectivesText || [])].join(' ');
   const hasEscortText = ESCORT_RE.test(allText);
   const hasExternalEventFlag = (q.specialFlags & 2) !== 0;

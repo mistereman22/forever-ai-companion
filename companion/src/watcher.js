@@ -84,9 +84,9 @@ export async function handleRequest(req, {
   const diagnostics = req.context?.diagnostics;
   if (diagnostics !== undefined) delete req.context.diagnostics;
 
-  // Open the local SQLite game database (CASC DB2 + QuestieDB + curated notes)
-  // read-only for this question, hydrate compact Wire v3 tuples, and advertise
-  // the indexed build (or 0 when unavailable) so the addon stays in sync.
+  // Open the local SQLite game database (CASC DB2 + QuestieDB) read-only for
+  // this question, hydrate compact Wire v3 tuples, and advertise the indexed
+  // build (or 0 when unavailable) so the addon stays in sync.
   const gameDb = openGameDb(env.dataDir);
   if (gameDb) {
     const dbMeta = gameDb.meta();
@@ -236,9 +236,9 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
     return queue;
   };
 
-  // Refresh the unified local game database (CASC DB2s + QuestieDB + curated
-  // quest notes) in a background child process while idle so questions and
-  // the 3-second beacon heartbeat never stall on a multi-second archive walk.
+  // Refresh the unified local game database (CASC DB2s + QuestieDB) in a
+  // background child process while idle so questions and the 3-second beacon
+  // heartbeat never stall on a multi-second archive walk.
   const gameDbRefresher = startGameDbRefresh({
     wowDir: paths.wowDir,
     dataDir: env.dataDir,

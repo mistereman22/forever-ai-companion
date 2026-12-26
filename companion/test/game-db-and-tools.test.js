@@ -2,7 +2,7 @@
 //   1. Fixed-size/bitpacked WDC5 + hotfix decoding + locale-aware CASC + SQLite game-db
 //   2. Missing Lua context fields (completedQuests, stacks itemId/questInfo, window npcId/questId)
 //      + Wire v3 compaction handshake + Companion Hydrator
-//   3. Baked QuestieDB TOC (CBOR) + QuestXP + curated quest-notes importer
+//   3. Baked QuestieDB TOC (CBOR) + QuestXP importer
 //   4. Joined deterministic tools (inspect_items, inspect_quest, check_quest_eligibility, find_recipes)
 //      including MCP child round-trip.
 import test from 'node:test';
@@ -20,10 +20,10 @@ import {
 } from '../src/wdc5.js';
 import { LOCALE_ENUS, LOCALE_FLAGS, localeFlagFor, selectBuildConfig } from '../src/casc.js';
 import { gameDbStatus, openGameDb, openWritableGameDb, readGameDbItemNames } from '../src/game-db.js';
-import { ingestQuestNotesIntoDb, ingestQuestieIntoDb, luaField, parseQuestieBakedToc } from '../src/quest-db.js';
+import { ingestQuestieIntoDb, luaField, parseQuestieBakedToc } from '../src/quest-db.js';
 import { decodeCompletedQuests, hydrateContext } from '../src/hydrate.js';
 import { contextServer } from '../src/context-tools.js';
-import { buildMessages, loadKnowledge } from '../src/prompt.js';
+import { buildMessages } from '../src/prompt.js';
 import { contextMcpPayload } from '../src/mcp.js';
 import { runLua } from './helpers.js';
 
@@ -310,7 +310,7 @@ function createSeededFixtureDir() {
   //   Quest 200 (Follow-up Reward Quest, Alliance, level 8, preQuestSingle=[6], rewards item 5000)
   //   Quest 300 (Exclusive Branch Quest, exclusiveTo=[18])
   //   Quest 400 (Skyborne Alliance Quest, reqRaces = 2^32 = 4294967296, reqMinRep=[72, 9000])
-  //   Quest 155 (Escort quest with curated note)
+  //   Quest 155 (Escort quest with scripted external-event flag)
   //   Quest 178 (Started by item 1962, which drops from boss NPC 900)
   const b64 = (v) => encodeCbor(v).toString('base64');
   const idHeader = (ids) => zlib.deflateSync(encodeCbor(ids)).toString('base64');
@@ -390,7 +390,7 @@ function createSeededFixtureDir() {
   fs.writeFileSync(path.join(qdir, 'support', 'Forever', 'QuestXP', 'xpDB-classic.lua'),
     'QuestXP.db = {\n  [6] = {5, 335},\n  [18] = {4, 355},\n  [200] = {8, 850},\n}\n');
 
-  // Seed SQLite with CASC items, recipes, factions, areas, then ingest QuestieDB + quest-notes
+  // Seed SQLite with CASC items, recipes, factions, areas, then ingest QuestieDB
   const dataDir = path.join(dir, 'data');
   const wdb = openWritableGameDb(dataDir);
   wdb.prepare(`INSERT INTO items (id, name, quality, item_level, req_level, sell_price, bonding, class_id, subclass_id, start_quest_id)
@@ -417,16 +417,6 @@ function createSeededFixtureDir() {
   const qRes = ingestQuestieIntoDb(wdb, { wowDir, force: true });
   assert.equal(qRes.ok, true);
   assert.equal(qRes.counts.quests, 7);
-
-  const nRes = ingestQuestNotesIntoDb(wdb, {
-    force: true,
-    sources: [JSON.stringify({
-      date: '2026-12-26',
-      notes: { 155: { escort: 'on_accept', note: 'Starts Westfall escort immediately on accept.' } },
-    })],
-  });
-  assert.equal(nRes.ok, true);
-  assert.equal(nRes.count, 1);
   wdb.close();
 
   return { dir, wowDir, dataDir };
@@ -541,8 +531,8 @@ test('joined tools answer all 6 core player questions deterministically in 1 cal
 
     // Q5: "Does picking up this quest start an escort?"
     const escort = JSON.parse((await dp.call('inspect_quest', { questId: 155 })).split('\n')[1]);
-    assert.equal(escort.mechanics.escort, 'on_accept');
-    assert.match(escort.mechanics.curatedNote, /Westfall escort/);
+    assert.equal(escort.mechanics.escort, 'possible_inferred');
+    assert.match(escort.mechanics.escortHint, /escort\/protect\/defend/);
 
     // Q6: "Pick up before killing boss or after?"
     const before = JSON.parse((await dpMissed.call('inspect_quest', { questId: 6 })).split('\n')[1]);
@@ -621,15 +611,6 @@ test('regressions: hydrateContext idempotency, prompt stripping, knowledge filte
     const msgs = buildMessages({ question: 'Hi', context: once }, { contextTools: false });
     assert.equal(msgs.at(-1).content.includes('completedQuests'), false);
 
-    // loadKnowledge must ignore quest-notes.json so it isn't dumped raw into Server knowledge.
-    const kDir = path.join(dir, 'knowledge');
-    fs.mkdirSync(kDir, { recursive: true });
-    fs.writeFileSync(path.join(kDir, 'quest-notes.json'), '{"notes":{"1":{"note":"secret"}}}');
-    fs.writeFileSync(path.join(kDir, 'server.md'), 'Custom server note');
-    const knowledge = loadKnowledge(kDir);
-    assert.match(knowledge, /Custom server note/);
-    assert.equal(knowledge.includes('quest-notes.json'), false);
-
     // selectBuildConfig picks _forever_'s build from .build.info even when _retail_ has a higher build number.
     const wowRoot = path.join(dir, 'multi-wow');
     const cfgDir = path.join(wowRoot, 'Data', 'config', 'aa', 'bb');
@@ -670,7 +651,7 @@ test('regressions: hydrateContext idempotency, prompt stripping, knowledge filte
   }
 });
 
-test('regressions: live quest items, reward-only vacuous truth, knownRecipes filter, notes hash stamp, and Lua Wire v3', async () => {
+test('regressions: live quest items, reward-only vacuous truth, knownRecipes filter, and Lua Wire v3', async () => {
   const { dir, dataDir } = createSeededFixtureDir();
   const wdb = openWritableGameDb(dataDir);
   // Reward-only quest-bonded item (should NOT trigger vacuous safe_to_discard!)
@@ -684,21 +665,10 @@ test('regressions: live quest items, reward-only vacuous truth, knownRecipes fil
   wdb.prepare('INSERT INTO spells VALUES (2658, ?, NULL, NULL)').run('Smelt Rare Alloy');
   wdb.prepare('INSERT INTO recipes VALUES (2658, 186, 1, 0, 0, 2840, 1, ?)').run(JSON.stringify([[2770, 1]]));
   wdb.prepare('INSERT INTO recipe_reagents VALUES (2770, 2658, 1)').run();
-
-  // Notes content edit with same date & entry count must still trigger re-ingest.
-  const n1 = ingestQuestNotesIntoDb(wdb, {
-    sources: [JSON.stringify({ date: '2026-12-26', notes: { 155: { escort: 'on_accept', note: 'Version A' } } })],
-  });
-  assert.equal(n1.skipped, undefined);
-  const n2 = ingestQuestNotesIntoDb(wdb, {
-    sources: [JSON.stringify({ date: '2026-12-26', notes: { 155: { escort: 'on_accept', note: 'Version B' } } })],
-  });
-  assert.equal(n2.skipped, undefined, 'content change with same date & count must update');
   wdb.close();
 
   const db = openGameDb(dataDir);
   try {
-    assert.equal(db.getQuestNote(155).note, 'Version B');
     assert.deepEqual(luaField({ 3: [1962] }, 3), [1962], 'luaField handles sparse CBOR maps');
     assert.deepEqual(luaField([null, null, [1962]], 3), [1962], 'luaField handles dense CBOR arrays');
 
