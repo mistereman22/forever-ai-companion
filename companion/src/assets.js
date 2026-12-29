@@ -68,7 +68,7 @@ export function knowledgeReadme() {
 
 // Icon shown in the app window (tab / taskbar / menu bar) and its header.
 export function appIconPng() {
-  return fs.readFileSync(path.join(ROOT, 'assets', 'icon-256.png'));
+  return fs.readFileSync(path.join(ROOT, 'assets', 'icon-512.png'));
 }
 
 // Windows icon file (.ico) for the Electron window and system tray.

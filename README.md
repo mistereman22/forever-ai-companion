@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="companion/assets/icon-256.png" width="128" alt="WoW Copilot">
+  <img src="companion/assets/icon-512.png" width="128" alt="WoW Copilot">
 </p>
 
 <h1 align="center">WoW Copilot</h1>

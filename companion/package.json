@@ -84,7 +84,7 @@
       "uninstallerIcon": "assets/app.ico"
     },
     "mac": {
-      "icon": "assets/icon-256.png",
+      "icon": "assets/icon-512.png",
       "category": "public.app-category.games",
       "artifactName": "WoWCopilot-mac.zip",
       "entitlements": "macos/service.entitlements",
