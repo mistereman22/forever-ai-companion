@@ -1,7 +1,10 @@
-# Runs the test suite on every pull request and every push to main, on Linux,
-# so a commit that breaks a test is caught when it is made instead of during a
-# release build. The Windows-only tests and the exe smoke test stay in the
-# Windows build (Actions › "Windows build").
+# Runs the test suite on every pull request and every push to main, on all
+# three operating systems, so a commit that breaks a test is caught when it is
+# made instead of during a release build. Each OS runs the platform-gated
+# tests the other two skip: Linux the portable suite, Windows the Windows-only
+# tests, macOS the swiftc type-check of macos/*.swift and the darwin paths.
+# Packaging, the exe smoke test, and release files live in the manual
+# "Windows build" and "Mac build" workflows.
 name: CI
 
 on:
@@ -19,7 +22,13 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      # One OS failing must not hide whether the others are green.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: companion

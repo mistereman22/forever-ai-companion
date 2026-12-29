@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="companion/assets/icon-256.png" width="128" alt="WoW Copilot">
+  <img src="companion/assets/icon-512.png" width="128" alt="WoW Copilot">
 </p>
 
 <h1 align="center">WoW Copilot</h1>
@@ -463,8 +463,8 @@ Test variables: `WWCP_DATA_DIR` (data folder), `WWCP_WOW_DIR`, `WWCP_PROVIDER`, 
 Installed apps pick up every new release automatically (`src/updater.js`), so:
 
 1. Bump the version in `companion/package.json`, `companion/src/app/controller.js` (`VERSION`), and (if the addon changed) `addon/WoWCopilot/WoWCopilot.toc`. If Blizzard raised the game's interface number, update `## Interface:` in the toc too, or WoW will treat the addon as out of date.
-2. Run `npm test` and `npm run build`. The Windows installer can also be built on GitHub's Windows runners: **Actions › Windows build › Run workflow** with the release tag runs the test suite, builds `dist/WoWCopilot.exe`, runs the end-to-end Windows smoke test (`scripts/smoke-windows.mjs`), and attaches the installer to the release (a draft release works).
-3. On GitHub, **Releases → Draft a new release**, create the tag **`v` + the exact `VERSION`** (for example `v1.0.0`) and attach `dist/WoWCopilot.exe` and `dist/WoWCopilot-mac.zip` (built on a Mac) with those exact filenames. Don't mark it as a pre-release (pre-releases are not offered to players). The README's download links and the in-app updater always use the latest release.
+2. Run `npm test` and `npm run build`. Both installers can also be built on GitHub's runners instead of your machine: **Actions › Windows build › Run workflow** with the release tag runs the test suite, builds `dist/WoWCopilot.exe`, runs the end-to-end Windows smoke test (`scripts/smoke-windows.mjs`), and attaches the installer to the release; **Actions › Mac build › Run workflow** does the same for `dist/WoWCopilot-mac.zip` (a draft release works).
+3. On GitHub, **Releases → Draft a new release**, create the tag **`v` + the exact `VERSION`** (for example `v1.0.0`) and attach `dist/WoWCopilot.exe` and `dist/WoWCopilot-mac.zip` with those exact filenames (the two build workflows attach them for you when given the tag). Don't mark it as a pre-release (pre-releases are not offered to players). The README's download links and the in-app updater always use the latest release.
 
 **CurseForge.** Publishing a GitHub release also uploads the addon to [CurseForge](https://www.curseforge.com/wow/addons/wow-copilot) (`.github/workflows/curseforge.yml`): the zip is built by the app's installer (`npm run curseforge -- zip` builds it locally), tagged with the WoW Forever version from the guide's header, with the release notes as its changelog. Set the repository secrets `CURSEFORGE_TOKEN` (CurseForge › Authors › My API Tokens) and `CURSEFORGE_PROJECT_ID`. **Actions › CurseForge upload › Run workflow** with *dry run* checks the token and game version without uploading.
 
