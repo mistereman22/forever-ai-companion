@@ -1,7 +1,9 @@
-# Runs the test suite on every pull request and every push to main, on Linux,
-# so a commit that breaks a test is caught when it is made instead of during a
-# release build. The Windows-only tests and the exe smoke test stay in the
-# Windows build (Actions › "Windows build").
+# Runs the test suite on every pull request and every push to main, on Linux
+# and macOS, so a commit that breaks a test is caught when it is made instead
+# of during a release build. The Linux job is the fast one; the macOS job also
+# runs the swiftc type-check and builds the Mac zip, which nothing else
+# verifies automatically. The Windows-only tests and the exe smoke test stay
+# in the Windows build (Actions › "Windows build").
 name: CI
 
 on:
@@ -36,3 +38,37 @@ jobs:
 
       - run: npm ci
       - run: npm test
+
+  # The macOS side compiles on no other runner: the Linux job skips the swiftc
+  # type-check in test/mac.test.js, and scripts/after-pack.cjs (which compiles
+  # and embeds the Swift helpers) only runs on a Mac. Releases stay built by
+  # hand; this job exists so a Mac regression fails loudly, and keeps the built
+  # zip of every commit as a downloadable artifact.
+  macos:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: companion
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: companion/package-lock.json
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Build the Mac zip
+        run: npm run build:mac
+
+      # Unsigned: scripts/after-pack.cjs signs the Swift helpers ad hoc, so no
+      # Apple Developer certificate is needed to verify the build.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WoWCopilot-mac
+          path: companion/dist/WoWCopilot-mac*.zip
+          retention-days: 14
+          if-no-files-found: error
