@@ -397,7 +397,7 @@ test('chats: each chat keeps its own history, answers land in the right chat', (
   assert.deepEqual(titles.split(',').sort(), ['Mi equipo', '¿Qué mazmorra hago?'].sort());
 });
 
-test('floating button: opens the chats, new chat, unread badge, drag, hide', () => {
+test('floating button: opens the chats, new chat, unread ring pulse, drag, hide', () => {
   const out = runLua(`
     IsShiftKeyDown = function() return SHIFT end
     -- A round minimap 140 px wide, centered at (1000, 700); the mouse above it.
@@ -424,7 +424,7 @@ test('floating button: opens the chats, new chat, unread badge, drag, hide', () 
 
     ns.db.chats[1].unread = true
     ns.Button:Update()
-    local badge = tostring(ns.Button.badge.shown) .. "," .. ns.Button.badgeText:GetText()
+    local state = tostring(ns.Button.pulse) .. "," .. tostring(ns.Button.spinnerFrame.shown)
     local thinking = tostring(ns.Button.thinking)
 
     -- Dragged to straight above the minimap's center: it slides there (90°).
@@ -438,15 +438,16 @@ test('floating button: opens the chats, new chat, unread badge, drag, hide', () 
     b.scripts.OnClick(b, "RightButton")
     local hidden = tostring(b.shown) .. "," .. tostring(ns.db.button.shown)
 
-    RESULT = table.concat({ shownAtStart, openedByClick, closedBySecondClick, newChat, badge, thinking, saved, hidden }, "#")
+    RESULT = table.concat({ shownAtStart, openedByClick, closedBySecondClick, newChat, state, thinking, saved, hidden }, "#")
   `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE);
-  const [shownAtStart, opened, closed, newChat, badge, thinking, saved, hidden] = out.split('#');
+  const [shownAtStart, opened, closed, newChat, state, thinking, saved, hidden] = out.split('#');
   assert.equal(shownAtStart, 'true');
   assert.equal(opened, 'true');
   assert.equal(closed, 'false');
   assert.equal(newChat, 'true,true');
-  assert.equal(badge.split(',')[0], 'true');
+  assert.equal(state.split(',')[0], 'true', 'an unread chat makes the ring pulse');
+  assert.equal(state.split(',')[1], 'true', 'the pending question shows the waiting spinner');
   assert.equal(thinking, 'true', 'a pending question makes the icon breathe');
   assert.match(saved, /^90(\.0)?,0,75$/, 'on the minimap edge, above it (radius 70 + 5)');
   assert.equal(hidden, 'false,false');
@@ -587,7 +588,7 @@ test('notification card: preview, click opens the chat, fades away', () => {
     local shown = tostring(card.shown)
     local body = card.body.textValue or ""
     local hop = tostring(ns.Button.hopUntil ~= nil)
-    local badge = tostring(ns.Button.badge.shown)
+    local pulse = tostring(ns.Button.pulse)
 
     card.scripts.OnClick(card, "LeftButton")
     local opened = tostring(ns.UI.frame.shown) .. "," .. tostring(ns.db.currentChat == chatA.id) .. "," .. tostring(card.shown)
@@ -604,13 +605,13 @@ test('notification card: preview, click opens the chat, fades away', () => {
     RUN_FRAMES(2)
     local after = tostring(card2.shown)
 
-    RESULT = table.concat({ shown, hop, badge, opened, before, after }, "#")
+    RESULT = table.concat({ shown, hop, pulse, opened, before, after }, "#")
   `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE);
-  const [shown, hop, badge, opened, before, after] = out.split('#');
+  const [shown, hop, pulse, opened, before, after] = out.split('#');
   assert.equal(shown, 'true', 'a card appears when the answer lands in a chat you are not viewing');
   assert.equal(hop, 'true', 'the floating button hops');
-  assert.equal(badge, 'true', 'and shows the unread badge');
+  assert.equal(pulse, 'true', 'and the ring pulses for the unread answer');
   assert.equal(opened, 'true,true,false', 'clicking the card opens that chat and closes the card');
   assert.equal(before, 'true');
   assert.equal(after, 'false', 'cards fade away after a few seconds');
