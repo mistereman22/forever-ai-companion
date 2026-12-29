@@ -41,9 +41,9 @@ jobs:
 
   # The macOS side compiles on no other runner: the Linux job skips the swiftc
   # type-check in test/mac.test.js, and scripts/after-pack.cjs (which compiles
-  # and embeds the Swift helpers) only runs on a Mac. Releases stay built by
-  # hand; this job exists so a Mac regression fails loudly, and keeps the built
-  # zip of every commit as a downloadable artifact.
+  # and embeds the Swift helpers) only runs on a Mac. The build is pass/fail
+  # verification only (ad hoc signing, no certificate); releases stay built
+  # by hand.
   macos:
     runs-on: macos-latest
     defaults:
@@ -63,12 +63,3 @@ jobs:
 
       - name: Build the Mac zip
         run: npm run build:mac
-
-      # Unsigned: scripts/after-pack.cjs signs the Swift helpers ad hoc, so no
-      # Apple Developer certificate is needed to verify the build.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: WoWCopilot-mac
-          path: companion/dist/WoWCopilot-mac*.zip
-          retention-days: 14
-          if-no-files-found: error
