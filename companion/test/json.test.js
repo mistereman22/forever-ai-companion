@@ -50,3 +50,26 @@ test('secret string keys are still skipped', () => {
   `, {}, ['Json.lua']);
   assert.equal(json, '{"ok":2}');
 });
+
+test('text escaping and UTF-8 strings round-trip through JSON.parse', () => {
+  const json = runLua(`
+    RESULT = ns.Json.Encode({
+      question = '¿Cuál es la mejor mazmorra? "comillas" \\\\ barra | pipe\\nlínea 2',
+      class = "Paladín",
+      y = 46.75,
+    })
+  `, {}, ['Json.lua']);
+  assert.deepEqual(JSON.parse(json), {
+    question: '¿Cuál es la mejor mazmorra? "comillas" \\ barra | pipe\nlínea 2',
+    class: 'Paladín',
+    y: 46.75,
+  });
+});
+
+test('unreadable or secret values encode as null instead of throwing', () => {
+  const json = runLua(`
+    issecretvalue = function(v) return v == "SECRET" end
+    RESULT = ns.Json.Encode({ ok = 1, secret = "SECRET", fn = function() end })
+  `, {}, ['Json.lua']);
+  assert.deepEqual(JSON.parse(json), { ok: 1, secret: null, fn: null });
+});

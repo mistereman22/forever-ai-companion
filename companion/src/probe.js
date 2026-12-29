@@ -154,7 +154,7 @@ const NAMES = {
 
 // Builds the verdict for a probe request. Returns { text, report }.
 // The monitor keeps watching a while longer for writes made at logout.
-export async function probeReport(probe, monitor) {
+export async function probeReport(probe, monitor, { voices } = {}) {
   const wasActive = monitor.active();
   if (wasActive) monitor.scan();
   monitor.activate();
@@ -172,19 +172,19 @@ export async function probeReport(probe, monitor) {
     };
   }
 
-  const voices = process.platform === 'darwin' ? await macSystemVoices() : await windowsVoices();
+  const resolvedVoices = voices ?? (process.platform === 'darwin' ? await macSystemVoices() : await windowsVoices());
   const gameVoices = (probe.ttsVoices || []).map((v) => v.name).filter(Boolean);
   // The game appends the language: "Microsoft Sabina Desktop - Spanish (Mexico)".
   const base = (n) => n.replace(/\s+-\s+.*$/, '').trim().toLowerCase();
-  const sapi = new Set(voices.sapi.map(base));
-  const onecore = new Set(voices.onecore.map(base));
+  const sapi = new Set(resolvedVoices.sapi.map(base));
+  const onecore = new Set(resolvedVoices.onecore.map(base));
   const inSapi = gameVoices.filter((n) => sapi.has(base(n)));
   const inOneCore = gameVoices.filter((n) => onecore.has(base(n)) && !sapi.has(base(n)));
   const tts = {
     api: probe.results?.tts ?? 'not tested',
     gameVoices,
-    windowsSapi: voices.sapi,
-    windowsOneCore: voices.onecore,
+    windowsSapi: resolvedVoices.sapi,
+    windowsOneCore: resolvedVoices.onecore,
     family: process.platform === 'darwin' ? (inSapi.length ? 'mac' : 'unknown')
       : inSapi.length ? 'sapi' : inOneCore.length ? 'onecore' : 'unknown',
   };

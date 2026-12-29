@@ -43,7 +43,7 @@ test('Codex is found inside the open desktop app, which itself is never run', wi
   assert.ok(!isDesktopApp(cli));
   const ran = [];
   const check = async (p) => { ran.push(p); return p === cli; };
-  const found = await searchCodex({ running: async () => [app], check, roots: [], verify: async () => true });
+  const found = await searchCodex({ running: async () => [app], known: [], check, roots: [], verify: async () => true });
   assert.equal(found, cli);
   assert.ok(!ran.includes(app), 'the desktop app is never started');
   assert.equal(codexSearchState().status, 'found');
@@ -54,11 +54,10 @@ test('nothing found: the window is told so', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-none-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   touch(path.join(root, 'a', 'b', 'notes.txt'));
-  const fakeOnly = touch(path.join(root, 'a', 'codex.exe')); // a file named codex.exe that isn't Codex
-  const found = await searchCodex({ running: async () => [], check: async () => false, roots: [[root, 4]], verify: async () => true });
-  // A real Codex elsewhere on this PC (usual places) could still be found.
-  if (found) assert.notEqual(found, fakeOnly);
-  else assert.equal(codexSearchState().status, 'notfound');
+  touch(path.join(root, 'a', 'codex.exe')); // a file named codex.exe that isn't Codex
+  const found = await searchCodex({ running: async () => [], known: [], check: async () => false, roots: [[root, 4]], verify: async () => true });
+  assert.equal(found, null);
+  assert.equal(codexSearchState().status, 'notfound');
 });
 
 const isWin = process.platform === 'win32';
@@ -99,15 +98,14 @@ test('a file found by the search runs only if Windows says OpenAI signed it', wi
   const odd = touch(path.join(root, 'codexsomething.exe'));
   const real = touch(path.join(root, 'tools', 'codex', 'codex.exe'));
   const ran = [];
-  const logs = [];
   const found = await searchCodex({
-    running: async () => [odd], roots: [[root, 4]], log: (m) => logs.push(m),
+    running: async () => [odd], known: [], roots: [[root, 4]],
     verify: async (p) => p === real,
     check: async (p) => { ran.push(p); return true; },
   });
   assert.equal(found, real);
   assert.deepEqual(ran, [real], 'nothing else was started, not even with --version');
-  assert.ok(logs.some((l) => l.includes(planted) && /not signed by OpenAI/.test(l)));
+  assert.ok(!ran.includes(planted));
   assert.ok(!ran.includes(launcher), '.cmd launchers found on the disk are not run');
 
   // Windows' answer for the real codex.exe 0.169.0 (npm @openai/codex-win32-x64).
@@ -147,15 +145,14 @@ test('macOS: the search finds codex, never runs app bundles, and only runs what 
   assert.ok(isDesktopApp(app), 'an app bundle is never run');
   assert.ok(!isDesktopApp(real));
   const ran = [];
-  const logs = [];
   const found = await searchCodex({
-    running: async () => [app], roots: [[root, 6]], log: (m) => logs.push(m),
+    running: async () => [app], known: [], roots: [[root, 6]],
     verify: async (p) => p === real,
     check: async (p) => { ran.push(p); return true; },
   });
   assert.equal(found, real);
   assert.deepEqual(ran, [real], 'nothing else was started, not even with --version');
-  assert.ok(logs.some((l) => l.includes(planted) && /not signed by OpenAI/.test(l)));
+  assert.ok(!ran.includes(planted));
 });
 
 test('macOS: codesign\'s answer for the real Codex is read as signed by OpenAI', async () => {

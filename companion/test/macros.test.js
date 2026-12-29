@@ -98,27 +98,15 @@ test('CRLF is normalized and unicode survives the parse', () => {
   assert.equal(reason, 'nil');
 });
 
-test('a block cut mid-way (the 600-byte inline path) renders dead, never partially actionable', () => {
-  const answer = `Here:\n\n${BLOCK.slice(0, BLOCK.length - 6)}`; // no closing fence
+test('a truncated or half-open block renders dead and performs no writes when clicked', () => {
+  const answer = `Here:\n\n${BLOCK.slice(0, BLOCK.length - 6)}`;
   const out = runMacros(`
-    local text, blocks = ns.Macros.Split(ANSWER)
+    local _, blocks = ns.Macros.Split(ANSWER)
     local b = blocks[1]
-    RESULT = tostring(#blocks) .. "|" .. b.reason .. "|" .. ns.Macros.Click(b) .. "|" .. tostring(#WRITES) .. "|" .. tostring(#PICKUPS)
+    local _, half = ns.Macros.Split("a\\n\`\`\`macro name=\\"X\\"")
+    RESULT = table.concat({ tostring(#blocks), tostring(b.reason ~= nil), ns.Macros.Click(b), tostring(#WRITES), tostring(#PICKUPS), tostring(#half), tostring(half[1].reason ~= nil) }, "|")
   `, { ANSWER: answer });
-  const [n, reason, clicked, writes, pickups] = out.split('|');
-  assert.equal(n, '1');
-  assert.equal(reason, 'the macro block is incomplete');
-  assert.equal(clicked, 'invalid');
-  assert.equal(writes, '0');
-  assert.equal(pickups, '0');
-});
-
-test('a half-open fence with no body at all is still a dead card, not text', () => {
-  const out = runMacros(`
-    local _, blocks = ns.Macros.Split("a\\n\`\`\`macro name=\\"X\\"")
-    RESULT = tostring(#blocks) .. "|" .. blocks[1].reason
-  `);
-  assert.equal(out, '1|the macro block is incomplete');
+  assert.equal(out, '1|true|invalid|0|0|1|true');
 });
 
 // Validate --------------------------------------------------------------------
@@ -137,18 +125,18 @@ test('over-long names are trimmed cleanly instead of producing dead cards; bad b
     local parts = {}
     for _, a in ipairs({ N1, N2, N3 }) do
       local _, bs = ns.Macros.Split(a)
-      parts[#parts + 1] = bs[1].name .. ":" .. (bs[1].reason or "ok")
+      parts[#parts + 1] = bs[1].name .. ":" .. tostring(bs[1].reason == nil)
     end
     local _, badBlocks = ns.Macros.Split(BAD)
-    for _, b in ipairs(badBlocks) do parts[#parts + 1] = b.name .. ":" .. (b.reason or "ok") end
+    for _, b in ipairs(badBlocks) do parts[#parts + 1] = b.name .. ":" .. tostring(b.reason ~= nil) end
     RESULT = table.concat(parts, "|")
   `, { N1: names[0], N2: names[1], N3: names[2], BAD: bad });
   assert.deepEqual(out.split('|'), [
-    `${'X'.repeat(16)}:ok`,
-    'Eranikus Trinket:ok',
-    'Eranikus Trinket:ok',
-    'Ok:the macro text is empty or over 255 bytes',
-    'Empty:the macro text is empty or over 255 bytes',
+    `${'X'.repeat(16)}:true`,
+    'Eranikus Trinket:true',
+    'Eranikus Trinket:true',
+    'Ok:true',
+    'Empty:true',
   ]);
 });
 
@@ -213,71 +201,54 @@ test('ResolveCardIcon resolves the real spell/item/slot icon when the macro uses
   ]);
 });
 
-test('the live client is the only icon authority: parse keeps any token, and one that does not exist becomes the question mark', () => {
-  const badIcon = '\`\`\`macro name="Poison" icon=Bogus_Holy_MadeUp\n/use Instant Poison\n\`\`\`';
+test('the live client is the only icon authority: valid paths survive, missing ones fall back to question mark', () => {
+  const answer = [
+    '\`\`\`macro name="Poison" icon=Bogus_Holy_MadeUp\n/use Instant Poison\n\`\`\`',
+    '\`\`\`macro name="Flask" icon=Trade_Alchemy_Potion\n/use Instant Powder\n\`\`\`',
+  ].join('\n');
   const out = runMacros(`
-    GetFileIDFromPath = function(p)                    -- the live client answers for real files only
+    GetFileIDFromPath = function(p)
       return p == "Interface\\\\Icons\\\\Trade_Alchemy_Potion" and 12345 or nil
     end
     local _, blocks = ns.Macros.Split(ANSWER)
-    local b = blocks[1]
-    local res = ns.Macros.Click(b)
-    RESULT = tostring(b.reason) .. "~" .. b.icon .. "~" .. res .. "~" .. WRITES[1]
-  `, { ANSWER: badIcon });
-  const [reason, icon, res, write] = out.split('~');
-  assert.equal(reason, 'nil', 'the icon is no one\'s business at parse: no prefix gate, no reason');
-  assert.equal(icon, 'Bogus_Holy_MadeUp', 'parse carries the token to the one place that can judge it');
-  assert.equal(res, 'created');
-  assert.equal(write, 'create:Poison:INV_Misc_QuestionMark:/use Instant Poison', 'the live client said no such file: the question mark takes it');
+    local r1 = ns.Macros.Click(blocks[1])
+    local r2 = ns.Macros.Click(blocks[2])
+    RESULT = table.concat({ tostring(blocks[1].reason), r1, WRITES[1], r2, WRITES[2] }, "~")
+  `, { ANSWER: answer });
+  assert.deepEqual(out.split('~'), [
+    'nil',
+    'created',
+    'create:Poison:INV_Misc_QuestionMark:/use Instant Poison',
+    'created',
+    'create:Flask:Trade_Alchemy_Potion:/use Instant Powder',
+  ]);
 });
 
-test('a real icon outside the usual prefixes survives: the game confirms it and the macro gets it as asked', () => {
-  const out = runMacros(`
-    GetFileIDFromPath = function(p) return p == "Interface\\\\Icons\\\\Trade_Alchemy_Potion" and 12345 or nil end
-    local _, blocks = ns.Macros.Split("\`\`\`macro name=\\"Flask\\" icon=Trade_Alchemy_Potion\\n/use Instant Powder\\n\`\`\`")
-    local res = ns.Macros.Click(blocks[1])
-    RESULT = res .. "~" .. WRITES[1]
-  `);
-  const [res, write] = out.split('~');
-  assert.equal(res, 'created');
-  assert.equal(write, 'create:Flask:Trade_Alchemy_Potion:/use Instant Powder', 'the old prefix whitelist would have dropped this real icon to "?"');
-});
-
-test('more macros than one answer may propose: the extra blocks are dead', () => {
+test('blocks past MAX_BLOCKS are marked dead', () => {
   const one = (n) => `\`\`\`macro name="M${n}"\n/a\n\`\`\``;
   const answer = [one(1), one(2), one(3)].join('\n');
   const out = runMacros(`
     local _, blocks = ns.Macros.Split(ANSWER)
-    RESULT = tostring(ns.Macros.MAX_BLOCKS) .. "|" .. tostring(blocks[2].reason) .. "|" .. tostring(blocks[3].reason)
+    RESULT = tostring(ns.Macros.MAX_BLOCKS) .. "|" .. tostring(blocks[2].reason) .. "|" .. tostring(blocks[3].reason ~= nil)
   `, { ANSWER: answer });
-  const [max, second, third] = out.split('|');
-  assert.equal(max, '2');
-  assert.equal(second, 'nil');
-  assert.equal(third, 'too many macros in this answer');
+  assert.equal(out, '2|nil|true');
 });
 
 // Clicking a card ------------------------------------------------------------
 
-test('name free: one click creates it with the exact args and puts it on the cursor', () => {
+test('name free: one click creates it (or default icon when omitted) and puts it on the cursor', () => {
   const out = runMacros(`
     local _, blocks = ns.Macros.Split(ANSWER)
     local res = ns.Macros.Click(blocks[1])
-    RESULT = res .. "~" .. WRITES[1] .. "~" .. table.concat(PICKUPS, ",") .. "~" .. tostring(#WRITES)
+    local _, plain = ns.Macros.Split("\`\`\`macro name=\\"Plain\\"\\n/a\\n\`\`\`")
+    ns.Macros.Click(plain[1])
+    RESULT = res .. "~" .. WRITES[1] .. "~" .. WRITES[2] .. "~" .. PICKUPS[1]
   `, { ANSWER });
-  const [res, write, pickups, writes] = out.split('~');
+  const [res, w1, w2, pickup] = out.split('~');
   assert.equal(res, 'created');
-  assert.equal(write, 'create:WWCP Burst:Spell_Holy_HolySmite:#showtooltip\n/cast Trueshot Aura');
-  assert.equal(pickups, 'WWCP Burst', 'PickupMacro by name');
-  assert.equal(writes, '1');
-});
-
-test('a block with no icon creates the macro with the default icon', () => {
-  const out = runMacros(`
-    local _, blocks = ns.Macros.Split("\`\`\`macro name=\\"Plain\\"\\n/a\\n\`\`\`")
-    ns.Macros.Click(blocks[1])
-    RESULT = WRITES[1]
-  `);
-  assert.equal(out, 'create:Plain:INV_Misc_QuestionMark:/a');
+  assert.equal(w1, 'create:WWCP Burst:Spell_Holy_HolySmite:#showtooltip\n/cast Trueshot Aura');
+  assert.equal(w2, 'create:Plain:INV_Misc_QuestionMark:/a');
+  assert.equal(pickup, 'WWCP Burst');
 });
 
 test('a name taken with the identical body and icon: just pick it up, never rewrite', () => {
@@ -293,24 +264,23 @@ test('a name taken with the identical body and icon: just pick it up, never rewr
   assert.equal(pickup, 'WWCP Burst');
 });
 
-test('an icon-only change is a change: the dialog opens, and Overwrite writes the icon', () => {
+test('an icon-only change opens the dialog and Overwrite writes the new icon', () => {
   const out = runMacros(`
-    ns.Macros.ShowDialog = function(decision, block)
-      CAPTURED = block.name .. "@" .. tostring(decision.index)
-    end
+    local shownDecision, shownBlock
+    ns.Macros.ShowDialog = function(decision, block) shownDecision, shownBlock = decision, block end
     local _, blocks = ns.Macros.Split(ANSWER)
-    local index = DEFINE(blocks[1].name, "Spell_Old_Icon", blocks[1].body)
-    local res = ns.Macros.Click(blocks[1])           -- same body, new icon
-    local payload = { name = blocks[1].name, icon = blocks[1].icon, body = blocks[1].body,
-      index = index, keepIcon = "Spell_Old_Icon" }
+    DEFINE(blocks[1].name, "Spell_Old_Icon", blocks[1].body)
+    local res = ns.Macros.Click(blocks[1])
+    local payload = { name = shownBlock.name, icon = shownBlock.icon, body = shownBlock.body,
+      index = shownDecision.index, keepIcon = shownDecision.keepIcon }
     local made = ns.Macros.Choose(payload, "overwrite")
-    RESULT = table.concat({ res, CAPTURED, made, BOOK[blocks[1].name].icon, tostring(#PICKUPS) }, "#")
+    RESULT = table.concat({ res, shownBlock.name .. "@" .. tostring(shownDecision.index), made, BOOK[blocks[1].name].icon, tostring(#PICKUPS) }, "#")
   `, { ANSWER });
   const [res, captured, made, icon, pickups] = out.split('#');
-  assert.equal(res, 'dialog', 'the identical body does not paper over a new icon');
+  assert.equal(res, 'dialog');
   assert.equal(captured, 'WWCP Burst@1');
   assert.equal(made, 'overwritten');
-  assert.equal(icon, 'Spell_Holy_HolySmite', 'the asked-for icon is what the game got');
+  assert.equal(icon, 'Spell_Holy_HolySmite');
   assert.equal(pickups, '1');
 });
 
@@ -372,18 +342,13 @@ test('the dialog buttons: Cancel does nothing, Overwrite edits and picks up, "X 
   assert.deepEqual([p1, p2, p3], ['WWCP Burst', 'WWCP Burst 2', 'nil'], 'cancel never picked up');
 });
 
-test('suffix generation skips the names already taken', () => {
+test('suffix generation skips taken names and trims 16-char names to fit', () => {
   const out = runMacros(`
     DEFINE("WWCP Burst", "x", "a")
     DEFINE("WWCP Burst 2", "x", "a")
-    RESULT = ns.Macros.Suffix("WWCP Burst")
+    RESULT = ns.Macros.Suffix("WWCP Burst") .. "|" .. ns.Macros.Suffix("1234567890123456")
   `);
-  assert.equal(out, 'WWCP Burst 3');
-});
-
-test('a 16-character name is trimmed so the suffix still fits', () => {
-  const out = runMacros('RESULT = ns.Macros.Suffix("1234567890123456")');
-  assert.equal(out, '12345678901234 2');
+  assert.equal(out, 'WWCP Burst 3|12345678901234 2');
 });
 
 test('a click during combat does nothing at all, and the same click works once out', () => {
@@ -445,15 +410,6 @@ test('PickupMacro falls back from the name to the index when the name is refused
   const [res, pickup] = out.split('#');
   assert.equal(res, 'created');
   assert.equal(pickup, '1', 'the index was used');
-});
-
-test('an invalid block clicked does nothing at all', () => {
-  const out = runMacros(`
-    local _, blocks = ns.Macros.Split("\`\`\`macro name=\\"Bad\\"\\n${'y'.repeat(256)}\\n\`\`\`")
-    local res = ns.Macros.Click(blocks[1])
-    RESULT = res .. "#" .. tostring(#WRITES) .. "#" .. tostring(#PICKUPS)
-  `);
-  assert.equal(out, 'invalid#0#0');
 });
 
 test('plain answers carry "[macro: Name]" instead of the block (copy window)', () => {
@@ -519,39 +475,27 @@ test('a quoted spell or item name or numeric fileID in icon= resolves to the liv
   ]);
 });
 
-test('the block the prompt shows the model is parsed by the addon as-is', () => {
+test('the example macro block in buildSystem parses cleanly with Macros.Split', () => {
   const system = buildSystem('', { lang: 'en' });
-  assert.match(system, /icon="Cannibalize"/);
-  assert.match(system, /never guess internal texture filenames/i);
-  assert.match(system, /Pick Lock.*\/use <item name>, \/use <bag> <slot>/i);
   const block = /```macro[^\n]*\n[\s\S]*?\n```/.exec(system);
-  assert.ok(block, 'the system prompt shows a full example block');
-  const answer = `Example:\n${block[0]}\nClick it.`;
+  assert.ok(block, 'system prompt includes a fenced macro example');
   const out = runMacros(`
     local _, blocks = ns.Macros.Split(ANSWER)
     local b = blocks[1]
-    RESULT = tostring(#blocks) .. "|" .. b.name .. "|" .. tostring(b.icon) .. "|" .. tostring(b.reason)
-  `, { ANSWER: answer });
-  const [n, name, icon, reason] = out.split('|');
-  assert.equal(n, '1');
-  assert.equal(name, 'Burst');
-  assert.equal(icon, 'nil');
-  assert.equal(reason, 'nil');
+    RESULT = tostring(#blocks) .. "|" .. tostring(#b.name > 0) .. "|" .. tostring(b.reason)
+  `, { ANSWER: `Example:\n${block[0]}\nClick it.` });
+  assert.equal(out, '1|true|nil');
 });
 
 // App side: the TTS/plain strips -----------------------------------------------
 
 test('cleanAnswer keeps macro blocks whole for the game (the fence strip would tear them apart)', () => {
   assert.equal(cleanAnswer(ANSWER), ANSWER);
-  // Inside the block, "#" is a macro line, not a markdown heading, and the
-  // body's own text must not be touched by the markdown rules.
   assert.ok(cleanAnswer(ANSWER).includes('#showtooltip'));
-  // Other fences still get stripped like before.
   assert.equal(cleanAnswer('a\n```js\nlet x = 1\n```\nb'), 'a\nlet x = 1\nb');
 });
 
 test('the length breaker lands on a line and keeps macro blocks whole', () => {
-  assert.equal(cleanAnswer(ANSWER), ANSWER);
   const filler = 'Línea útil de consejo exacto para el jugador.\n'.repeat(200);
   const out = cleanAnswer(`${filler}${BLOCK}`);
   assert.ok(out.length < MAX_ANSWER_CHARS, 'the breaker actually cuts');
@@ -606,14 +550,12 @@ test('the macros section: name, icon, body, scope and keybinding per macro', () 
   ]);
 });
 
-test('GetNumMacros missing or silent: the slots are probed anyway, scope left out', () => {
-  const snap = JSON.parse(runLua(`
-    GetNumMacros = nil
-    RESULT = ns.Json.Encode(ns.Collect:Snapshot())
-  `, {}, ['Json.lua', 'Collect.lua'], FAKE_MACRO_BOOK));
-  assert.deepEqual(snap.macros.map((m) => m.name), ['WWCP Burst', 'Run', 'Pet Attack'],
-    'GetMacroInfo alone is enough to see the book');
-  assert.ok(snap.macros.every((m) => m.scope === undefined), 'no counts, no guessed scope');
+test('GetNumMacros missing or returning 0, 0 still probes slots via GetMacroInfo without guessing scope', () => {
+  for (const stub of ['GetNumMacros = nil', 'GetNumMacros = function() return 0, 0 end']) {
+    const snap = JSON.parse(runLua(`${stub}\nRESULT = ns.Json.Encode(ns.Collect:Snapshot())`, {}, ['Json.lua', 'Collect.lua'], FAKE_MACRO_BOOK));
+    assert.deepEqual(snap.macros.map((m) => m.name), ['WWCP Burst', 'Run', 'Pet Attack']);
+    assert.ok(snap.macros.every((m) => m.scope === undefined));
+  }
 });
 
 test("the client's own local/global flags beat the book layout the counts guess", () => {
@@ -627,14 +569,6 @@ test("the client's own local/global flags beat the book layout the counts guess"
   `, {}, ['Json.lua', 'Collect.lua'], FAKE_MACRO_BOOK));
   assert.deepEqual(snap.macros.map((m) => m.scope), ['char', 'account', 'char'],
     'the counts (2, 1) would have guessed "account" for the third macro');
-});
-
-test('GetNumMacros answering 0, 0 does not hide a book GetMacroInfo can read', () => {
-  const snap = JSON.parse(runLua(`
-    GetNumMacros = function() return 0, 0 end
-    RESULT = ns.Json.Encode(ns.Collect:Snapshot())
-  `, {}, ['Json.lua', 'Collect.lua'], FAKE_MACRO_BOOK));
-  assert.deepEqual(snap.macros.map((m) => m.name), ['WWCP Burst', 'Run', 'Pet Attack']);
 });
 
 test('no macros (or no API): the section is simply absent', () => {

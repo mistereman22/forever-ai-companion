@@ -114,7 +114,7 @@ export async function findWowDir(cfg) {
   return dir;
 }
 
-const WOW_PROCESS = /^"wow[^"]*\.exe"/im;
+export const WOW_PROCESS = /^"wow[^"]*\.exe"/im;
 // macOS: the game's executable inside its app bundle.
 export const MAC_WOW_PROCESS = /World of Warcraft[^/\n]*\.app\/Contents\/MacOS\//i;
 

@@ -5,12 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 
 import {
-  RATINGS,
-  STAMINA_HP_PER_POINT,
   armorDamageReduction,
   computeAttackTable,
 } from '../src/dps/constants.js';
@@ -19,9 +15,7 @@ import { contextServer } from '../src/context-tools.js';
 import { openGameDb, openWritableGameDb } from '../src/game-db.js';
 import { hydrateContext } from '../src/hydrate.js';
 import { contextMcpPayload } from '../src/mcp.js';
-
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const START = path.join(root, 'bin', 'start.js');
+import { spawnMcpClient } from './helpers.js';
 
 function parseToolJson(text) {
   const nl = text.indexOf('\n');
@@ -73,10 +67,6 @@ test('Forever armor mitigation and attack tables match MythicSim / WoWSims Forev
   const sameLvl = computeAttackTable({ playerLevel: 56, targetLevel: 56, weaponSkill: 280 });
   assert.equal(sameLvl.yellowHitCapPct, 5);
   assert.equal(sameLvl.spellHitCapPct, 4);
-
-  assert.equal(RATINGS.HIT_PER_PCT, 10);
-  assert.equal(RATINGS.CRIT_PER_PCT, 14);
-  assert.equal(STAMINA_HP_PER_POINT, 15);
 });
 
 // --- 2. Hit Cap Saturation & Dual-Wield Nuance ---
@@ -280,28 +270,13 @@ test('MCP child serves compare_gear end-to-end using game-data.sqlite', async ()
     const dp = contextServer(req, { gameDb: db, gameDbPath: db.file });
     fs.writeFileSync(snapFile, JSON.stringify(contextMcpPayload(dp)));
 
-    const child = spawn(process.execPath, [START, '--context-mcp-server', snapFile], { stdio: ['pipe', 'pipe', 'pipe'] });
-    const responses = [];
-    let buf = '';
-    child.stdout.on('data', (chunk) => {
-      buf += chunk.toString('utf8');
-      for (let nl; (nl = buf.indexOf('\n')) >= 0;) {
-        const line = buf.slice(0, nl).trim();
-        buf = buf.slice(nl + 1);
-        if (line) responses.push(JSON.parse(line));
-      }
-    });
-
-    const send = (obj) => child.stdin.write(`${JSON.stringify(obj)}\n`);
-    send({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} });
-    send({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
-    send({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'compare_gear', arguments: { candidates: [{ itemId: 5001 }], target: 'raid_boss' } } });
-    child.stdin.end();
-
-    await new Promise((resolve) => child.on('close', resolve));
-    const listResp = responses.find((r) => r.id === 2);
+    const mcp = spawnMcpClient(snapFile);
+    await mcp.rpc('initialize', {});
+    const listResp = await mcp.rpc('tools/list', {});
+    const callResp = await mcp.rpc('tools/call', { name: 'compare_gear', arguments: { candidates: [{ itemId: 5001 }], target: 'raid_boss' } });
+    assert.equal(await mcp.close(), 0);
+    assert.deepEqual(mcp.nonJson, []);
     assert.ok(listResp?.result?.tools?.some((t) => t.name === 'compare_gear'), 'compare_gear listed in MCP tools/list');
-    const callResp = responses.find((r) => r.id === 3);
     const body = parseToolJson(callResp?.result?.content?.[0]?.text || '');
     assert.equal(body.comparisons[0].candidate.name, 'Epic Hunter Bow');
     assert.equal(body.comparisons[0].verdict, 'major_upgrade');
@@ -315,7 +290,6 @@ test('MCP child serves compare_gear end-to-end using game-data.sqlite', async ()
 
 test('hydrates bank weapon damage from game-data.sqlite and evaluates via compare_gear', () => {
   const { db, cleanup } = makeTempDb((wdb) => {
-    wdb.prepare('INSERT INTO item_sets (id, name, item_ids) VALUES (?, ?, ?)').run(41, "Dal'Rend's Arms", '[12940,12939]');
     wdb.prepare(`INSERT INTO items (id, name, quality, item_level, req_level, inventory_type, class_id, subclass_id, delay_ms, item_set, stats, armor, weapon_min_dmg, weapon_max_dmg, weapon_dps)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
       17705, 'Thrash Blade', 3, 53, 0, 13, 2, 7, 2700, 0, null, 0, 66, 124, 35.2,

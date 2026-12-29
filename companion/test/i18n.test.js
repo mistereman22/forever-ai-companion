@@ -1,34 +1,64 @@
-// English by default, Spanish for Spanish-speaking players, German for German-speaking ones.
+// Translation parity, placeholder matching, locale normalization, and runtime scoping
+// for both companion runtime messages (src/i18n.js) and app window dictionaries (src/app/ui/i18n/).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { messagesFor, normalizeLang, runInLang, t } from '../src/i18n.js';
+import { LANGS, MAC, MESSAGES, normalizeLang, runInLang, t } from '../src/i18n.js';
+import { I18N, I18N_MAC } from '../src/app/ui/i18n/index.js';
 
-test('languages: Spanish locales map to es, German to de, everything else to English', () => {
+const placeholders = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(',');
+
+test('normalizeLang maps Spanish, German, and English locales and returns null for unsupported ones', () => {
   for (const l of ['es', 'es-CL', 'es_MX', 'esES', 'ES-AR']) assert.equal(normalizeLang(l), 'es', l);
   for (const l of ['de', 'de-DE', 'de_DE', 'deDE', 'DE-AT']) assert.equal(normalizeLang(l), 'de', l);
   for (const l of ['en', 'en-US', 'enGB']) assert.equal(normalizeLang(l), 'en', l);
   for (const l of ['fr-FR', 'itIT', '', null]) assert.equal(normalizeLang(l), null, String(l));
 });
 
-test('every message exists in English, Spanish and German, with the same placeholders', () => {
-  const en = messagesFor('en');
-  const vars = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
-  for (const [lang, name] of [['es', 'Spanish'], ['de', 'German']]) {
-    const msgs = messagesFor(lang);
-    for (const key of Object.keys(en)) {
-      assert.ok(msgs[key], `missing ${name}: ${key}`);
-      assert.equal(vars(msgs[key]), vars(en[key]), `placeholders differ (${lang}): ${key}`);
+test('runtime MESSAGES and MAC overlays exist in every language with matching placeholders', () => {
+  for (const [label, dict] of [['MESSAGES', MESSAGES], ['MAC', MAC]]) {
+    const enKeys = Object.keys(dict.en);
+    assert.ok(enKeys.length > 0, `${label}.en is non-empty`);
+    for (const lang of LANGS.filter((l) => l !== 'en')) {
+      for (const key of enKeys) {
+        assert.ok(Object.hasOwn(dict[lang], key) && dict[lang][key], `missing ${label}.${lang}.${key}`);
+        assert.equal(placeholders(dict[lang][key]), placeholders(dict.en[key]), `placeholders differ in ${label}.${lang}.${key}`);
+      }
+      for (const key of Object.keys(dict[lang])) {
+        assert.ok(Object.hasOwn(dict.en, key), `orphan key ${label}.${lang}.${key}`);
+      }
     }
   }
-  assert.equal(runInLang('en', () => t('tooSlow', { bin: 'codex' })), 'codex took too long to answer.');
-  assert.equal(runInLang('es', () => t('tooSlow', { bin: 'codex' })), 'codex tardó demasiado en responder.');
-  assert.equal(runInLang('de-DE', () => t('tooSlow', { bin: 'codex' })), 'codex hat zu lange für die Antwort gebraucht.');
-  assert.equal(runInLang('fr', () => t('noSuchKey')), 'noSuchKey', 'unknown keys never crash');
 });
 
-test('tray and close dialog texts resolve in the active app language', () => {
-  assert.equal(runInLang('en', () => t('trayKeep')), 'Keep running in the background');
-  assert.match(runInLang('en', () => t('trayAskText')), /\n\n/, 'line breaks arrive as real newlines');
-  assert.equal(runInLang('es', () => t('trayQuit')), 'Cerrar la app');
-  assert.equal(runInLang('de', () => t('trayQuit')), 'App schließen');
+test('app window I18N and I18N_MAC have full cross-language parity and valid overlay targets', () => {
+  const enKeys = Object.keys(I18N.en);
+  assert.ok(enKeys.length > 0);
+  for (const lang of LANGS.filter((l) => l !== 'en')) {
+    for (const key of enKeys) {
+      assert.ok(Object.hasOwn(I18N[lang], key) && I18N[lang][key], `missing UI I18N.${lang}.${key}`);
+      assert.equal(placeholders(I18N[lang][key]), placeholders(I18N.en[key]), `UI placeholders differ (${lang}): ${key}`);
+    }
+  }
+  const macEnKeys = Object.keys(I18N_MAC.en);
+  for (const lang of LANGS) {
+    for (const key of Object.keys(I18N_MAC[lang])) {
+      assert.ok(Object.hasOwn(I18N[lang], key), `I18N_MAC.${lang}.${key} has no base UI key`);
+    }
+    if (lang !== 'en') {
+      for (const key of macEnKeys) {
+        assert.ok(Object.hasOwn(I18N_MAC[lang], key) && I18N_MAC[lang][key], `missing I18N_MAC.${lang}.${key}`);
+        assert.equal(placeholders(I18N_MAC[lang][key]), placeholders(I18N_MAC.en[key]), `I18N_MAC placeholders differ (${lang}): ${key}`);
+      }
+    }
+  }
+});
+
+test('runInLang scopes translations, interpolates placeholders, and falls back safely for unknown keys', () => {
+  const en = runInLang('en', () => t('tooSlow', { bin: 'codex' }));
+  const es = runInLang('es', () => t('tooSlow', { bin: 'codex' }));
+  const de = runInLang('de-DE', () => t('tooSlow', { bin: 'codex' }));
+  assert.ok(en.includes('codex') && es.includes('codex') && de.includes('codex'));
+  assert.notEqual(en, es);
+  assert.notEqual(en, de);
+  assert.equal(runInLang('fr', () => t('noSuchKey')), 'noSuchKey');
 });

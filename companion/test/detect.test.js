@@ -1,71 +1,77 @@
-// Detect and install must wait without blocking the main thread: while a
-// registry query runs or a drive wakes up, the beat timer has to keep firing.
+// WoW Forever folder detection, normalization, and process matching.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { env } from '../src/config.js';
-import { findWowDirs, isWowRunningAsync } from '../src/detect.js';
-import { createController } from '../src/app/controller.js';
-import { createServer } from '../src/app/server.js';
+import { findWowDir, looksLikeFlavorDir, MAC_WOW_PROCESS, normalizeWowDir, WOW_PROCESS } from '../src/detect.js';
 
-test('findWowDirs resolves without returning synchronously', async () => {
-  const pending = findWowDirs();
-  assert.ok(pending instanceof Promise);
-  const dirs = await pending;
-  assert.ok(Array.isArray(dirs));
-  for (const d of dirs) {
-    assert.equal(path.basename(d).toLowerCase(), '_forever_');
-    assert.ok(fs.existsSync(d));
+function tmpDir(t, prefix = 'wwcp-detect-') {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+test('looksLikeFlavorDir recognizes Interface, WTF, Data, Wow.exe, and macOS .app bundles', (t) => {
+  const root = tmpDir(t);
+  const empty = path.join(root, 'empty');
+  fs.mkdirSync(empty);
+  assert.equal(looksLikeFlavorDir(empty), false);
+  assert.equal(looksLikeFlavorDir(path.join(root, 'missing')), false);
+
+  const file = path.join(root, 'not-a-dir');
+  fs.writeFileSync(file, 'x');
+  assert.equal(looksLikeFlavorDir(file), false);
+
+  for (const marker of ['Interface', 'WTF', 'Data', 'World of Warcraft.app']) {
+    const dir = path.join(root, `dir-${marker}`);
+    fs.mkdirSync(path.join(dir, marker), { recursive: true });
+    assert.equal(looksLikeFlavorDir(dir), true, marker);
   }
+
+  const exeDir = path.join(root, 'dir-exe');
+  fs.mkdirSync(exeDir);
+  fs.writeFileSync(path.join(exeDir, 'WowClassic.exe'), '');
+  assert.equal(looksLikeFlavorDir(exeDir), true);
 });
 
-test('isWowRunningAsync answers true/false without blocking', async () => {
-  assert.equal(typeof await isWowRunningAsync(), 'boolean');
+test('normalizeWowDir resolves WoW root, _forever_, nested subfolders, and custom flavor dirs', (t) => {
+  const root = tmpDir(t);
+  const wowRoot = path.join(root, 'World of Warcraft');
+  const forever = path.join(wowRoot, '_forever_');
+  const addons = path.join(forever, 'Interface', 'AddOns');
+  fs.mkdirSync(addons, { recursive: true });
+
+  assert.equal(normalizeWowDir(null), null);
+  assert.equal(normalizeWowDir(''), null);
+  assert.equal(normalizeWowDir(wowRoot), forever);
+  assert.equal(normalizeWowDir(forever), forever);
+  assert.equal(normalizeWowDir(addons), forever);
+
+  const custom = path.join(root, 'CustomFlavor');
+  fs.mkdirSync(path.join(custom, 'WTF'), { recursive: true });
+  assert.equal(normalizeWowDir(custom), custom);
+
+  const unrelated = path.join(root, 'Random');
+  fs.mkdirSync(unrelated);
+  assert.equal(normalizeWowDir(unrelated), null);
 });
 
-test('detect-wow and install-addon are answered through the server', async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-detect-'));
-  const prevDataDir = env.dataDir;
-  const prevWowDir = process.env.WOW_DIR;
-  env.dataDir = path.join(dir, 'data');
-  // Keep detection inside the temp folder even on a PC with a real install.
-  process.env.WOW_DIR = path.join(dir, 'World of Warcraft', '_forever_');
-  t.after(() => {
-    env.dataDir = prevDataDir;
-    if (prevWowDir === undefined) delete process.env.WOW_DIR;
-    else process.env.WOW_DIR = prevWowDir;
-    fs.rmSync(dir, { recursive: true, force: true });
-  });
+test('findWowDir returns an existing configured folder and rejects a missing one', async (t) => {
+  const root = tmpDir(t);
+  const forever = path.join(root, '_forever_');
+  fs.mkdirSync(forever);
 
-  const wowDir = process.env.WOW_DIR;
-  fs.mkdirSync(path.join(wowDir, 'Interface', 'AddOns'), { recursive: true });
-  fs.mkdirSync(env.dataDir, { recursive: true });
-  fs.writeFileSync(path.join(env.dataDir, 'config.json'), JSON.stringify({ wowDir }));
+  assert.equal(await findWowDir({ wowDir: forever }), forever);
+  await assert.rejects(() => findWowDir({ wowDir: path.join(root, 'missing') }), /does not exist/);
+});
 
-  const controller = createController({ log: () => {} });
-  const server = createServer(controller, { log: () => {} });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  t.after(() => {
-    controller.stop();
-    server.close();
-  });
+test('process patterns match WoW executables on Windows and macOS without false positives', () => {
+  assert.equal(WOW_PROCESS.test('"WowClassic.exe","1234","Console","1","200,000 K"'), true);
+  assert.equal(WOW_PROCESS.test('"Wow.exe","5678","Console","1","100,000 K"'), true);
+  assert.equal(WOW_PROCESS.test('"Battle.net.exe","1234","Console","1","50,000 K"'), false);
+  assert.equal(WOW_PROCESS.test('"mywow.exe","1234","Console","1","50,000 K"'), false);
 
-  const base = `http://127.0.0.1:${server.address().port}`;
-  const post = (p) => fetch(`${base}/api/${p}`, {
-    method: 'POST', headers: { 'x-wow-copilot': '1' },
-  }).then(async (r) => ({ status: r.status, body: await r.json() }));
-
-  const found = await post('detect-wow');
-  assert.equal(found.status, 200);
-  assert.ok(Array.isArray(found.body.found));
-
-  const installed = await post('install-addon');
-  assert.equal(installed.status, 200);
-  assert.equal(typeof installed.body.wowRunning, 'boolean');
-
-  const status = await fetch(`${base}/api/status`).then((r) => r.json());
-  assert.equal(status.wow.addonInstalled, true);
-  assert.equal(status.running, true);
+  assert.equal(MAC_WOW_PROCESS.test('/Applications/World of Warcraft/_forever_/World of Warcraft.app/Contents/MacOS/World of Warcraft'), true);
+  assert.equal(MAC_WOW_PROCESS.test('/Applications/Battle.net.app/Contents/MacOS/Battle.net'), false);
 });

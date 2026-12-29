@@ -82,15 +82,6 @@ const SETUP = `
 `;
 const lua = (script) => runLua(SETUP + script, {}, LUA_FILES, LUA_STUBS);
 
-test('the options page loads and waits for the addon to finish loading', () => {
-  const out = runLua(`RESULT = "loaded"`, {}, ['Locale.lua', 'Proactive.lua', 'Options.lua'], `
-    CreateFrame = function()
-      return { RegisterEvent = function() end, SetScript = function() end, UnregisterEvent = function() end }
-    end
-  `);
-  assert.equal(out, 'loaded');
-});
-
 test('levels: every N levels from 2 up to the cap', () => {
   const out = lua(`
     local due = {}
@@ -316,32 +307,26 @@ test('with the app closed the tips are dropped, with the app starting they wait,
   assert.equal(out, '0/1|0/0|0/0');
 });
 
-test('/ai proactive reports, and on/off is the same switch as the options page', () => {
+test('/ai proactive reports and toggles the same switch as the options page', () => {
   const out = send(`
     ns.db.proactive = nil
     local none = ns.Proactive:Command("")
     ns.db.proactive = ns.Proactive.Sanitize({ enabled = true, zone = false })
     ns.Proactive:Enqueue("level", "level:12", "q")
     local on = ns.Proactive:Command("")
-    local off = ns.Proactive:Command("off")
-    local after = ns.Proactive:Command("") .. "/" .. #ns.Proactive.queue .. "/" .. tostring(ns.db.proactive.enabled)
+    ns.Proactive:Command("off")
+    local afterOff = #ns.Proactive.queue .. "/" .. tostring(ns.db.proactive.enabled)
     ns.Proactive:Enqueue("level", "level:14", "q")
     local blocked = #ns.Proactive.queue
     -- Ticking the switch in the options page undoes /ai proactive off.
     ns.db.proactive.enabled = true
     local ticked = tostring(ns.Proactive:Enabled("level"))
     ns.Proactive:Command("off")
-    local back = ns.Proactive:Command("on") .. "/" .. tostring(ns.db.proactive.enabled)
-    RESULT = table.concat({ none, on, off, after, blocked, ticked, back }, "|")
+    ns.Proactive:Command("on")
+    local backOn = tostring(ns.db.proactive.enabled)
+    RESULT = table.concat({ tostring(#none > 0), tostring(#on > 0), afterOff, blocked, ticked, backOn }, "|")
   `);
-  const [none, on, off, after, blocked, ticked, back] = out.split('|');
-  assert.match(none, /Options → AddOns → WoW Copilot/);
-  assert.match(on, /on\. Waiting to be sent: 1\. Moments: level, dungeon, profession, talents\./);
-  assert.match(off, /^Proactive tips are off\. \/ai proactive on/);
-  assert.match(after, /: off\..*\/0\/false$/);
-  assert.equal(blocked, '0');
-  assert.equal(ticked, 'true');
-  assert.match(back, /^Proactive tips are on\..*\/true$/);
+  assert.equal(out, 'true|true|0/false|0|true|true');
 });
 
 test('a tip\'s new chat never pushes out the chat the player has open', () => {

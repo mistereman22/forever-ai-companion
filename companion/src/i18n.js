@@ -55,7 +55,7 @@ export const currentLang = () => als.getStore() || appLang;
 
 const APP = 'WoW Copilot';
 
-const MESSAGES = {
+export const MESSAGES = {
   en: {
     needGameFolder: 'Choose the game folder first.',
     needAddon: 'Install the addon first.',
@@ -383,7 +383,7 @@ const MESSAGES = {
 
 // macOS wording where Windows' doesn't fit (menu bar instead of the clock,
 // Terminal instead of a console window...).
-const MAC = {
+export const MAC = {
   en: {
     pickCodexMac: 'Find codex (the Codex program)',
     codexPickInvalidMac: 'That file is not Codex. Choose the codex program (for example in /opt/homebrew/bin or ~/.local/bin).',

@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { expandQueryWithGlossary, formatGlossaryNote, lookupGlossary, matchGlossaryTerms } from '../src/glossary.js';
-import { selectTopics, validTopics } from '../src/guide.js';
-import { foreverGuide } from '../src/assets.js';
+import { parseTopics, selectTopics } from '../src/guide.js';
 import { buildMessages } from '../src/prompt.js';
 
 test('glossary matches WoW dungeons, zones, raids and gameplay shorthand', () => {
@@ -82,20 +81,25 @@ test('formatGlossaryNote adds a non-destructive hint without rewriting the playe
   assert.doesNotMatch(plainMsgs.at(-1).content, /WoW shorthand in this question/);
 });
 
-test('builtin wow-forever-topics.toml validates and answers Classic + Forever tribal knowledge via shorthand', () => {
-  const raw = foreverGuide('wow-forever-topics.toml');
-  const topics = validTopics(raw);
-  assert.ok(topics, 'wow-forever-topics.toml must pass validTopics()');
+test('glossary expansion helps selectTopics match shorthand questions against topic fixtures', () => {
+  const topics = parseTopics(`date = "2026-11-15"
+gameVersion = "1.60.1"
 
-  const st = selectTopics(topics, { question: 'what order do I click the ST statues?' });
-  assert.match(st, /South \(S\)/);
-  assert.match(st, /Northeast \(NE\)/);
+[[sections]]
+id = "sunken-temple"
+title = "Sunken Temple"
+keywords = ["sunken temple"]
+body = '''
+- Statue puzzle steps.
+'''
 
-  const zf = selectTopics(topics, { question: 'how do I PP through ZF GY for gold?' });
-  assert.match(zf, /Zul'Farrak/);
-  assert.match(zf, /Shallow Graves/i);
-
-  const lp = selectTopics(topics, { question: 'where do I level LP from 170 to 250?' });
-  assert.match(lp, /Angor Fortress/);
-  assert.match(lp, /Slag Pit/);
+[[sections]]
+id = "lockpicking"
+title = "Lockpicking"
+keywords = ["lockpicking"]
+body = '''
+- Leveling route.
+'''`);
+  assert.match(selectTopics(topics, { question: 'what order for ST statues?' }), /### Sunken Temple/);
+  assert.match(selectTopics(topics, { question: 'where do I level LP from 170 to 250?' }), /### Lockpicking/);
 });

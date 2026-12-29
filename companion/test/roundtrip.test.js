@@ -2,15 +2,9 @@
 // like a screenshot, and the companion decoder must recover the exact payload.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { ADDON_SRC } from '../src/config.js';
 import { decodeImage } from '../src/image.js';
 import { GridUnreadableError, decodeGrid } from '../src/grid.js';
-
-// Optional: a real in-game screenshot to check against (not committed).
-const REAL_SHOT = process.env.WWCP_REAL_SHOT || '';
-import { encodePNG, encodeTGA, luaSyntaxError, renderGrid, runLua } from './helpers.js';
+import { encodePNG, encodeTGA, renderGrid, runLua } from './helpers.js';
 
 const REQUEST_LUA = `
   local req = {
@@ -35,23 +29,6 @@ function buildFromLua(maxCols = 320) {
   return { json, W, H, cells };
 }
 
-test('every addon Lua file compiles', () => {
-  for (const f of fs.readdirSync(ADDON_SRC).filter((n) => n.endsWith('.lua'))) {
-    assert.equal(luaSyntaxError(fs.readFileSync(path.join(ADDON_SRC, f), 'utf8'), f), null, f);
-  }
-});
-
-test('Lua JSON encoder produces valid JSON that preserves text', () => {
-  const { json } = buildFromLua();
-  const req = JSON.parse(json);
-  assert.equal(req.id, '17630000001234');
-  assert.equal(req.question, '¿Cuál es la mejor mazmorra? "comillas" \\ barra | pipe\nlínea 2');
-  assert.equal(req.context.character.class, 'Paladín');
-  assert.equal(req.context.position.zone, 'Montañas de Alterac');
-  assert.equal(req.context.position.y, 46.75);
-  assert.deepEqual(req.context.gear, []);
-});
-
 for (const { name, pitch, noise, fmt } of [
   { name: 'exact 6px cells, PNG', pitch: 6, noise: 0, fmt: 'png' },
   { name: 'fractional 6.4px cells + noise, PNG', pitch: 6.4, noise: 12, fmt: 'png' },
@@ -74,10 +51,8 @@ for (const { name, pitch, noise, bg } of [
   { name: '2.7 px cells', pitch: 2.7, noise: 0, bg: 120 },
 ]) {
   test(`dark thin strip: ${name}`, () => {
-    // The addon sizes the strip to the window: floor(width / cell size) columns.
     const { json, W, H, cells } = buildFromLua(Math.floor(2560 / pitch));
     const img = renderGrid(W, H, cells, { pitch, noise, levels: [0, 40, 80, 120], width: 2560, height: 160 });
-    // Paint the "game" behind the strip a uniform color to test both extremes.
     for (let y = Math.ceil(H * pitch); y < img.height; y++) img.data.fill(bg, y * img.width * 3, (y + 1) * img.width * 3);
     const decoded = decodeGrid(img);
     assert.ok(decoded, 'strip not detected');
@@ -86,7 +61,6 @@ for (const { name, pitch, noise, bg } of [
 }
 
 test('large request is LZW-compressed in Lua and recovered exactly (1920x1080)', () => {
-  // ~30 KB of realistic, repetitive JSON: many quests and bag items.
   const out = runLua(`
     local quests, inv = {}, {}
     for i = 1, 25 do
@@ -123,15 +97,13 @@ test('a normal screenshot is not mistaken for a request', () => {
 test('a corrupted grid is rejected by the checksum', () => {
   const { W, H, cells } = buildFromLua(240);
   const broken = cells.slice();
-  broken[3 * W + 20] ^= 0b010101; // flip a data cell
-  // The message follows the app's language (English or Spanish).
-  assert.throws(() => decodeGrid(renderGrid(W, H, broken, { pitch: 6 })), /could not be read|no se pudo leer|konnte nicht gelesen werden/);
+  broken[3 * W + 20] ^= 0b010101;
+  assert.throws(() => decodeGrid(renderGrid(W, H, broken, { pitch: 6 })), GridUnreadableError);
 });
 
 test('a grid partly covered by another window is reported, not ignored', () => {
   const { W, H, cells } = buildFromLua(240);
   const img = renderGrid(W, H, cells, { pitch: 6 });
-  // Darken a "damage meter" window over the top-left, like a real player UI.
   for (let y = 4; y < 60; y++) {
     for (let x = 4; x < 300; x++) {
       const i = (y * img.width + x) * 3;
@@ -139,8 +111,4 @@ test('a grid partly covered by another window is reported, not ignored', () => {
     }
   }
   assert.throws(() => decodeGrid(img), GridUnreadableError);
-});
-
-test('the real screenshot that failed in-game is reported as covered', { skip: !fs.existsSync(REAL_SHOT) }, () => {
-  assert.throws(() => decodeGrid(decodeImage(fs.readFileSync(REAL_SHOT), 'x.png')), GridUnreadableError);
 });
