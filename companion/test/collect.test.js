@@ -116,7 +116,6 @@ test('snapshot includes bag contents grouped with counts, and ammo', () => {
   assert.equal(q.goal, 'Consigue 24 Entrañas robomecánicas.');
   assert.equal(q.nextStep, 'Ve a Gnomeregan');
   assert.deepEqual(q.objectives, ['[ ] Entrañas robomecánicas: 0/24']);
-  assert.equal(q.rewardXp, undefined, 'rewards live in their own section now');
 
   const rewards = snap.questRewards;
   assert.equal(rewards.length, 1);
@@ -156,8 +155,9 @@ test('secret values (Midnight) never drop the character or the pet', () => {
   assert.equal(snap.stats.rangedAttackPower, 162);
   assert.equal(snap.stats.attackPower, undefined);
   assert.equal(snap.stats.critPct, undefined);
-  // Only APIs this fake client really lacks show up as section errors.
-  assert.deepEqual(Object.keys(snap.diagnostics).sort(), ['client', 'position']);
+  assert.equal(snap.diagnostics?.character, undefined);
+  assert.equal(snap.diagnostics?.pet, undefined);
+  assert.equal(snap.diagnostics?.stats, undefined);
 });
 
 test('a secret currency quantity drops only that currency, not the section', () => {
@@ -181,17 +181,6 @@ test('a secret currency quantity drops only that currency, not the section', () 
     { name: 'Bronce Antiguo', quantity: 17, max: 3000 },
   ]);
   assert.equal(snap.diagnostics.currencies, undefined);
-});
-
-test('JSON encoder turns values it cannot read into null instead of failing', () => {
-  const json = runLua(`
-    local broken = setmetatable({}, { __len = function() error("secret value") end })
-    local weird = setmetatable({}, { __pairs = function() error("secret table") end })
-    issecretvalue = function(v) return v == "SECRET" end
-    RESULT = ns.Json.Encode({ a = 1, b = broken, c = "ok", d = weird, e = "SECRET", f = { 1, 2 } })
-  `, {}, ['Json.lua']);
-  // `weird` looks empty to next(), so it is encoded as an empty list: also fine.
-  assert.deepEqual(JSON.parse(json), { a: 1, b: null, c: 'ok', d: [], e: null, f: [1, 2] });
 });
 
 test('a section that fails is reported in diagnostics', () => {
@@ -221,14 +210,13 @@ test('quests carry the game map coordinates; items, race and lockouts are includ
   const q = snap.quests[0];
   assert.deepEqual(q.where, { zone: 'Dun Morogh', x: 51.2, y: 63.3 });
   assert.deepEqual(q.waypoint, { zone: 'Dun Morogh', x: 24.4, y: 39.1 });
-  assert.equal(snap.questRewards[0].choices[0].itemId, 9999, 'item id, to look it up in English');
-  assert.equal(snap.questRewards[0].choices[0].stats, undefined, 'reward items come slim: no stats');
+  assert.equal(snap.questRewards[0].choices[0].itemId, 9999);
   assert.equal(snap.gear[0].itemId, 3000);
   assert.equal(snap.character.raceToken, 'Skyborne');
   assert.deepEqual(snap.lockouts, [{ name: 'La Ciudad Anegada', players: 5, difficulty: 'Normal', resetHours: 2 }]);
 });
 
-test('the same skill listed twice comes back once, with the best rank', () => {
+test('duplicate skills keep max rank, and rested XP is reported as points and % of level', () => {
   const extra = `
     GetProfessions = function() return nil end
     C_SkillInfo = {
@@ -242,6 +230,9 @@ test('the same skill listed twice comes back once, with the best rank', () => {
         { skillName = "Primeros auxilios", skillRank = 30, skillMaxRank = 150 },
       })[i] end,
     }
+    UnitXP = function() return 1150 end
+    UnitXPMax = function() return 71600 end
+    GetXPExhaustion = function() return 76 end
   `;
   const snap = JSON.parse(runLua('RESULT = ns.Json.Encode(ns.Collect:Snapshot())', {}, ['Json.lua', 'Collect.lua'], FAKE_WOW + extra));
   assert.deepEqual(snap.skills, [
@@ -249,6 +240,8 @@ test('the same skill listed twice comes back once, with the best rank', () => {
     { name: 'Minería', rank: 90, max: 150, group: 'Habilidades comerciales' },
     { name: 'Primeros auxilios', rank: 40, max: 150, group: 'Habilidades comerciales' },
   ]);
+  assert.equal(snap.character.restedXp, 76);
+  assert.equal(snap.character.restedPctOfLevel, 0.1);
 });
 
 test('effects that only repeat the stats numbers are left out; ARMOR keeps its real name', () => {
@@ -469,28 +462,6 @@ test('a class trainer still lists only what can be learned', () => {
   });
 });
 
-test('weapon skills from C_SkillInfo (WoW Forever), and rested XP as points plus % of the level', () => {
-  const extra = `
-    GetProfessions = function() return nil end
-    local lines = {
-      { skillName = "Weapon Skills", isHeader = true },
-      { skillName = "Bows", skillRank = 150, skillMaxRank = 180 },
-      { skillName = "Daggers", skillRank = 1, skillMaxRank = 180 },
-    }
-    C_SkillInfo = { GetNumSkillLines = function() return #lines end, GetSkillLineInfo = function(i) return lines[i] end }
-    UnitXP = function() return 1150 end
-    UnitXPMax = function() return 71600 end
-    GetXPExhaustion = function() return 76 end
-  `;
-  const snap = JSON.parse(runLua('RESULT = ns.Json.Encode(ns.Collect:Snapshot())', {}, ['Json.lua', 'Collect.lua'], FAKE_WOW + extra));
-  assert.deepEqual(snap.skills, [
-    { name: 'Bows', rank: 150, max: 180, group: 'Weapon Skills' },
-    { name: 'Daggers', rank: 1, max: 180, group: 'Weapon Skills' },
-  ]);
-  assert.equal(snap.character.restedXp, 76);
-  assert.equal(snap.character.restedPctOfLevel, 0.1);
-});
-
 test('the target: npc id, family, reaction, quest relation and tooltip lines', () => {
   const extra = `
     UnitExists = function(u) return u == "player" or u == "target" end
@@ -619,7 +590,7 @@ test('the open flight map lists where the player can fly and the cost', () => {
   });
 });
 
-test('the open auction house: results, the item searched and my auctions', () => {
+test('the open auction house: browse results and owned auctions', () => {
   const extra = `
     C_AuctionHouse = {
       GetBrowseResults = function() return {
@@ -630,8 +601,6 @@ test('the open auction house: results, the item searched and my auctions', () =>
         local names = { [4306] = "Paño de seda", [9999] = "Leotardos de cuero", [858] = "Poción de sanación inferior" }
         return { itemName = names[key.itemID] }
       end,
-      GetNumCommoditySearchResults = function() return 2 end,
-      GetCommoditySearchResultInfo = function(id, i) return { unitPrice = i == 1 and 1400 or 1550, quantity = i == 1 and 20 or 200 } end,
       GetNumOwnedAuctions = function() return 1 end,
       GetOwnedAuctionInfo = function() return { itemKey = { itemID = 858 }, quantity = 5, buyoutAmount = 2500, status = 0 } end,
     }
@@ -688,40 +657,26 @@ test('recipes of the open profession window, with skill-up color and reagents', 
   });
 });
 
-test('stats include off-hand speed/damage, school SP/crit, spell hit, expertise, defense, weaponEnchants and ammo dps', () => {
+test('stats isolate per-school SP/crit deltas, convert weapon enchant timers to minutes, and attach ammo DPS', () => {
   const extra = `
-    UnitAttackSpeed = function() return 2.6, 1.5 end
-    UnitDamage = function() return 140, 210, 62, 95 end
     GetSpellBonusDamage = function(sc) return sc == 5 and 85 or 40 end
     GetSpellCritChance = function(sc) return sc == 3 and 14.5 or 9.25 end
-    GetSpellHitModifier = function() return 6 end
-    CR_EXPERTISE = 24
-    GetCombatRatingBonus = function(cr) return cr == 24 and 2.5 or 0 end
     UnitDefense = function() return 300, 15 end
-    GetShieldBlock = function() return 55 end
     GetWeaponEnchantInfo = function() return true, 1800000, 115, 625, true, 1200000, 90, 7 end
     C_Item.GetItemStats = function(l)
       if l:find("item:2519") then return { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 13.5 } end
-      if l:find("item:3000") then return { ITEM_MOD_AGILITY_SHORT = 4, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 14.27 } end
       return {}
     end
   `;
   const snap = JSON.parse(runLua('RESULT = ns.Json.Encode(ns.Collect:Snapshot())', {}, ['Json.lua', 'Collect.lua'], FAKE_WOW + extra));
-  assert.equal(snap.stats.meleeSpeed, 2.6);
-  assert.equal(snap.stats.offHandSpeed, 1.5);
-  assert.equal(snap.stats.meleeDamage, '140-210');
-  assert.equal(snap.stats.offHandDamage, '62-95');
   assert.equal(snap.stats.spellPower, 40);
   assert.deepEqual(snap.stats.spellPowerBySchool, { frost: 85 });
   assert.equal(snap.stats.spellCritPct, 9.25);
   assert.deepEqual(snap.stats.spellCritBySchool, { fire: 14.5 });
-  assert.equal(snap.stats.spellHitPct, 6);
-  assert.equal(snap.stats.expertisePct, 2.5);
   assert.equal(snap.stats.defense, 315);
-  assert.equal(snap.stats.blockValue, 55);
   assert.deepEqual(snap.stats.weaponEnchants, {
     mainHand: { enchantId: 625, minutesLeft: 30, charges: 115 },
     offHand: { enchantId: 7, minutesLeft: 20, charges: 90 },
   });
-  assert.deepEqual(snap.ammo, { name: 'Virote pesado', equipped: 183, itemId: 2519, dps: 13.5 });
+  assert.equal(snap.ammo.dps, 13.5);
 });

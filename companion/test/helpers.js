@@ -2,10 +2,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { ADDON_SRC } from '../src/config.js';
 
 const require = createRequire(import.meta.url);
+const COMPANION_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LEVELS = [0, 85, 170, 255];
 
 // Renders cells (flat array of 6-bit symbols, W x H) at a fractional pitch
@@ -122,4 +125,77 @@ export function luaSyntaxError(source, name) {
   lualib.luaL_openlibs(L);
   const status = lauxlib.luaL_loadbuffer(L, to_luastring(source), null, to_luastring(name));
   return status === 0 ? null : lua.lua_tojsstring(L, -1);
+}
+
+// Minimal CBOR encoder for Auctionator / QuestieDB test fixtures.
+export function cborHead(major, n) {
+  if (n < 24) return [(major << 5) | n];
+  if (n < 256) return [(major << 5) | 24, n];
+  if (n < 65536) return [(major << 5) | 25, n >> 8, n & 0xff];
+  if (n < 0x100000000) return [(major << 5) | 26, (n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  const b = Buffer.alloc(9);
+  b[0] = (major << 5) | 27;
+  b.writeBigUInt64BE(BigInt(n), 1);
+  return [...b];
+}
+
+export function encodeCbor(value, { textStrings = false } = {}) {
+  const enc = (v) => {
+    if (v === null || v === undefined) return [0xf6];
+    if (typeof v === 'boolean') return [v ? 0xf5 : 0xf4];
+    if (typeof v === 'number') {
+      if (Number.isInteger(v)) return v >= 0 ? cborHead(0, v) : cborHead(1, -1 - v);
+      const b = Buffer.alloc(9);
+      b[0] = 0xfb;
+      b.writeDoubleBE(v, 1);
+      return [...b];
+    }
+    if (typeof v === 'string') {
+      const b = [...Buffer.from(v, textStrings ? 'utf8' : 'latin1')];
+      return [...cborHead(textStrings ? 3 : 2, b.length), ...b];
+    }
+    if (Array.isArray(v)) return [...cborHead(4, v.length), ...v.flatMap(enc)];
+    if (v && typeof v === 'object') {
+      const entries = Object.entries(v);
+      return [...cborHead(5, entries.length), ...entries.flatMap(([k, val]) => [...enc(k), ...enc(val)])];
+    }
+    throw new Error(`encodeCbor cannot encode ${String(v)}`);
+  };
+  return Buffer.from(enc(value));
+}
+
+// Spawns the real stdio MCP server child against `snapshotFile` and provides a simple rpc() helper.
+export function spawnMcpClient(snapshotFile) {
+  const startScript = path.join(COMPANION_ROOT, 'bin', 'start.js');
+  const child = spawn(process.execPath, [startScript, '--context-mcp-server', snapshotFile], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const pending = [];
+  const waiters = [];
+  const nonJson = [];
+  let buf = '';
+  let nextId = 1;
+  child.stdout.on('data', (d) => {
+    buf += d;
+    let i;
+    while ((i = buf.indexOf('\n')) !== -1) {
+      const line = buf.slice(0, i);
+      buf = buf.slice(i + 1);
+      if (!line.trim()) continue;
+      let msg;
+      try { msg = JSON.parse(line); } catch { nonJson.push(line); continue; }
+      const w = waiters.shift();
+      if (w) w(msg); else pending.push(msg);
+    }
+  });
+  const next = () => (pending.length ? Promise.resolve(pending.shift()) : new Promise((r) => waiters.push(r)));
+  const send = (msg) => child.stdin.write(`${JSON.stringify(msg)}\n`);
+  const rpc = (method, params) => {
+    const id = nextId++;
+    send({ jsonrpc: '2.0', id, method, ...(params !== undefined ? { params } : {}) });
+    return next();
+  };
+  const close = () => {
+    child.stdin.end();
+    return new Promise((r) => child.on('close', (code) => r(code)));
+  };
+  return { child, send, next, rpc, close, nonJson };
 }

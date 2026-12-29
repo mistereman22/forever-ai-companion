@@ -320,7 +320,7 @@ let searching = null;
 // Only programs signed by OpenAI (verify) are run, and npm's codex.cmd
 // launchers only in the places npm and pnpm put them.
 export function searchCodex({
-  log = () => {}, budgetMs = 60000, roots = null, running = runningCodexPaths, check = (p) => codexVersion(p, 8000),
+  log = () => {}, budgetMs = 60000, roots = null, known = null, running = runningCodexPaths, check = (p) => codexVersion(p, 8000),
   verify = isSignedByOpenAI,
 } = {}) {
   if (searching) return searching;
@@ -355,7 +355,7 @@ export function searchCodex({
         }
       }
       // 2. The usual places.
-      for (const [f] of codexCandidates(null)) { const ok = await tryOne(f, { launchers: true }); if (ok) return finish(ok, 'known place'); }
+      for (const [f] of known ?? codexCandidates(null)) { const ok = await tryOne(f, { launchers: true }); if (ok) return finish(ok, 'known place'); }
       // 3. The disks.
       const home = os.homedir();
       const walkRoots = roots || (isMac ? [

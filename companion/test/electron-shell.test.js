@@ -1,5 +1,5 @@
 // Electron desktop shell: window bounds persistence, file filter parsing,
-// BrowserWindow lifecycle, tray, close confirmation, and native dialogs.
+// BrowserWindow security, navigation guards, close confirmation, and native dialogs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,9 +10,10 @@ import { createElectronShell, loadWindowBounds, parseDialogFilters, saveWindowBo
 
 function fakeElectron() {
   const createdWindows = [];
-  const createdTrays = [];
   const externalUrls = [];
-  let messageBoxResult = { response: 0, checkboxChecked: false };
+  const openDialogCalls = [];
+  let messageBoxCalls = 0;
+  let messageBoxImpl = async () => ({ response: 0, checkboxChecked: false });
   let openDialogResult = { canceled: false, filePaths: ['/chosen/path'] };
   const notifications = [];
 
@@ -37,22 +38,17 @@ function fakeElectron() {
     focus() {}
     removeMenu() {}
     getBounds() { return { width: 1400, height: 900 }; }
-    getNormalBounds() { return { width: 1280, height: 720 }; }
+    getNormalBounds() { return { width: 1200, height: 700 }; }
     loadURL(url) { this.loadedUrl = url; }
     destroy() { this.destroyed = true; }
   }
 
   class FakeTray extends EventEmitter {
-    constructor(img) {
-      super();
-      this.img = img;
-      this.destroyed = false;
-      createdTrays.push(this);
-    }
+    constructor(img) { super(); this.img = img; this.destroyed = false; }
     isDestroyed() { return this.destroyed; }
-    setToolTip(t) { this.tooltip = t; }
-    setContextMenu(m) { this.menu = m; }
-    displayBalloon(b) { this.lastBalloon = b; }
+    setToolTip() {}
+    setContextMenu() {}
+    displayBalloon() {}
     destroy() { this.destroyed = true; }
   }
 
@@ -80,8 +76,8 @@ function fakeElectron() {
       openExternal: async (u) => { externalUrls.push(u); },
     },
     dialog: {
-      showMessageBox: async () => messageBoxResult,
-      showOpenDialog: async (_win, opts) => ({ ...openDialogResult, opts }),
+      showMessageBox: async () => { messageBoxCalls++; return messageBoxImpl(); },
+      showOpenDialog: async (_win, opts) => { openDialogCalls.push(opts); return openDialogResult; },
       showErrorBox() {},
     },
   };
@@ -89,12 +85,28 @@ function fakeElectron() {
   return {
     electron,
     createdWindows,
-    createdTrays,
     externalUrls,
+    openDialogCalls,
     notifications,
-    setMessageBox: (r) => { messageBoxResult = r; },
+    getMessageBoxCalls: () => messageBoxCalls,
+    setMessageBox: (r) => { messageBoxImpl = typeof r === 'function' ? r : async () => r; },
     setOpenDialog: (r) => { openDialogResult = r; },
   };
+}
+
+function makeShell(t, f, hooks = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-shell-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const shell = createElectronShell({
+    electron: f.electron,
+    appName: 'WoW Copilot',
+    boundsDir: dir,
+    iconIcoPath: null,
+    iconPngBuffer: Buffer.from('png'),
+    ...hooks,
+  });
+  t.after(() => shell.stop());
+  return { shell, dir };
 }
 
 test('window bounds persist and clamp invalid values to defaults', (t) => {
@@ -121,64 +133,75 @@ test('parseDialogFilters converts WinForms filter strings to Electron filters', 
   assert.equal(parseDialogFilters(''), undefined);
 });
 
-test('Electron shell manages window, tray, close choice, external links and dialogs', async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-shell-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-
+test('BrowserWindow enforces sandboxed webPreferences and blocks external navigation', (t) => {
   const f = fakeElectron();
-  const events = [];
-  const shell = createElectronShell({
-    electron: f.electron,
-    appName: 'WoW Copilot',
-    boundsDir: dir,
-    iconIcoPath: null,
-    iconPngBuffer: Buffer.from('png'),
-    onOpen: () => events.push('open'),
-    onQuit: () => events.push('quit'),
-    onChoice: (c, rem) => events.push(`choice:${c}:${rem}`),
-    onWindowClosed: () => events.push('closed'),
-  });
-
-  assert.equal(f.electron.nativeTheme.themeSource, 'dark');
-  shell.startTray();
-  assert.equal(shell.hasTray(), true);
-  assert.equal(f.createdTrays.length, 1);
-
+  const { shell } = makeShell(t, f);
   shell.openWindow('http://127.0.0.1:47375/');
-  assert.equal(f.createdWindows.length, 1);
   const win = f.createdWindows[0];
-  assert.equal(win.loadedUrl, 'http://127.0.0.1:47375/');
+
   assert.equal(win.opts.webPreferences.contextIsolation, true);
   assert.equal(win.opts.webPreferences.sandbox, true);
   assert.equal(win.opts.webPreferences.nodeIntegration, false);
   assert.match(win.opts.webPreferences.preload, /preload\.cjs$/);
 
-  // External link opens in system browser instead of inside the window.
+  // window.open always denies and delegates to the system browser.
   assert.deepEqual(win.windowOpenHandler({ url: 'https://example.com' }), { action: 'deny' });
   assert.deepEqual(f.externalUrls, ['https://example.com']);
 
-  // Closing saves bounds and notifies the controller.
+  // will-navigate allows local app URLs and intercepts external ones.
+  let prevented = false;
+  win.webContents.emit('will-navigate', { preventDefault: () => { prevented = true; } }, 'http://127.0.0.1:47375/settings');
+  assert.equal(prevented, false);
+
+  win.webContents.emit('will-navigate', { preventDefault: () => { prevented = true; } }, 'https://evil.example/phish');
+  assert.equal(prevented, true);
+  assert.deepEqual(f.externalUrls, ['https://example.com', 'https://evil.example/phish']);
+});
+
+test('window close persists normal bounds even when maximized and notifies controller', (t) => {
+  const f = fakeElectron();
+  const events = [];
+  const { shell, dir } = makeShell(t, f, { onWindowClosed: () => events.push('closed') });
+
+  shell.openWindow('http://127.0.0.1:47375/');
+  const win = f.createdWindows[0];
   win.emit('close');
   win.emit('closed');
   assert.deepEqual(loadWindowBounds(dir), { w: 1400, h: 900, maximized: false });
-  assert.ok(events.includes('closed'));
+  assert.deepEqual(events, ['closed']);
 
-  // Close confirmation routes user choice + remember checkbox.
-  f.setMessageBox({ response: 0, checkboxChecked: true });
-  await shell.ask();
-  assert.ok(events.includes('choice:tray:true'));
+  // Maximized window saves getNormalBounds() rather than the screen-sized maximized bounds.
+  shell.openWindow('http://127.0.0.1:47375/');
+  const win2 = f.createdWindows[1];
+  win2.maximize();
+  win2.emit('close');
+  win2.emit('closed');
+  assert.deepEqual(loadWindowBounds(dir), { w: 1200, h: 700, maximized: true });
+});
+
+test('close confirmation routes user choices, guards re-entrancy, and pickers forward parsed filters', async (t) => {
+  const f = fakeElectron();
+  const choices = [];
+  const { shell } = makeShell(t, f, { onChoice: (c, rem) => choices.push(`${c}:${rem}`) });
+
+  let resolveFirst;
+  f.setMessageBox(() => new Promise((r) => { resolveFirst = r; }));
+  const p1 = shell.ask();
+  const p2 = shell.ask(); // re-entrant call must be ignored while dialog is open
+  resolveFirst({ response: 0, checkboxChecked: true });
+  await Promise.all([p1, p2]);
+  assert.equal(f.getMessageBoxCalls(), 1);
+  assert.deepEqual(choices, ['tray:true']);
   assert.equal(f.notifications.length, 1);
 
   f.setMessageBox({ response: 1, checkboxChecked: false });
   await shell.ask();
-  assert.ok(events.includes('choice:quit:false'));
+  assert.deepEqual(choices, ['tray:true', 'quit:false']);
 
-  // Native folder and file pickers.
   assert.equal(await shell.pickFolder('Pick'), '/chosen/path');
-  assert.equal(await shell.pickFile({ title: 'Pick file', filter: 'All (*.*)|*.*' }), '/chosen/path');
+  assert.equal(await shell.pickFile({ title: 'Pick file', filter: 'Codex|codex*.exe;codex.cmd' }), '/chosen/path');
+  assert.deepEqual(f.openDialogCalls.at(-1).filters, [{ name: 'Codex', extensions: ['exe', 'cmd'] }]);
+
   f.setOpenDialog({ canceled: true, filePaths: [] });
   assert.equal(await shell.pickFolder('Pick'), null);
-
-  shell.stop();
-  assert.equal(shell.hasTray(), false);
 });

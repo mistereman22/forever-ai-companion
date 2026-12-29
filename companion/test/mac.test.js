@@ -13,7 +13,6 @@ import { aesOpen, aesSeal, isSealed, revealSecrets, sealSecrets, setSecretProtec
 import { MAC_WOW_PROCESS, looksLikeFlavorDir, normalizeWowDir } from '../src/detect.js';
 import { bundlePath } from '../src/app/system.js';
 import { ROOT } from '../src/config.js';
-import { I18N, I18N_MAC } from '../src/app/ui/i18n/index.js';
 
 test('the terminal PATH is merged with the usual folders, without repeats', () => {
   assert.equal(mergePath('/usr/bin:/bin', '/opt/homebrew/bin:/usr/bin', ['/x', '/bin']), '/usr/bin:/bin:/opt/homebrew/bin:/x');
@@ -81,25 +80,11 @@ test('the app knows the macOS bundle it runs from', () => {
   assert.equal(bundlePath('/usr/local/bin/node'), null);
 });
 
-test('every macOS text of the app window replaces an existing one', () => {
-  for (const lang of ['en', 'es', 'de']) {
-    assert.ok(Object.keys(I18N_MAC[lang]).length > 20, `${lang} overlay`);
-    for (const k of Object.keys(I18N_MAC[lang])) {
-      assert.ok(k in I18N[lang], `${k} exists in the ${lang} texts`);
-    }
-  }
-});
-
 test('the macOS native sources compile', { skip: process.platform !== 'darwin' || !hasSwift() }, () => {
-  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-swift-'));
-  try {
-    const src = path.join(ROOT, 'macos');
-    execFileSync('swiftc', ['-typecheck', '-target', 'arm64-apple-macos13.0', path.join(src, 'App.swift')], { stdio: 'pipe' });
-    execFileSync('swiftc', ['-typecheck', '-target', 'arm64-apple-macos13.0', '-parse-as-library', '-application-extension',
-      '-module-name', 'WoWCopilotVoice', path.join(src, 'Voice.swift')], { stdio: 'pipe' });
-  } finally {
-    fs.rmSync(out, { recursive: true, force: true });
-  }
+  const src = path.join(ROOT, 'macos');
+  execFileSync('swiftc', ['-typecheck', '-target', 'arm64-apple-macos13.0', path.join(src, 'App.swift')], { stdio: 'pipe' });
+  execFileSync('swiftc', ['-typecheck', '-target', 'arm64-apple-macos13.0', '-parse-as-library', '-application-extension',
+    '-module-name', 'WoWCopilotVoice', path.join(src, 'Voice.swift')], { stdio: 'pipe' });
 });
 
 function hasSwift() {

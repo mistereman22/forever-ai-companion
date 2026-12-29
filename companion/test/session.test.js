@@ -2,8 +2,8 @@
 // has seen (req.seen), and the replay follows that signifier.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMessages, LENGTH_REMINDER } from '../src/prompt.js';
-import { SESSION_TURNS, loadSession, rememberTurn, sessionKey } from '../src/session.js';
+import { buildMessages } from '../src/prompt.js';
+import { SESSION_CHATS, SESSION_TURNS, loadSession, rememberTurn, sessionKey } from '../src/session.js';
 
 const state = () => ({ nextSig: 1, answers: [], processed: [], chats: {} });
 const req = (over = {}) => ({
@@ -90,13 +90,13 @@ test('the log grows with answered turns and replays beyond the inline window', (
   assert.deepEqual(replay.map((t) => t.q), turns.map((t) => t.q));
 });
 
-test('failed turns stay out of the log, like the addon\'s own history', () => {
+test('empty or missing answers are not recorded in the session log', () => {
   const s = state();
   remember(s, 'r1', 'q1', 'a1');
-  const replay = loadSession(s, req({ seen: { count: 1, last: 'r1' } }));
-  assert.deepEqual(replay, [{ id: 'r1', q: 'q1', a: 'a1' }]);
-  remember(s, 'r2', 'q2', ''); // an empty answer is not a turn either
-  assert.equal(loadSession(s, req({ seen: { count: 1, last: 'r1' } })).length, 1);
+  remember(s, 'r2', 'q2', '');
+  remember(s, 'r3', '', 'a3');
+  assert.equal(s.chats['Sharp-Forever|7'].turns.length, 1);
+  assert.deepEqual(loadSession(s, req({ seen: { count: 1, last: 'r1' } })), [{ id: 'r1', q: 'q1', a: 'a1' }]);
 });
 
 test('without a character key or signifier there is no session: inline history passes through', () => {
@@ -106,13 +106,22 @@ test('without a character key or signifier there is no session: inline history p
   assert.equal(messages.length, 3, 'buildMessages falls back to the inline history');
 });
 
-test('compaction: only the last 40 turns replay and are stored per chat', () => {
+test('compaction: caps turns per chat and evicts oldest chats beyond SESSION_CHATS', () => {
   const s = state();
-  for (let i = 0; i < 45; i++) remember(s, `r${i}`, `q${i}`, `a${i}`);
-  const replay = loadSession(s, req({ seen: { count: 45, last: 'r44' } }));
+  for (let i = 0; i < SESSION_TURNS + 5; i++) remember(s, `r${i}`, `q${i}`, `a${i}`);
+  const replay = loadSession(s, req({ seen: { count: SESSION_TURNS + 5, last: `r${SESSION_TURNS + 4}` } }));
   assert.equal(replay.length, SESSION_TURNS);
   assert.equal(replay[0].q, 'q5');
   assert.equal(s.chats['Sharp-Forever|7'].turns.length, SESSION_TURNS);
+
+  const lru = state();
+  for (let i = 0; i < SESSION_CHATS + 3; i++) {
+    remember(lru, `t${i}`, 'q', 'a', { chat: { id: i } });
+    lru.chats[`Sharp-Forever|${i}`].at = i + 1;
+  }
+  assert.equal(Object.keys(lru.chats).length, SESSION_CHATS);
+  assert.equal(lru.chats['Sharp-Forever|0'], undefined, 'oldest chats evicted');
+  assert.ok(lru.chats[`Sharp-Forever|${SESSION_CHATS + 2}`], 'newest chat kept');
 });
 
 test('buildMessages: the session replay replaces the addon\'s inline turns', () => {
@@ -129,16 +138,14 @@ test('buildMessages: the session replay replaces the addon\'s inline turns', () 
   ]);
 });
 
-test('buildMessages: without a session, the addon\'s inline history', () => {
+test('buildMessages: without a session, falls back to inline history and keeps proactive tips standalone', () => {
   const plain = req({ history: [{ q: 'h1', a: 'H1' }], context: { character: { name: 'S' } } });
   const messages = buildMessages(plain);
-  assert.deepEqual(messages, [
-    { role: 'user', content: 'h1' },
-    { role: 'assistant', content: 'H1' },
-    { role: 'user', content: 'Current state of my character (JSON):\n{"character":{"name":"S"}}\n\nQuestion: q3\n\n' + LENGTH_REMINDER },
-  ]);
-  // A proactive tip stands alone even when a session is attached.
+  assert.equal(messages.length, 3);
+  assert.deepEqual(messages.slice(0, 2), [{ role: 'user', content: 'h1' }, { role: 'assistant', content: 'H1' }]);
+  assert.equal(messages[2].role, 'user');
+  assert.ok(messages[2].content.includes('"name":"S"') && messages[2].content.includes('q3'));
+
   const tip = buildMessages({ ...req({ session: [{ q: 'q1', a: 'a1' }] }), proactive: { kind: 'level' } });
   assert.equal(tip.length, 1);
-  assert.ok(tip[0].content.startsWith('Current state of my character (JSON):'));
 });

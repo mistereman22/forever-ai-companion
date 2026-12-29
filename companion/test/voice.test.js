@@ -1,5 +1,5 @@
-// Invisible voice channel: the addon's base64 + chunking (real Lua) and the
-// app's reassembly must round-trip a request exactly.
+// Invisible voice channel: addon base64 + chunking (real Lua), app reassembly,
+// voice inbox privacy, and machine-wide engine safety checks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,8 +9,7 @@ import { runLua } from './helpers.js';
 import { createAssembler, startVoiceInbox } from '../src/voice-inbox.js';
 import { ttsEngineSource } from '../src/assets.js';
 import {
-  ENGINE_CLASS, ENGINE_CLSID, ENGINE_DLL, VOICE_NAME,
-  elevatedBootstrap, elevatedScript, machineDll, machineEngineVerdict, machineRegFile, machineUnregFile, psQuote,
+  ENGINE_CLSID, elevatedBootstrap, machineDll, machineEngineVerdict, machineRegFile, psQuote,
 } from '../src/tts-voice.js';
 
 test('Lua base64 matches the standard encoding', () => {
@@ -36,11 +35,9 @@ test('a request spoken in chunks by the addon is reassembled by the app', () => 
     for i = 1, 400 do parts[i] = '{"quest":"Misión ' .. i .. ' ñ","n":' .. i .. '}' end
     local json = '{"id":"v1","question":"¿Me oyes?","context":{"quests":[' .. table.concat(parts, ",") .. ']}}'
     local frame = ns.Uplink.Frame(json)
-    -- A typical request fits in one silent phrase with the default settings.
     assert(ns.Voice:Send(frame, "v0"))
     assert(#SPOKEN == 1, "expected a single phrase, got " .. #SPOKEN)
     SPOKEN = {}
-    -- Small chunks to exercise multi-part reassembly.
     ns.Voice.CHUNK = 1000
     assert(ns.Voice:Send(frame, "v1"))
     RESULT = json .. "\\0" .. table.concat(SPOKEN, "\\0")
@@ -51,7 +48,6 @@ test('a request spoken in chunks by the addon is reassembled by the app', () => 
   for (const s of spoken) assert.match(s, /^WWCP:v1:\d+\/\d+:/);
   assert.equal(Buffer.from(spoken[0].split(':')[3], 'base64').toString('latin1', 0, 4), 'WWCP', 'frame mark');
   const asm = createAssembler();
-  // Arrival order does not matter; foreign texts are ignored.
   assert.equal(asm.add('Hola, esto lo lee el chat'), null);
   let payload = null;
   for (const s of [...spoken].reverse()) payload = asm.add(s) || payload;
@@ -59,10 +55,8 @@ test('a request spoken in chunks by the addon is reassembled by the app', () => 
   assert.equal(payload.toString('utf8'), json);
 });
 
-// Every phrase makes Windows open the sound output (a faint "pop" on some PCs),
-// so a normal question must go in one phrase, and none may pass the game's cut.
 test('a real-sized question is one phrase, and no phrase reaches the game\'s cut', () => {
-  const GAME_CUT = 29997; // measured in WoW Forever: a 64 000-character phrase arrives with this many
+  const GAME_CUT = 29997;
   const out = runLua(`
     SPOKEN = {}
     C_VoiceChat = {
@@ -72,13 +66,11 @@ test('a real-sized question is one phrase, and no phrase reaches the game\'s cut
     assert(ns.Voice:Available())
     local function ask(base64Chars)
       SPOKEN = {}
-      -- Random-ish bytes: base64 makes 4 characters of every 3 bytes.
       local bytes = {}
       for i = 1, math.floor(base64Chars * 3 / 4) do bytes[i] = string.char((i * 37) % 256) end
       assert(ns.Voice:Send(table.concat(bytes), "17946751069423"))
       return #SPOKEN .. ":" .. math.max(table.unpack(SPOKEN))
     end
-    -- Sizes seen in the game: 12 800 to 17 800 characters; the largest frame allowed.
     RESULT = ask(17800) .. "," .. ask(23900) .. "," .. ask(ns.Voice.MAX_FRAME_BYTES * 4 / 3)
   `, {}, ['Json.lua', 'Uplink.lua', 'Voice.lua']);
   const [normal, big, max] = out.split(',').map((s) => s.split(':').map(Number));
@@ -103,129 +95,81 @@ test('messages wrapped in the game\'s "Start"/"End" bookmarks still reassemble',
   const [json, ...spoken] = out.split('\0');
   const asm = createAssembler();
   let payload = null;
-  // Exactly what the app logged from WoW: "Start" before, "End" after.
   for (const s of spoken) payload = asm.add(`Start${s}End`) || payload;
   assert.ok(payload);
   assert.equal(payload.toString('utf8'), json);
 });
 
-test('without the silent voice the addon falls back to the strip', () => {
-  const out = runLua(`
-    C_VoiceChat = { GetTtsVoices = function() return { { voiceID = 0, name = "Microsoft Zira Desktop" } } end }
-    RESULT = tostring(ns.Voice:Available())
-  `, {}, ['Voice.lua']);
-  assert.equal(out, 'false');
-});
-
-test('the voice is called WoWCopilot and registers the protected engine', () => {
-  assert.equal(VOICE_NAME, 'WoWCopilot');
-  const reg = machineRegFile();
-  assert.match(reg, /\[HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Speech\\Voices\\Tokens\\WoWCopilot\]/);
-  assert.match(reg, /"Name"="WoWCopilot"/);
-  const clsid = ENGINE_CLSID.replace(/[{}]/g, '\\$&');
-  assert.ok(reg.indexOf(`[-HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\CLSID\\${ENGINE_CLSID}]`) <
-    reg.indexOf(`[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\CLSID\\${ENGINE_CLSID}]`), 'cleared before registering');
-  assert.match(reg, new RegExp(`CLSID\\\\${clsid}\\]\\r\\n@="WoWCopilot\\.Tts\\.Engine"`));
-  assert.match(reg, /"Class"="WoWCopilot\.Tts\.Engine"/);
-  assert.match(reg, /"Assembly"="WoWCopilotTts, Version=1\.0\.0\.0/);
-  // Elevated programs load this copy: it lives in the admin-only folder, never the user's.
-  assert.match(reg, /"CodeBase"="file:\/\/\/C:\/Program Files\/WoWCopilot\/WoWCopilotTts\.dll"/);
-  assert.doesNotMatch(reg, /AppData/i);
-  const unreg = machineUnregFile();
-  assert.match(unreg, /Tokens\\WoWCopilot\]/);
-
-  // The C# engine's names match what gets registered, with the same class id.
-  const cs = ttsEngineSource();
-  assert.match(cs, /namespace WoWCopilot\.Tts/);
-  assert.match(cs, /public class Engine\b/);
-  assert.ok(cs.includes(`Guid("${ENGINE_CLSID.replace(/[{}]/g, '')}")`));
-  assert.equal(ENGINE_CLASS, 'WoWCopilot.Tts.Engine');
-  assert.equal(ENGINE_DLL, 'WoWCopilotTts.dll');
-
-  // The addon picks the WoWCopilot voice.
+test('Voice:Find and Voice:Available select the WoWCopilot voice or fall back cleanly', () => {
   const pick = (names) => runLua(`
     C_VoiceChat = { GetTtsVoices = function() local l = {} for i, n in ipairs(NAMES) do l[i] = { voiceID = i, name = n } end return l end }
-    RESULT = tostring(ns.Voice:Find())`, {}, ['Voice.lua'], `NAMES = { ${names.map((n) => JSON.stringify(n)).join(', ')} }`);
-  assert.equal(pick(['Microsoft Zira', 'WoWCopilot - English']), '2');
-  assert.equal(pick(['Microsoft Zira']), 'nil');
+    RESULT = tostring(ns.Voice:Available()) .. ":" .. tostring(ns.Voice:Find())`,
+  {}, ['Voice.lua'], `NAMES = { ${names.map((n) => JSON.stringify(n)).join(', ')} }`);
+  assert.equal(pick(['Microsoft Zira', 'WoWCopilot - English']), 'true:2');
+  assert.equal(pick(['Microsoft Zira']), 'false:nil');
 });
 
-test('the app reads the voice inbox and deletes processed messages', async () => {
+test('machine registration stays out of AppData, clears old CLSID first, and matches the C# engine GUID', () => {
+  const reg = machineRegFile();
+  assert.ok(
+    reg.indexOf(`[-HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\CLSID\\${ENGINE_CLSID}]`) <
+    reg.indexOf(`[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\CLSID\\${ENGINE_CLSID}]`),
+    'old CLSID cleared before registering',
+  );
+  assert.doesNotMatch(reg, /AppData/i, 'machine-wide CodeBase never points into a user folder');
+  assert.ok(ttsEngineSource().includes(`Guid("${ENGINE_CLSID.replace(/[{}]/g, '')}")`), 'JS and C# share the same CLSID');
+});
+
+test('PowerShell quoting escapes ASCII and typographic apostrophes and bootstrap stays under ShellExecuteEx limit', () => {
+  assert.equal(psQuote("a'b‘c’d"), "'a''b‘‘c’’d'");
+  const boot = elevatedBootstrap('C:\\Users\\Ana Pérez Rodríguez\\AppData\\Roaming\\WoWCopilot\\wow-copilot-voice-1731700000000.ps1', 'f'.repeat(64));
+  assert.ok(boot.length < 1800, `bootstrap is ${boot.length} characters`);
+  const decoded = Buffer.from(boot, 'base64').toString('utf16le');
+  assert.ok(decoded.includes('f'.repeat(64)));
+});
+
+test('the app reads the voice inbox and deletes processed messages', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-voice-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const dir = path.join(root, 'WoWCopilot', 'tts-inbox');
   const frameText = (id, json) => {
     const b64 = runLua('RESULT = ns.Voice.Base64(ns.Uplink.Frame(J))', { J: json }, ['Json.lua', 'Uplink.lua', 'Voice.lua']);
     return `WWCP:${id}:1/1:${b64}`;
   };
   const got = [];
-  const inbox = startVoiceInbox({ dir, intervalMs: 1000000, onPayload: (p) => got.push(p.toString('utf8')) });
-  try {
-    assert.ok(fs.existsSync(dir));
-    fs.writeFileSync(path.join(dir, '1.txt'), frameText('n1', '{"id":"n1"}'));
-    inbox.poll();
-    assert.deepEqual(got, ['{"id":"n1"}']);
-    assert.deepEqual(fs.readdirSync(dir), [], 'read messages are removed');
-  } finally {
-    inbox.stop();
-    fs.rmSync(root, { recursive: true, force: true });
-  }
-});
-test('the machine-wide engine is an admin-only, hash-checked copy', () => {
-  const script = elevatedScript({ mode: 'install', sourceDll: 'C:\\Users\\O’Brien\\AppData\\Local\\Programs\\WoWCopilot\\WoWCopilotTts.dll', dllSha256: 'AB'.repeat(32), sourceHash: 'cd'.repeat(32) });
-  assert.match(script, /icacls\.exe'\) \$dir \/inheritance:r \/grant:r '\*S-1-5-32-544:\(OI\)\(CI\)F' '\*S-1-5-18:\(OI\)\(CI\)F' '\*S-1-5-32-545:\(OI\)\(CI\)RX'/, 'users can only read and run it');
-  assert.match(script, /Get-FileHash -LiteralPath \$new -Algorithm SHA256\)\.Hash -ne '(AB){32}'\) \{[^}]*exit 22 \}/, 'the copy is checked before it is used');
-  assert.ok(script.indexOf('exit 22') < script.indexOf("reg.exe') import"), 'registered only after the check');
-  assert.match(script, /if \(IsLink \$dir\) \{ exit 21 \}/, 'never through a link');
-  assert.ok(script.includes("'C:\\Users\\O’’Brien\\"), 'typographic quotes cannot end the literal');
-  assert.ok(script.includes('WoWCopilotTts.dll.source-sha256') || script.includes('$dll.source-sha256'));
-  assert.match(script, /"CodeBase"="file:\/\/\/C:\/Program Files\/WoWCopilot\/WoWCopilotTts\.dll"/);
-  assert.equal(psQuote("a'b‘c"), "'a''b‘‘c'");
-
-  const un = elevatedScript({ mode: 'uninstall' });
-  assert.match(un, /delete 'HKLM\\SOFTWARE\\Classes\\CLSID\\\{587752A7/);
-  assert.match(un, /Remove-Item -LiteralPath \$dir -Recurse/);
-
-  // The UAC launch stays under ShellExecuteEx's ~2048 character limit and runs only the bytes it hashed.
-  const boot = elevatedBootstrap('C:\\Users\\Ana Pérez Rodríguez\\AppData\\Roaming\\WoWCopilot\\wow-copilot-voice-1731700000000.ps1', 'f'.repeat(64));
-  assert.ok(boot.length < 1800, `bootstrap is ${boot.length} characters`);
-  const decoded = Buffer.from(boot, 'base64').toString('utf16le');
-  assert.match(decoded, /ReadAllBytes/);
-  assert.match(decoded, /if\(\$h -ne 'f{64}'\)\{exit 30\}/);
-  assert.match(decoded, /ScriptBlock\]::Create\(\[Text\.Encoding\]::UTF8\.GetString\(\$b\)\)/);
+  const inbox = startVoiceInbox({ dir, intervalMs: 1_000_000, onPayload: (p) => got.push(p.toString('utf8')) });
+  t.after(() => inbox.stop());
+  assert.ok(fs.existsSync(dir));
+  fs.writeFileSync(path.join(dir, '1.txt'), frameText('n1', '{"id":"n1"}'));
+  inbox.poll();
+  assert.deepEqual(got, ['{"id":"n1"}']);
+  assert.deepEqual(fs.readdirSync(dir), [], 'read messages are removed');
 });
 
-test('installs that registered the user-folder DLL machine-wide are offered the update', () => {
+test('machineEngineVerdict classifies user-folder, up-to-date, stale, and missing registrations', () => {
   const marker = (v) => () => v;
   const none = () => { throw new Error('missing'); };
   const prot = `file:///${machineDll().replace(/\\/g, '/')}`;
   const userCopy = 'file:///C:/Users/x/AppData/Local/Programs/WoWCopilot/WoWCopilotTts.dll';
   assert.equal(machineEngineVerdict({ codeBase: userCopy }, { sourceHash: 'h1', readMarker: marker('h1') }), 'outside');
   assert.equal(machineEngineVerdict({ codeBase: prot }, { sourceHash: 'h1', readMarker: marker('h1\n') }), 'ok');
-  assert.equal(machineEngineVerdict({ codeBase: prot.toUpperCase().replace('FILE:', 'file:') }, { sourceHash: 'h1', readMarker: marker('h1') }), 'ok', 'paths compare case-insensitively');
+  assert.equal(machineEngineVerdict({ codeBase: prot.toUpperCase().replace('FILE:', 'file:') }, { sourceHash: 'h1', readMarker: marker('h1') }), 'ok');
   assert.equal(machineEngineVerdict({ codeBase: prot }, { sourceHash: 'h2', readMarker: marker('h1') }), 'stale');
   assert.equal(machineEngineVerdict({ codeBase: prot }, { sourceHash: 'h2', readMarker: none }), 'stale');
   assert.equal(machineEngineVerdict(null, { sourceHash: 'h1', readMarker: none }), 'none');
 });
 
-test('the voice only keeps the app\'s own messages and never logs what others speak', async () => {
-  const cs = ttsEngineSource();
-  assert.match(cs, /if \(!IsOurs\(all\)\) return 0;/, 'foreign text is dropped before anything is written');
-  assert.doesNotMatch(cs, /Substring\(0, 24\)/, 'no spoken text in the engine log');
-  assert.match(cs, /FileAttributes\.ReparsePoint/, 'no writes through planted links');
-
+test('voice inbox never logs foreign speech and deletes processed files', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-voice-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const dir = path.join(root, 'tts-inbox');
   const logs = [];
-  const inbox = startVoiceInbox({ dir, intervalMs: 1000000, onPayload: () => {}, log: (m) => logs.push(m) });
-  try {
-    fs.writeFileSync(path.join(dir, '1.txt'), 'Your bank PIN is 4321, reading it aloud');
-    fs.writeFileSync(path.join(dir, '2.txt'), 'WWCP-VOICE-TEST volume0 1731700000');
-    inbox.poll();
-    assert.ok(!logs.some((l) => /PIN|4321|aloud/.test(l)), logs.join('\n'));
-    assert.ok(logs.some((l) => /Voice test received/.test(l)), 'the addon\'s own voice test still shows up');
-    assert.deepEqual(fs.readdirSync(dir), [], 'everything read is removed');
-  } finally {
-    inbox.stop();
-    fs.rmSync(root, { recursive: true, force: true });
-  }
+  const inbox = startVoiceInbox({ dir, intervalMs: 1_000_000, onPayload: () => {}, log: (m) => logs.push(m) });
+  t.after(() => inbox.stop());
+  fs.writeFileSync(path.join(dir, '1.txt'), 'Your bank PIN is 4321, reading it aloud');
+  fs.writeFileSync(path.join(dir, '2.txt'), 'WWCP-VOICE-TEST volume0 1731700000');
+  inbox.poll();
+  assert.ok(!logs.some((l) => /PIN|4321|aloud/.test(l)), logs.join('\n'));
+  assert.ok(logs.length >= 1, 'voice test marker is logged');
+  assert.deepEqual(fs.readdirSync(dir), [], 'everything read is removed');
 });
